@@ -868,6 +868,7 @@
     var arr = T("◀", "▶");
     return '<div class="hzv2-sechd">✨ ' + T("أدوات ومحتوى تفاعلي", "Outils & contenu") + '</div>' +
       '<div class="hzv2-qgrid">' +
+      '<a class="hzv2-qbtn" href="photo-lesson.html" style="border-color:rgba(15,118,110,.4);background:rgba(15,118,110,.08)">📸 <span>' + T("أضف درس من صورة", "Leçon par photo") + '</span></a>' +
       '<a class="hzv2-qbtn" href="mindmap.html">🗺️ <span>' + T("الخرائط الذهنية", "Cartes mentales") + '</span></a>' +
       '<a class="hzv2-qbtn" href="podcast.html">🎙️ <span>' + T("البودكاست الصوتي", "Podcast") + '</span></a>' +
       '<a class="hzv2-qbtn" href="3d.html">🧊 <span>' + T("التشريح 3D", "Anatomie 3D") + '</span></a>' +
@@ -892,6 +893,15 @@
   var parts = null;
   function rsmHtml() { var X = w.NursinResume; try { return X && X.html ? X.html() : ""; } catch (e) { return ""; } }
   function remHtml() { var R = w.NursinRem; try { return R && R.homeHtml ? R.homeHtml() : ""; } catch (e) { return ""; } }
+  function safeH(fn, fb) { try { return fn(); } catch (e) { try { console.warn("nursin: home", e); } catch (x) {} return fb || ""; } }
+  function safePlan() {
+    try { return refreshDone(plan()); } catch (e) {
+      try { localStorage.removeItem(PK); } catch (x) {}
+      try { return refreshDone(plan()); } catch (e2) {
+        return { v: V, d: today(), at: Date.now(), steps: [], more: [], done: {}, vis: {}, ans: {} };
+      }
+    }
+  }
   function draw() {
     if (!root) return;
     homeCss();
@@ -901,17 +911,20 @@
       parts = { top: root.querySelector(".hztop"), pin: root.querySelector(".hzpin"), extra: root.querySelector(".hzextra"), pod: root.querySelector(".hzpodw"), foot: root.querySelector(".hzfoot"), duel: root.querySelector(".hzduelbox"), sug: root.querySelector(".hzsugw"), subs: root.querySelector(".hzsubw") };
       var du = d.getElementById("duel"); if (du) parts.duel.appendChild(du);
     }
-    var p = refreshDone(plan());
-    parts.top.innerHTML = headHtml() + chipsHtml();
+    var p = safePlan();
+    parts.top.innerHTML = safeH(headHtml, "") + safeH(chipsHtml, "");
     parts.pin.hidden = homeTab !== "path";
     parts.subs.hidden = homeTab !== "subs";
     parts.extra.hidden = homeTab !== "more";
-    if (homeTab === "path") parts.pin.innerHTML = pathHtml(p) + remHtml();
-    if (homeTab === "subs") parts.subs.innerHTML = subsHtml();
+    if (homeTab === "path") {
+      var pathFallback = '<div class="bx" style="padding:14px;border-radius:14px;text-align:center"><p class="small">⚠️ صار تحديث ببيانات مسار اليوم.</p><button type="button" class="btn pri sm" data-hzresetpath>🔄 تحديث مسار اليوم</button></div>';
+      parts.pin.innerHTML = safeH(function () { return pathHtml(p); }, pathFallback) + safeH(remHtml, "");
+    }
+    if (homeTab === "subs") parts.subs.innerHTML = safeH(subsHtml, "");
     if (homeTab === "more") {
       if (parts.pod) parts.pod.innerHTML = "";
-      parts.foot.innerHTML = footHtml();
-      parts.sug.innerHTML = sugHtml();
+      parts.foot.innerHTML = safeH(footHtml, "");
+      parts.sug.innerHTML = safeH(sugHtml, "");
     }
   }
   function openDuel(scroll) {
@@ -921,8 +934,15 @@
   }
   function save(p) { lsSet(PK, p); push(p); }
   function stepClick(e) {
-    var t = e.target.closest ? e.target : e.target.parentElement, p = lsGet(PK); if (!p || p.d !== today() || p.v !== V) return;
+    var t = e.target.closest ? e.target : e.target.parentElement;
     var b;
+    if ((b = t.closest("[data-hzresetpath]"))) { try { localStorage.removeItem(PK); } catch (x) {} draw(); return; }
+    if ((b = t.closest("[data-hzt]"))) {
+      homeTab = b.getAttribute("data-hzt") || "path";
+      draw();
+      return;
+    }
+    var p = lsGet(PK); if (!p || p.d !== today() || p.v !== V) return;
     if ((b = t.closest("[data-hzt]"))) {
       homeTab = b.getAttribute("data-hzt") || "path";
       draw();

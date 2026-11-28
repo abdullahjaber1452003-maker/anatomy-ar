@@ -15,7 +15,11 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
 
-  if (swOk) w.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(function (e) { console.warn("nursin: sw", e && e.message); }); });
+  if (swOk) w.addEventListener("load", function () {
+    navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).then(function (reg) {
+      if (reg && reg.update) reg.update().catch(function () {});
+    }).catch(function (e) { console.warn("nursin: sw", e && e.message); });
+  });
 
   /* ---------- 📲 «حمّل التطبيق» (Oct 25 + Abdullah Oct 27 3:35 PM: a visible install button in ☰ + a small card on the home page,
      gone once installed / opened from the icon). Chrome / Edge / Android / desktop: beforeinstallprompt → one tap, the browser's own
