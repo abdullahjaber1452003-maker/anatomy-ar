@@ -473,9 +473,10 @@
     var fpct = fin.length ? Math.round(fsc / fin.length * 100) : 100;
     if (S.pct == null || fpct >= S.pct) S.pct = fpct;
     if (fpct >= 80) S.m = 1;
-    if (S.fd) { save(); return; }
-    S.fd = 1; save();
-    try { var N = NL(); if (N && N.markRead) N.markRead(X); } catch (e) {}
+    var wasFd = !!S.fd;
+    S.fd = 1; S.finTs = Date.now(); save();
+    try { var N = NL(); if (N && N.markRead) N.markRead(X, true); } catch (e) {}
+    if (wasFd) { progress(); return; }
     try { if (w.NursinStudy && w.NursinStudy.activity) w.NursinStudy.activity("quiz"); } catch (e) {}
     progress();
     try { d.dispatchEvent(new CustomEvent("nursin:goal-done", { detail: { k: "learn", u: U } })); } catch (e) {}
@@ -757,7 +758,11 @@
     if (!U) { drawHub(); return; }
     if (!X) { root.innerHTML = '<p class="lnerr">' + T("ما لقيت هالدرس 🤔", "Leçon introuvable") + ' — <a href="index.html">🧭 ' + T("رجوع للمسار", "Retour") + "</a></p>"; return; }
     U = X.href; ctxKey = pkey(X);
-    S = st(U); paras = []; root.innerHTML = head().replace(/فقرة 1 من 0|Paragraphe 1 sur 0 \(فقرة\)/, "…") + '<p class="lnload">⏳ ' + T("عم حضّرلك الدرس فقرة فقرة…", "Je prépare la leçon paragraphe par paragraphe…") + "</p>";
+    S = st(U);
+    if (/[?&]rev=1(?:&|$)/.test(w.location.search) && (S.ph === "done" || S.fd)) {
+      S = { i: 0, qi: 0, rq: null, ri: 0, ph: "p", ans: {}, fin: {}, ts: Date.now(), fd: S.fd, m: S.m, pct: S.pct, finTs: S.finTs || 0 };
+    }
+    paras = []; root.innerHTML = head().replace(/فقرة 1 من 0|Paragraphe 1 sur 0 \(فقرة\)/, "…") + '<p class="lnload">⏳ ' + T("عم حضّرلك الدرس فقرة فقرة…", "Je prépare la leçon paragraphe par paragraphe…") + "</p>";
     root.addEventListener("click", onClick);
     if (locked()) { root.innerHTML = lockHtml(); d.addEventListener("nursin:auth", function (e) { if (e.detail && e.detail.signedIn) w.location.reload(); }); return; }
     loadPart(X, function (html) {

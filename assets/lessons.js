@@ -169,8 +169,8 @@
   function readMap() { try { var o = JSON.parse(localStorage.getItem(RK) || "null"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
   // a part is read when it was read itself, or when the whole lesson was read before it was split (old ✅ keep counting)
   function isRead(x, m) { m = m || readMap(); return !!(m[key(x)] || (x.p && m[base(x)])); }
-  function markRead(x) {
-    var m = readMap(), k = key(x); if (isRead(x, m)) return; m[k] = Date.now();
+  function markRead(x, force) {
+    var m = readMap(), k = key(x); if (isRead(x, m) && !force) return; m[k] = Date.now();
     try { localStorage.setItem(RK, JSON.stringify(m)); } catch (e) {}
     try { d.dispatchEvent(new CustomEvent("nursin:lesson-read", { detail: { k: k } })); } catch (e) {}
     rdPush();
@@ -312,16 +312,16 @@
   /* 📖 reading tracker: every part on this page. Read = ~60 s with the (open) part on screen, or its top and end both seen with ≥15 s */
   function here(x) { var p = x.href.split("#")[0], path = location.pathname.split("/").pop() || "index.html"; return p === path; }
   function track() {
-    var mine = P.filter(function (x) { return here(x) && x.href.indexOf("#") > 0 && !isRead(x); }); if (!mine.length) return;
-    var st = mine.map(function () { return { sec: 0, top: false, end: false }; }), t = setInterval(function () {
+    var mine = P.filter(function (x) { return here(x) && x.href.indexOf("#") > 0; }); if (!mine.length) return;
+    var st = mine.map(function () { return { sec: 0, top: false, end: false, done: false }; }), t = setInterval(function () {
       if (d.visibilityState && d.visibilityState !== "visible") return;
       var left = 0, H = w.innerHeight || 700;
       mine.forEach(function (x, i) {
-        if (isRead(x)) return; left++;
+        var s = st[i]; if (s.done) return; left++;
         var el = d.getElementById(anchor(x)); if (!el || (el.tagName === "DETAILS" && !el.open)) return;
         var r = el.getBoundingClientRect(); if (!(r.bottom > 60 && r.top < H - 60) || r.height < 40) return;
-        var s = st[i]; s.sec++; if (r.top > -120 && r.top < H) s.top = true; if (r.bottom > 0 && r.bottom <= H) s.end = true;
-        if (s.sec >= 60 || (s.top && s.end && s.sec >= 15)) markRead(x);
+        s.sec++; if (r.top > -120 && r.top < H) s.top = true; if (r.bottom > 0 && r.bottom <= H) s.end = true;
+        if (s.sec >= 60 || (s.top && s.end && s.sec >= 15)) { s.done = true; markRead(x, true); }
       });
       if (!left) clearInterval(t);
     }, 1000);
@@ -363,7 +363,7 @@
   // finishing the lesson's own quiz counts as read too (quiz.js sends set = topic / subject and les = lesson)
   d.addEventListener("nursin:quiz-done", function (e) {
     var x = e.detail || {}; if (!x.set || x.exam || x.challenge) return;
-    P.forEach(function (l) { if (l.l ? (l.t === x.set && l.l === x.les) : (l.t === x.set && !x.les)) markRead(l); });
+    P.forEach(function (l) { if (l.l ? (l.t === x.set && l.l === x.les) : (l.t === x.set && !x.les)) markRead(l, true); });
   });
   // a goal link like law.html#l2: the law / mgmt / quality / pharma lessons are drawn by script after app.js looked at the hash,
   // so open + scroll to the lesson once it exists (tries for ~4 s)

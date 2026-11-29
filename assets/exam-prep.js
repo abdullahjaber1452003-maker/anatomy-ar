@@ -33,7 +33,12 @@
       ".epday{border-top:1px dashed rgba(127,127,127,.25);padding:8px 0}" +
       ".epday h4{margin:0 0 6px;font-size:14px}" +
       ".epul{margin:0;padding-inline-start:18px;font-size:14px}" +
-      ".epul li{margin:4px 0}" +
+      ".epul li{margin:5px 0}" +
+      ".epul.eplist{list-style:none;padding-inline-start:0}" +
+      ".epul.eplist li{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:3px 0}" +
+      ".eprevbtn{border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;border-radius:7px;padding:1px 6px;font-size:12px;cursor:pointer;line-height:1.4;flex-shrink:0}" +
+      ".eprevbtn.on{background:#16a34a;color:#fff;border-color:#16a34a}" +
+      ".epprev{font-size:11px;padding:1px 7px;border-radius:999px;background:rgba(245,158,11,.15);color:#b45309;font-weight:700;white-space:nowrap}" +
       ".epcheat{border:1.5px solid rgba(15,118,110,.38);background:linear-gradient(180deg,rgba(15,118,110,.06),var(--card,#fff))}" +
       ".epcheat-ai{white-space:pre-wrap;font-size:14px;line-height:1.8;padding:11px 12px;border-radius:12px;background:rgba(245,158,11,.09);border:1px solid rgba(245,158,11,.3);margin:8px 0}" +
       ".epcheat-sec{padding:9px 11px;border-radius:12px;background:rgba(15,118,110,.05);border:1px solid rgba(15,118,110,.16);margin:7px 0;font-size:13.5px;line-height:1.7}" +
@@ -50,11 +55,25 @@
     var a = Date.parse(todayStr() + "T12:00:00Z"), b = Date.parse(dt + "T12:00:00Z");
     return Math.max(1, Math.min(60, Math.ceil((b - a) / 864e5)));
   }
+  function partKey(x, L) {
+    return L && L.key ? L.key(x) : (x.s + ":" + (x.l || x.t) + (x.p ? "#" + x.p : ""));
+  }
   function pSc(x, L, rm, pq, ln, rt) {
-    var pk = L && L.key ? L.key(x) : (x.s + ":" + (x.l || x.t) + (x.p ? "#" + x.p : "")),
+    var pk = partKey(x, L),
       b = x.s + ":" + (x.l || x.t), o = ln[x.href] || null, r = (rt[b] && rt[b].s != null) ? rt[b].s : null;
     if ((L && L.isRead ? L.isRead(x, rm) : !!rm[pk]) || pq[pk] || pq[b] || (o && (o.fd || o.m === 1 || o.ph === "done" || (o.pct != null && o.pct >= 80))) || (r != null && r >= 75)) return 1;
     if ((o && ((o.i | 0) > 0 || (o.ans && Object.keys(o.ans).length))) || (r != null && r >= 35)) return 0.5;
+    return 0;
+  }
+  function examSc(x, cs, revMap, L, rm, pq, ln) {
+    var pk = partKey(x, L), b = x.s + ":" + (x.l || x.t);
+    if (revMap && revMap[pk]) return 1;
+    var rmTs = Math.max(+rm[pk] || 0, x.p ? (+rm[b] || 0) : 0);
+    var pqTs = Math.max(+(pq[pk] && pq[pk].t) || 0, +(pq[b] && pq[b].t) || 0);
+    var o = ln[x.href] || null;
+    var lnFinTs = (o && o.finTs) ? +o.finTs : 0;
+    if (rmTs >= cs || pqTs >= cs || lnFinTs >= cs) return 1;
+    if (o && (+o.ts || 0) >= cs && ((o.i | 0) > 0 || (o.ans && Object.keys(o.ans).length))) return 0.5;
     return 0;
   }
   function admEx(sk) {
@@ -113,6 +132,8 @@
   function calcPlan(cfg) {
     if (!cfg.dates || typeof cfg.dates !== "object") cfg.dates = {};
     if (!cfg.lessons || typeof cfg.lessons !== "object") cfg.lessons = {};
+    if (!cfg.cycleStart || typeof cfg.cycleStart !== "object") cfg.cycleStart = {};
+    if (!cfg.rev || typeof cfg.rev !== "object") cfg.rev = {};
     var td = todayStr(),
       def = cfg.date || new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10),
       NL = w.NLESSONS || {},
@@ -122,28 +143,33 @@
       pq = lsGet("nursin_partq_v1") || {},
       ln = lsGet("nursin_learn_v1") || {},
       rt = (lsGet("nursin_ret_v1") || {}).L || {},
-      nt = lsGet("nursin_ntemp_v1") || {},
       subjs = cfg.subjs && cfg.subjs.length ? cfg.subjs : ["cardio", "neuro"],
-      tot = 0, dn = 0, todo = [], minDl = 90, maxDl = 1, byS = {}, byHref = {}, sigParts = [], selMeta = [];
+      tot = 0, dn = 0, todo = [], minDl = 90, maxDl = 1, byS = {}, byHref = {}, sigParts = [], selMeta = [], cfgDirty = false;
     subjs.forEach(function (sk) {
       var ae0 = admEx(sk);
       if (!cfg.dates[sk] || cfg.dates[sk] < td) cfg.dates[sk] = (ae0 && ae0.d >= td) ? ae0.d : def;
       var dl = daysLeft(cfg.dates[sk]);
       if (dl < minDl) minDl = dl;
       if (dl > maxDl) maxDl = dl;
+      var ck = sk + "@" + cfg.dates[sk];
+      if (!cfg.cycleStart[ck]) { cfg.cycleStart[ck] = Date.now(); cfgDirty = true; }
+      var cs = +cfg.cycleStart[ck] || Date.now();
+      var revMap = cfg.rev[ck] || {};
       var al = chosenLessons(cfg, sk);
-      sigParts.push(sk + ":" + cfg.dates[sk] + ":" + (al ? al.slice().sort().join(".") : "all"));
+      sigParts.push(sk + ":" + cfg.dates[sk] + ":" + cs + ":" + (al ? al.slice().sort().join(".") : "all"));
       var m = P.filter(function (x) { return x.s === sk && (!al || al.indexOf(x.l || x.t) > -1); }), sd = 0;
       if (!m.length && al) m = P.filter(function (x) { return x.s === sk; });
       m.forEach(function (x) {
-        var sc = pSc(x, L, rm, pq, ln, rt); sd += sc;
-        byHref[x.href] = { x: x, done: sc >= 1, dl: dl };
-        if (sc < 1) todo.push({ x: x, done: false, dl: dl });
+        var sc = examSc(x, cs, revMap, L, rm, pq, ln);
+        var prev = pSc(x, L, rm, pq, ln, rt) >= 0.5;
+        var pk = partKey(x, L);
+        sd += sc;
+        byHref[x.href] = { x: x, done: sc >= 1, dl: dl, prev: prev, ck: ck, pk: pk };
+        if (sc < 1) todo.push({ x: x, done: false, dl: dl, prev: prev, ck: ck, pk: pk });
       });
       var uls = uniqueLessonsFor(sk, m);
       selMeta.push({ sk: sk, lessons: uls });
-      if (sk === "neuro" && !al && nt && nt.done) sd = Math.min(m.length || 1, sd + Object.keys(nt.done).length * 0.5);
-      byS[sk] = { dl: dl, pct: m.length ? Math.min(100, Math.round(100 * sd / m.length)) : 0, date: cfg.dates[sk] };
+      byS[sk] = { dl: dl, pct: m.length ? Math.min(100, Math.round(100 * sd / m.length)) : 0, date: cfg.dates[sk], ck: ck };
       tot += m.length; dn += sd;
     });
     var dl = Math.max(1, minDl === 90 ? 7 : minDl), sig = sigParts.sort().join("|"), days = [];
@@ -164,6 +190,7 @@
       days = cfg.plan.days.map(function (arr) {
         return arr.map(function (h) { return byHref[h] || null; }).filter(Boolean);
       }).filter(function (arr) { return arr.length > 0; });
+      if (cfgDirty) lsSet(PK, cfg);
     } else {
       var buckets = [];
       for (var b = 0; b < studyCap; b++) buckets.push([]);
@@ -347,16 +374,16 @@
     function L_lab(x) { return x.n + (x.p ? " - الجزء " + x.p : ""); }
     var planNote = pl.dl <= 1 ? "⚡ امتحانك بكرا — كل الدروس الباقية مجدولة لليوم فقط (ما في شي لبكرا يوم الامتحان!)" : "📌 كل الدروس موزّعة قبل يوم الامتحان فقط (المقصّر بيتوزّع تلقائياً عالأيام الباقية)";
     var planHtml = pl.days.length
-      ? ("<p style='margin:6px 0 4px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'><small style='opacity:.85'>" + planNote + "</small><button type='button' class='btn sm' id='epreplan'>🔄 إعادة توزيع</button></p>" +
+      ? ("<p style='margin:6px 0 4px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'><small style='opacity:.85'>" + planNote + "</small><span style='display:flex;gap:6px;flex-wrap:wrap'><button type='button' class='btn sm' id='epreplan'>🔄 إعادة توزيع</button><button type='button' class='btn sm' id='epresetrev' title='تصفير مراجعة هالامتحان فقط مع بقاء تقدّمك السابق محفوظ'>🔁 ابدأ مراجعة جديدة</button></span></p>" +
         pl.days.slice(0, 7).map(function (arr, di) {
           var dnN = arr.filter(function (it) { return it.done; }).length;
-          return "<div class='epday'><h4>" + (di === 0 ? "🔥 اليوم" : di === 1 ? "📅 بكرا" : "📅 بعد " + di + " أيام") + " (" + dnN + "/" + arr.length + " منجز)" + (dnN === arr.length && arr.length ? " ✅" : "") + "</h4><ul class='epul'>" +
+          return "<div class='epday'><h4>" + (di === 0 ? "🔥 اليوم" : di === 1 ? "📅 بكرا" : "📅 بعد " + di + " أيام") + " (" + dnN + "/" + arr.length + " منجز)" + (dnN === arr.length && arr.length ? " ✅" : "") + "</h4><ul class='epul eplist'>" +
             arr.map(function (it) {
               var x = it.x;
-              return "<li" + (it.done ? " style='opacity:.65;text-decoration:line-through'" : "") + "><a href='learn.html?u=" + encodeURIComponent(x.href) + "'>" + (it.done ? "✅ " : "📖 ") + esc(L_lab(x)) + "</a> · <a href='" + esc(x.href) + "'>📄</a></li>";
+              return "<li" + (it.done ? " style='opacity:.65'" : "") + "><button type='button' class='eprevbtn" + (it.done ? " on" : "") + "' data-eprev='" + esc(it.ck + "|" + it.pk) + "' title='علّم كمراجع لهالامتحان'>" + (it.done ? "✅" : "⬜") + "</button><a" + (it.done ? " style='text-decoration:line-through'" : "") + " href='learn.html?u=" + encodeURIComponent(x.href) + "&rev=1'>📖 " + esc(L_lab(x)) + "</a> · <a href='" + esc(x.href) + "'>📄</a>" + (!it.done && it.prev ? "<small class='epprev'>📚 دارسه من قبل</small>" : "") + "</li>";
             }).join("") + "</ul></div>";
         }).join(""))
-      : "<p>🎉 كل أجزاء المواد المختارة منجزة! راجع <b>⚡ خلاصة ليلة الامتحان</b> الجاهزة تحت وصحّح ورقتك.</p>";
+      : "<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:6px 0'><p style='margin:0'>🎉 راجعت كل أجزاء هالامتحان! راجع <b>⚡ خلاصة ليلة الامتحان</b> تحت وصحّح ورقتك.</p><button type='button' class='btn sm' id='epresetrev'>🔁 ابدأ مراجعة جديدة</button></div>";
 
     /* ⚡ خلاصة ليلة الامتحان الجاهزة تلقائياً */
     var localSecs = buildLocalCheat(pl, SB);
@@ -391,7 +418,7 @@
       ? "<details class='eplpick' style='margin-top:10px'><summary>⚙️ تخصيص مواد أو تواريخ أخرى يدوياً (اختياري)</summary><div style='margin-top:8px'>" + datesHtml + "<div class='epchips'>" + sbHtml + "</div></div></details>"
       : (datesHtml + "<div class='epchips'>" + sbHtml + "</div>");
     root.innerHTML =
-      "<div class='epcard'><h2 class='ephd'>📅 خطة ليلة الامتحان ومؤشر الجاهزية</h2><p class='small'>جاهزيتك بالمواد الجاية: <b>" + pl.pct + "%</b> (" + pl.done + " من " + pl.tot + " جزء) · باقي <b>" + pl.dl + "</b> يوم</p><div class='epbar'><i style='width:" + pl.pct + "%'></i></div>" + autoBanner + planHtml + pickerBlock + "</div>" +
+      "<div class='epcard'><h2 class='ephd'>📅 خطة ليلة الامتحان ومؤشر الجاهزية</h2><p class='small'>جاهزيتك لهالامتحان: <b>" + pl.pct + "%</b> (" + pl.done + " من " + pl.tot + " جزء) · باقي <b>" + pl.dl + "</b> يوم</p><div class='epbar'><i style='width:" + pl.pct + "%'></i></div><p class='small' style='margin:2px 0 6px;opacity:.82'>🔄 كل امتحان بيبلّش بمراجعة جديدة لكل الدروس (تقدّمك السابق محفوظ، والدروس يلي درستها من قبل بتظهر للمراجعة).</p>" + autoBanner + planHtml + pickerBlock + "</div>" +
       cheatHtml +
       "<div class='epcard'><h2 class='ephd'>✍️ مصحّح الامتحان الكتابي الرسمي (من 20)</h2>" + cHtml + (hist.length ? "<p class='small' style='margin-top:8px'>آخر علامة محفوظة: <b>" + esc(hist[0].sc) + "</b></p>" : "") + "</div>";
 
@@ -437,8 +464,32 @@
         lsSet(PK, cfg); render(root);
       });
     });
+    [].forEach.call(root.querySelectorAll("[data-eprev]"), function (b) {
+      b.addEventListener("click", function () {
+        var p0 = String(this.getAttribute("data-eprev") || "").split("|"), ck = p0[0], pk = p0.slice(1).join("|");
+        if (!ck || !pk) return;
+        if (!cfg.rev || typeof cfg.rev !== "object") cfg.rev = {};
+        if (!cfg.rev[ck] || typeof cfg.rev[ck] !== "object") cfg.rev[ck] = {};
+        if (cfg.rev[ck][pk]) delete cfg.rev[ck][pk]; else cfg.rev[ck][pk] = Date.now();
+        lsSet(PK, cfg); render(root);
+        try { d.dispatchEvent(new Event("nursin:explan")); } catch (e) {}
+      });
+    });
     var rp = d.getElementById("epreplan");
     if (rp) rp.addEventListener("click", function () { delete cfg.plan; lsSet(PK, cfg); render(root); });
+    var rr = d.getElementById("epresetrev");
+    if (rr) rr.addEventListener("click", function () {
+      if (!cfg.cycleStart || typeof cfg.cycleStart !== "object") cfg.cycleStart = {};
+      if (!cfg.rev || typeof cfg.rev !== "object") cfg.rev = {};
+      var nowTs = Date.now();
+      (cfg.subjs || []).forEach(function (sk) {
+        var ck = sk + "@" + (cfg.dates && cfg.dates[sk] ? cfg.dates[sk] : "");
+        cfg.cycleStart[ck] = nowTs;
+        delete cfg.rev[ck];
+      });
+      delete cfg.plan; lsSet(PK, cfg); render(root);
+      try { d.dispatchEvent(new Event("nursin:explan")); } catch (e) {}
+    });
     var cg = d.getElementById("epcheatgo");
     if (cg) cg.addEventListener("click", function () { fetchOsmanCheat(root, pl, SB, true); });
     var prBtn = d.getElementById("epprint");
