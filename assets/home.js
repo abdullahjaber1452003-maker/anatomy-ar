@@ -869,7 +869,6 @@
     var arr = T("◀", "▶");
     return '<div class="hzv2-sechd">✨ ' + T("أدوات ومحتوى تفاعلي", "Outils & contenu") + '</div>' +
       '<div class="hzv2-qgrid">' +
-      '<a class="hzv2-qbtn" href="photo-lesson.html" style="border-color:rgba(15,118,110,.4);background:rgba(15,118,110,.08)">📸 <span>' + T("أضف درس من صورة", "Leçon par photo") + '</span></a>' +
       '<a class="hzv2-qbtn" href="mindmap.html">🗺️ <span>' + T("الخرائط الذهنية", "Cartes mentales") + '</span></a>' +
       '<a class="hzv2-qbtn" href="podcast.html">🎙️ <span>' + T("البودكاست الصوتي", "Podcast") + '</span></a>' +
       '<a class="hzv2-qbtn" href="3d.html">🧊 <span>' + T("التشريح 3D", "Anatomie 3D") + '</span></a>' +

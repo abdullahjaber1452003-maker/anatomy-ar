@@ -67,6 +67,32 @@
     });
     return b;
   }
+  function adminUpcoming(SB) {
+    var M = w.NursinMid, arr = (M && M.EXAMS && M.EXAMS.length) ? M.EXAMS : ((lsGet("nursin_exams_cfg_v1") || {}).list || []),
+      td = todayStr(), out = { subjs: [], dates: {}, lessons: {}, exams: [], sig: "" }, sigs = [];
+    arr.filter(function (e) { return e && e.d && e.d >= td && Array.isArray(e.subs) && e.subs.length; })
+      .sort(function (a, b) { return a.d < b.d ? -1 : a.d > b.d ? 1 : 0; })
+      .forEach(function (e) {
+        var addedAny = false;
+        e.subs.forEach(function (sk) {
+          if (sk === "*" || !SB[sk]) return;
+          if (out.subjs.indexOf(sk) < 0) {
+            out.subjs.push(sk);
+            out.dates[sk] = e.d;
+            if (e.lessons && Array.isArray(e.lessons[sk]) && e.lessons[sk].length) {
+              out.lessons[sk] = e.lessons[sk].slice();
+            }
+            addedAny = true;
+          }
+        });
+        if (addedAny) {
+          out.exams.push(e);
+          sigs.push(e.d + ":" + e.subs.join(",") + ":" + JSON.stringify(e.lessons || {}));
+        }
+      });
+    out.sig = sigs.join("|");
+    return out;
+  }
   function uniqueLessonsFor(sk, P) {
     var out = [], seen = {};
     P.forEach(function (x) {
@@ -259,9 +285,45 @@
     }
     var NL = w.NLESSONS || {}, SB = NL.subjects || {},
       P = ((w.NursinLessons && w.NursinLessons.parts && w.NursinLessons.parts.length) ? w.NursinLessons.parts : (NL.parts || NL.list || [])),
+      adm = adminUpcoming(SB),
       cfg = lsGet(PK) || { date: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10), subjs: ["cardio", "neuro", "henderson"], lessons: {} };
     if (!cfg.lessons || typeof cfg.lessons !== "object") cfg.lessons = {};
+    if (!cfg.dates || typeof cfg.dates !== "object") cfg.dates = {};
+    var isAuto = !!(adm.subjs.length && cfg.manualSig !== adm.sig);
+    if (isAuto) {
+      var prevSig = (cfg.subjs || []).join(",") + "|" + JSON.stringify(cfg.dates || {}) + "|" + JSON.stringify(cfg.lessons || {});
+      cfg.subjs = adm.subjs.slice();
+      cfg.dates = {};
+      cfg.lessons = {};
+      adm.subjs.forEach(function (sk) {
+        cfg.dates[sk] = adm.dates[sk];
+        if (adm.lessons[sk]) cfg.lessons[sk] = adm.lessons[sk].slice();
+      });
+      cfg.auto = true;
+      cfg.admSig = adm.sig;
+      var newSig = cfg.subjs.join(",") + "|" + JSON.stringify(cfg.dates) + "|" + JSON.stringify(cfg.lessons);
+      if (prevSig !== newSig) {
+        delete cfg.plan;
+        lsSet(PK, cfg);
+      }
+    }
     var pl = calcPlan(cfg), cs = pickCase(cfg), hist = lsGet(WK) || [];
+    var autoBanner = isAuto
+      ? "<div style='padding:10px 12px;border-radius:12px;background:rgba(15,118,110,.1);border:1px solid rgba(15,118,110,.32);margin:8px 0'>" +
+        "<div style='font-weight:800;font-size:14px;margin-bottom:6px'>📅 امتحاناتك الجاية (محدّدة تلقائياً من جدول المعهد)</div>" +
+        cfg.subjs.map(function (k) {
+          var sb = SB[k] || { ar: k }, st = (pl.byS && pl.byS[k]) || { pct: 0, dl: 7, date: cfg.dates[k] };
+          var picked = chosenLessons(cfg, k), uls = uniqueLessonsFor(k, P);
+          var lNote = picked && uls.length ? " · " + picked.length + "/" + uls.length + " دروس" : "";
+          return "<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:5px 8px;border-radius:9px;background:var(--card,#fff);margin:4px 0;font-size:13px'>" +
+            "<span><b>" + esc((sb.e || "📘") + " " + sb.ar) + "</b>" + esc(lNote) + "</span>" +
+            "<small>📅 " + esc(st.date) + " · <b>" + (st.dl <= 1 ? "بكرا!" : "باقي " + st.dl + " يوم") + "</b> · " + st.pct + "٪</small></div>";
+        }).join("") + "</div>"
+      : (adm.subjs.length
+        ? "<div style='display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:10px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);margin:8px 0;font-size:13px'>" +
+          "<span>⚙️ عم تعرض خطة مخصّصة يدوياً</span>" +
+          "<button type='button' class='btn sm pri' id='epauto'>🔄 رجّع لجدول المعهد التلقائي</button></div>"
+        : "<p class='small' style='margin:6px 0'>📌 ما في امتحانات قادمة مبرمجة حالياً بجدول المعهد — فيك تختار أي مادة بدك تحضّرلها تحت:</p>");
 
     var datesHtml = cfg.subjs.map(function (k) {
       var sb = SB[k] || { ar: k }, st = (pl.byS && pl.byS[k]) || { pct: 0, dl: 7, date: cfg.dates[k] };
@@ -325,14 +387,23 @@
         "<div style='display:flex;flex-wrap:wrap;gap:8px'><button type='button' class='btn pri' id='epgrade'>📊 صحّح الامتحان (/20)</button><button type='button' class='btn' id='epmic'>🎤 احكي بصوتك</button><button type='button' class='btn' id='epnext'>🔄 حالة تانية</button></div><div id='epout'></div>"
       : "<p class='small'>⏳ ما في حالة سريرية للمواد المختارة حالياً - جرّب الأسئلة السريعة فوق.</p>";
 
+    var pickerBlock = isAuto
+      ? "<details class='eplpick' style='margin-top:10px'><summary>⚙️ تخصيص مواد أو تواريخ أخرى يدوياً (اختياري)</summary><div style='margin-top:8px'>" + datesHtml + "<div class='epchips'>" + sbHtml + "</div></div></details>"
+      : (datesHtml + "<div class='epchips'>" + sbHtml + "</div>");
     root.innerHTML =
-      "<div class='epcard'><h2 class='ephd'>📅 خطة ليلة الامتحان ومؤشر الجاهزية</h2><p class='small'>جاهزيتك بالمواد المختارة: <b>" + pl.pct + "%</b> (" + pl.done + " من " + pl.tot + " جزء) · باقي <b>" + pl.dl + "</b> يوم</p><div class='epbar'><i style='width:" + pl.pct + "%'></i></div>" + datesHtml + "<div class='epchips'>" + sbHtml + "</div>" + planHtml + "</div>" +
+      "<div class='epcard'><h2 class='ephd'>📅 خطة ليلة الامتحان ومؤشر الجاهزية</h2><p class='small'>جاهزيتك بالمواد الجاية: <b>" + pl.pct + "%</b> (" + pl.done + " من " + pl.tot + " جزء) · باقي <b>" + pl.dl + "</b> يوم</p><div class='epbar'><i style='width:" + pl.pct + "%'></i></div>" + autoBanner + planHtml + pickerBlock + "</div>" +
       cheatHtml +
       "<div class='epcard'><h2 class='ephd'>✍️ مصحّح الامتحان الكتابي الرسمي (من 20)</h2>" + cHtml + (hist.length ? "<p class='small' style='margin-top:8px'>آخر علامة محفوظة: <b>" + esc(hist[0].sc) + "</b></p>" : "") + "</div>";
 
+    var auBtn = d.getElementById("epauto");
+    if (auBtn) auBtn.addEventListener("click", function () {
+      delete cfg.manualSig; delete cfg.plan; lsSet(PK, cfg); render(root);
+      try { d.dispatchEvent(new Event("nursin:explan")); } catch (e) {}
+    });
     [].forEach.call(root.querySelectorAll("[data-epdt]"), function (el) {
       el.addEventListener("change", function () {
         cfg.dates[this.getAttribute("data-epdt")] = this.value;
+        if (adm.sig) cfg.manualSig = adm.sig;
         lsSet(PK, cfg); render(root);
         try { d.dispatchEvent(new Event("nursin:explan")); } catch (e) {}
       });
@@ -341,6 +412,8 @@
       b.addEventListener("click", function () {
         var k = this.getAttribute("data-eps"), i = cfg.subjs.indexOf(k);
         if (i > -1) { if (cfg.subjs.length > 1) cfg.subjs.splice(i, 1); } else cfg.subjs.push(k);
+        if (adm.sig) cfg.manualSig = adm.sig;
+        delete cfg.plan;
         lsSet(PK, cfg); render(root);
         try { d.dispatchEvent(new Event("nursin:explan")); } catch (e) {}
       });
@@ -417,7 +490,8 @@
 
   function boot() {
     var r = d.getElementById("ep-app"); if (!r) return;
-    ["nursin:pro", "nursin:auth", "nursin:me"].forEach(function (ev) { d.addEventListener(ev, function () { render(r); }); });
+    ["nursin:pro", "nursin:auth", "nursin:me", "nursin:mid"].forEach(function (ev) { d.addEventListener(ev, function () { render(r); }); });
+    if (w.NursinMid && w.NursinMid.fetchExams) w.NursinMid.fetchExams(false);
     render(r);
     if (!w.CASES || !w.QUIZ) setTimeout(function () { render(r); }, 750);
   }
