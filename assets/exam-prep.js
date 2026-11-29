@@ -1,6 +1,6 @@
 (function (w, d) {
   "use strict";
-  var PK = "nursin_explan_v1", WK = "nursin_wriex_v1", CK = "nursin_excheat_v1";
+  var PK = "nursin_explan_v1", WK = "nursin_wriex_v1", CK = "nursin_excheat_v1", MK = "nursin_exmock_v1";
   var API = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev/";
 
   function esc(s) {
@@ -45,6 +45,25 @@
       ".epta{width:100%;min-height:110px;box-sizing:border-box;font:inherit;font-size:15px;padding:10px;border-radius:12px;border:1px solid rgba(127,127,127,.35);background:transparent;color:inherit;margin:8px 0}" +
       ".epres{margin-top:10px;padding:10px;border-radius:12px;background:rgba(15,118,110,.07);border:1px solid rgba(15,118,110,.3);font-size:14px;line-height:1.65}" +
       ".epcase{padding:10px;border-radius:12px;background:rgba(124,58,237,.06);border:1px solid rgba(124,58,237,.25);margin:8px 0;font-size:14px;line-height:1.6}" +
+      ".epmock{border:1.5px solid rgba(37,99,235,.38);background:linear-gradient(180deg,rgba(37,99,235,.06),var(--card,#fff))}" +
+      ".epm-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:13.5px;font-weight:700}" +
+      ".epm-clk{padding:3px 10px;border-radius:999px;background:rgba(15,118,110,.14);color:#0f766e;font-weight:800}" +
+      ".epm-clk.low{background:rgba(220,38,38,.16);color:#dc2626}" +
+      ".epm-q{font-size:15.5px;font-weight:700;line-height:1.6;margin:8px 0}" +
+      ".epm-opt{display:flex;align-items:flex-start;gap:8px;width:100%;text-align:start;padding:10px 12px;margin:6px 0;border-radius:12px;border:1.5px solid rgba(127,127,127,.28);background:var(--card,#fff);color:inherit;font:inherit;font-size:14.5px;cursor:pointer;box-sizing:border-box}" +
+      ".epm-opt.sel{border-color:#2563eb;background:rgba(37,99,235,.12);font-weight:700}" +
+      ".epm-opt .l{width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:rgba(127,127,127,.14);font-size:12px;font-weight:800;flex-shrink:0}" +
+      ".epm-opt.sel .l{background:#2563eb;color:#fff}" +
+      ".epm-dots{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}" +
+      ".epm-dot{min-width:26px;height:26px;padding:0 5px;border-radius:8px;border:1px solid rgba(127,127,127,.28);background:transparent;color:inherit;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}" +
+      ".epm-dot.ans{background:rgba(22,163,74,.16);border-color:rgba(22,163,74,.5);color:#15803d}" +
+      ".epm-dot.cur{background:#2563eb;border-color:#2563eb;color:#fff}" +
+      ".epm-sc{font-size:28px;font-weight:900;text-align:center;margin:6px 0}" +
+      ".epm-byl{list-style:none;padding:0;margin:8px 0}" +
+      ".epm-byl li{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 8px;border-radius:10px;background:rgba(127,127,127,.07);margin:5px 0;font-size:13px}" +
+      ".epm-byl .mb{flex:1;min-width:70px;height:8px;border-radius:99px;background:rgba(127,127,127,.2);overflow:hidden}" +
+      ".epm-byl .mb i{display:block;height:100%}" +
+      ".epm-wr{padding:9px 11px;border-radius:11px;background:rgba(220,38,38,.06);border:1px solid rgba(220,38,38,.22);margin:6px 0;font-size:13.5px;line-height:1.6}" +
       "@media print{body *{visibility:hidden}#ep-cheat-card,#ep-cheat-card *{visibility:visible}#ep-cheat-card{position:absolute;left:0;top:0;width:100%;border:0;box-shadow:none;padding:10px}.ep-noprint{display:none!important}}";
     (d.head || d.body).appendChild(s);
   }
@@ -303,6 +322,291 @@
     return st.length ? st[caseIdx - Math.floor(caseIdx / st.length) * st.length] : null;
   }
 
+
+  /* ---------------- 📝 امتحان تجريبي محاكي للامتحان الجايي (/20) ---------------- */
+  var mock = null, mockTmr = 0, mockWantW = true;
+  function mockStore() { return lsGet(MK) || {}; }
+  function shuffleArr(a) {
+    var b = a.slice(), i, j, t;
+    for (i = b.length - 1; i > 0; i--) {
+      j = Math.floor(Math.random() * (i + 1));
+      t = b[i]; b[i] = b[j]; b[j] = t;
+    }
+    return b;
+  }
+  function mockFmt(ms) {
+    var sec = Math.max(0, Math.ceil(ms / 1000)), m = Math.floor(sec / 60), r = sec % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+  }
+  function mockPoolCount(pl) {
+    var Q = w.QUIZ || [], C = w.CASES || [], seen = {}, cnt = 0;
+    (pl.selMeta || []).forEach(function (sm) {
+      sm.lessons.forEach(function (les) {
+        Q.forEach(function (q) {
+          if (!q || !q.o || q.a == null || Array.isArray(q.a)) return;
+          var ok = (les.l && q.l) ? (q.t === les.t && q.l === les.l) : (q.t === les.t);
+          if (ok && !seen[q.id]) { seen[q.id] = 1; cnt++; }
+        });
+      });
+      C.forEach(function (c) {
+        var sp = String(c.id || "").split(":");
+        if (sp[0] !== sm.sk) return;
+        if (!sm.lessons.some(function (l) { return !sp[1] || l.id === sp[1]; })) return;
+        (c.qs || []).forEach(function (cq, ci) {
+          var cid = "mc-" + c.id + "-" + ci;
+          if (cq && cq.o && cq.o.length >= 2 && !seen[cid]) { seen[cid] = 1; cnt++; }
+        });
+      });
+    });
+    return cnt;
+  }
+  function buildMockExam(pl, cfg, wantW) {
+    var Q = w.QUIZ || [], C = w.CASES || [], NL = w.NLESSONS || {},
+      P = ((w.NursinLessons && w.NursinLessons.parts && w.NursinLessons.parts.length) ? w.NursinLessons.parts : (NL.parts || NL.list || []));
+    var hrefByLes = {};
+    P.forEach(function (x) {
+      var k = x.s + ":" + (x.l || x.t);
+      if (!hrefByLes[k]) hrefByLes[k] = x.href;
+    });
+    var wCase = wantW ? pickCase(cfg) : null;
+    var targetN = wCase ? 16 : 20;
+    var byLes = {}, lesOrder = [], seen = {};
+    (pl.selMeta || []).forEach(function (sm) {
+      sm.lessons.forEach(function (les) {
+        var lid = sm.sk + ":" + les.id;
+        if (!byLes[lid]) { byLes[lid] = { n: les.n, href: hrefByLes[lid] || "", qs: [] }; lesOrder.push(lid); }
+        Q.forEach(function (q) {
+          if (!q || !q.o || q.a == null || Array.isArray(q.a) || seen[q.id]) return;
+          var ok = (les.l && q.l) ? (q.t === les.t && q.l === les.l) : (q.t === les.t);
+          if (ok) {
+            seen[q.id] = 1;
+            byLes[lid].qs.push({ id: q.id, q: q.q, o: q.o.slice(), a: q.a, x: q.x || "", _lid: lid, _ln: les.n, _href: byLes[lid].href, _raw: q });
+          }
+        });
+        C.forEach(function (c) {
+          if (wCase && c.id === wCase.id) return;
+          var sp = String(c.id || "").split(":");
+          if (sp[0] !== sm.sk) return;
+          if (sp[1] && sp[1] !== les.id) return;
+          (c.qs || []).forEach(function (cq, ci) {
+            var cid = "mc-" + c.id + "-" + ci;
+            if (!cq || !cq.o || cq.o.length < 2 || seen[cid]) return;
+            seen[cid] = 1;
+            byLes[lid].qs.push({
+              id: cid, _caseQ: 1,
+              q: "🩺 حالة: " + c.pt + (c.v ? " (" + c.v + ")" : "") + "\n❓ " + cq.q,
+              o: cq.o.slice(), a: cq.a, x: cq.x || "", _lid: lid, _ln: les.n, _href: byLes[lid].href
+            });
+          });
+        });
+      });
+    });
+    lesOrder = shuffleArr(lesOrder);
+    lesOrder.forEach(function (lid) { byLes[lid].qs = shuffleArr(byLes[lid].qs); });
+    var out = [], got = true;
+    while (out.length < targetN && got) {
+      got = false;
+      for (var i = 0; i < lesOrder.length && out.length < targetN; i++) {
+        var q0 = byLes[lesOrder[i]].qs.shift();
+        if (q0) { got = true; out.push(q0); }
+      }
+    }
+    out = shuffleArr(out);
+    var mins = Math.max(5, out.length + (wCase ? 4 : 0));
+    return {
+      sig: pl.sig, qs: out, wCase: wCase, i: 0, ans: {}, wText: "",
+      endAt: Date.now() + mins * 60000, mins: mins, done: false, res: null
+    };
+  }
+  function stopMockTimer() { if (mockTmr) { clearInterval(mockTmr); mockTmr = 0; } }
+  function startMockTimer(root, pl) {
+    stopMockTimer();
+    mockTmr = setInterval(function () {
+      if (!mock || mock.done) { stopMockTimer(); return; }
+      var left = mock.endAt - Date.now();
+      var el = d.getElementById("epm-clk");
+      if (el) {
+        el.textContent = "⏱️ " + mockFmt(left);
+        el.className = "epm-clk" + (left <= 60000 ? " low" : "");
+      }
+      if (left <= 0) {
+        stopMockTimer();
+        finishMock(root, pl, true);
+      }
+    }, 1000);
+  }
+  function finishMock(root, pl, timeUp) {
+    if (!mock || mock.done) return;
+    stopMockTimer();
+    var ta = d.getElementById("epm-wta");
+    if (ta) mock.wText = ta.value;
+    mock.done = true;
+    var okN = 0, wrong = [], byL = {};
+    mock.qs.forEach(function (q, idx) {
+      var pick = mock.ans[idx];
+      var isOk = pick === q.a;
+      var lb = byL[q._lid] || (byL[q._lid] = { id: q._lid, n: q._ln, href: q._href, ok: 0, tot: 0 });
+      lb.tot++;
+      if (isOk) {
+        okN++; lb.ok++;
+      } else {
+        wrong.push({ idx: idx, q: q, pick: pick });
+        if (q._raw) {
+          try { if (w.Weak && w.Weak.record) w.Weak.record(q._raw, false); } catch (e) {}
+          try { if (w.NursinSRS && w.NursinSRS.record) w.NursinSRS.record(q._raw, false); } catch (e) {}
+        }
+      }
+    });
+    var mcqMax = mock.wCase ? 16 : 20;
+    var mcqPts = mock.qs.length ? Math.round((mcqMax * okN / mock.qs.length) * 2) / 2 : 0;
+    var wPts = 0, wBusy = false, wFb = "";
+    if (mock.wCase) {
+      var said = String(mock.wText || "").trim();
+      if (said.length >= 8) {
+        var hit = 0, ns = norm(said);
+        mock.wCase.qs.forEach(function (q) {
+          var ws = norm(q.o[q.a]).split(" ").filter(function (z) { return z.length > 3; });
+          if (ws.some(function (z) { return ns.indexOf(z) > -1; })) hit++;
+        });
+        wPts = Math.round((4 * hit / Math.max(1, mock.wCase.qs.length)) * 2) / 2;
+        wBusy = true;
+        wFb = "⏳ الأستاذ عثمان عم يصحّح السؤال الكتابي (من 4)…";
+      } else {
+        wFb = "✍️ ما كتبت جواب للسؤال الكتابي (0/4).";
+      }
+    }
+    var tot20 = Math.min(20, Math.round((mcqPts + wPts) * 2) / 2);
+    var pct = Math.round(100 * tot20 / 20);
+    var rows = Object.keys(byL).map(function (k) {
+      var v = byL[k];
+      return { id: v.id, n: v.n, href: v.href, ok: v.ok, tot: v.tot, p: Math.round(100 * v.ok / Math.max(1, v.tot)) };
+    }).sort(function (a, b) { return a.p - b.p || b.tot - a.tot; });
+    mock.res = { okN: okN, totQ: mock.qs.length, mcqMax: mcqMax, mcqPts: mcqPts, wPts: wPts, tot20: tot20, pct: pct, rows: rows, wrong: wrong, timeUp: !!timeUp, wBusy: wBusy, wFb: wFb };
+    function saveScore(sc20) {
+      var st = mockStore(), prev = st[mock.sig] || {}, best = prev.best20 != null ? Math.max(prev.best20, sc20) : sc20;
+      st[mock.sig] = { best20: best, last20: sc20, at: Date.now() };
+      var ks = Object.keys(st); if (ks.length > 12) delete st[ks[0]];
+      lsSet(MK, st);
+    }
+    saveScore(tot20);
+    render(root);
+    if (wBusy && mock.wCase) {
+      var curMock = mock;
+      var ansTxt = curMock.wCase.qs.map(function (q, i) { return (i + 1) + ") " + q.o[q.a] + " - " + q.x; }).join("\n");
+      var pr = "إنت مصحّح امتحان تمريض رسمي بلبنان (الأستاذ عثمان). هيدا السؤال الكتابي بآخر الامتحان التجريبي (عليه 4 علامات من 20).\nالحالة: " + curMock.wCase.pt + " | " + curMock.wCase.v + "\nالمطلوب:\n" + curMock.wCase.qs.map(function (q, i) { return (i + 1) + ") " + q.q; }).join("\n") + "\nسلّم التصحيح:\n" + ansTxt + "\n\nجواب الطالب:\n«" + String(curMock.wText || "").trim() + "»\n\nصحّح من 4 بالعربي اللبناني بلا نجوم بهالشكل المختصر:\n📊 علامة الكتابي: X/4\n✅ الصح:\n❌ شو نقصك:";
+      w.fetch(API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [{ role: "user", text: pr }], context: w.Osman && w.Osman.persona ? w.Osman.persona() : "" })
+      }).then(function (r) { if (!r.ok) throw 1; return r.json(); }).then(function (j) {
+        if (mock !== curMock || !curMock.res) return;
+        var t = j && j.text ? String(j.text).replace(/\*\*?/g, "").trim() : "";
+        if (!t) throw 1;
+        var m = /(\d+(?:\.\d+)?)\s*\/\s*4/.exec(t);
+        if (m) {
+          curMock.res.wPts = Math.min(4, Math.max(0, parseFloat(m[1]) || 0));
+          curMock.res.tot20 = Math.min(20, Math.round((curMock.res.mcqPts + curMock.res.wPts) * 2) / 2);
+          curMock.res.pct = Math.round(100 * curMock.res.tot20 / 20);
+          saveScore(curMock.res.tot20);
+        }
+        curMock.res.wBusy = false;
+        curMock.res.wFb = t;
+        render(root);
+      }).catch(function () {
+        if (mock !== curMock || !curMock.res) return;
+        curMock.res.wBusy = false;
+        curMock.res.wFb = "📊 علامة الكتابي (تقييم تلقائي): " + curMock.res.wPts + "/4";
+        render(root);
+      });
+    }
+  }
+  function mockCardHtml(pl, cfg) {
+    var hasCase = !!pickCase(cfg);
+    var avail = mockPoolCount(pl);
+    var st = mockStore()[pl.sig] || null;
+    if (mock && mock.sig !== pl.sig) { stopMockTimer(); mock = null; }
+    if (!mock) {
+      var cntInfo = avail ? ("متوفّر " + avail + " سؤال من الدروس الداخلة بهالامتحان") : "⏳ جاري تحميل بنك الأسئلة…";
+      return "<div class='epcard epmock' id='ep-mock-card'>" +
+        "<h2 class='ephd'>📝 امتحان تجريبي محاكي للامتحان (/20)</h2>" +
+        "<p class='small' style='margin:4px 0 8px'>بيولّدلك امتحان كامل بوقت تلقائياً <b>بس من المواد والدروس الداخلة بامتحانك الجايي</b> (بلا كشف الأجوبة أثناء الحلّ، وبالآخر علامتك من 20 + نتيجتك بكل درس + أضعف دروسك).</p>" +
+        (st ? "<p class='small' style='margin:4px 0 8px'>🏅 أحسن علامة لهالامتحان: <b>" + st.best20 + "/20</b> · آخر محاولة: <b>" + st.last20 + "/20</b></p>" : "") +
+        (hasCase ? "<label style='display:flex;align-items:center;gap:7px;font-size:13.5px;margin:6px 0 10px;cursor:pointer'><input type='checkbox' id='epmwchk'" + (mockWantW ? " checked" : "") + "> ✍️ ضيف سؤال كتابي أخير (4 علامات من 20 + 16 اختيار من متعدد وحالات)</label>" : "") +
+        "<div style='display:flex;align-items:center;gap:8px;flex-wrap:wrap'>" +
+        "<button type='button' class='btn pri' id='epmstart'" + (avail ? "" : " disabled") + ">⏱️ ولّد وابدأ الامتحان التجريبي (/20)</button>" +
+        "<small style='opacity:.8'>" + esc(cntInfo) + "</small></div></div>";
+    }
+    if (!mock.done) {
+      var totSteps = mock.qs.length + (mock.wCase ? 1 : 0);
+      var ansCnt = Object.keys(mock.ans).length + (mock.wCase && String(mock.wText || "").trim().length >= 8 ? 1 : 0);
+      var leftMs = Math.max(0, mock.endAt - Date.now());
+      var dots = "";
+      for (var di = 0; di < totSteps; di++) {
+        var isCur = di === mock.i;
+        var isAns = di < mock.qs.length ? (mock.ans[di] != null) : (String(mock.wText || "").trim().length >= 8);
+        dots += "<button type='button' class='epm-dot" + (isCur ? " cur" : isAns ? " ans" : "") + "' data-epmj='" + di + "'>" + (di < mock.qs.length ? (di + 1) : "✍️") + "</button>";
+      }
+      var bodyH = "";
+      if (mock.i < mock.qs.length) {
+        var q = mock.qs[mock.i], L3 = "أبجد", sel = mock.ans[mock.i];
+        bodyH = "<small style='opacity:.78'>📚 " + esc(q._ln) + "</small>" +
+          "<div class='epm-q'>" + esc(q.q).replace(/\n/g, "<br>") + "</div>" +
+          q.o.map(function (o, k) {
+            return "<button type='button' class='epm-opt" + (sel === k ? " sel" : "") + "' data-epmo='" + k + "'><span class='l'>" + L3.charAt(k) + "</span><span>" + esc(o) + "</span></button>";
+          }).join("");
+      } else {
+        var wc = mock.wCase;
+        bodyH = "<div class='epcase'><p><b>✍️ السؤال الكتابي الأخير (4 علامات من 20)</b></p><p><b>👤 " + esc(wc.pt) + "</b></p><p>📈 " + esc(wc.v) + "</p><ol style='margin:4px 0;padding-inline-start:18px'>" +
+          wc.qs.map(function (qq) { return "<li>" + esc(qq.q) + "</li>"; }).join("") + "</ol></div>" +
+          "<textarea class='epta' id='epm-wta' placeholder='اكتب جوابك المختصر والواضح هون…'>" + esc(mock.wText || "") + "</textarea>";
+      }
+      var isLast = mock.i >= totSteps - 1;
+      return "<div class='epcard epmock' id='ep-mock-card'>" +
+        "<div class='epm-top'><span>📝 امتحان تجريبي · " + (mock.i < mock.qs.length ? ("سؤال " + (mock.i + 1) + " / " + mock.qs.length) : "✍️ السؤال الكتابي") + " (جاوبت " + ansCnt + "/" + totSteps + ")</span>" +
+        "<span class='epm-clk" + (leftMs <= 60000 ? " low" : "") + "' id='epm-clk'>⏱️ " + mockFmt(leftMs) + "</span></div>" +
+        "<div class='epm-dots'>" + dots + "</div>" +
+        bodyH +
+        "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px'>" +
+        "<span style='display:flex;gap:6px'><button type='button' class='btn sm' id='epmprev'" + (mock.i <= 0 ? " disabled" : "") + ">→ السابق</button>" +
+        (isLast ? "" : "<button type='button' class='btn sm pri' id='epmnext'>التالي ←</button>") + "</span>" +
+        "<span style='display:flex;gap:6px'><button type='button' class='btn sm" + (isLast ? " pri" : "") + "' id='epmsub'>🏁 تسليم الامتحان</button>" +
+        "<button type='button' class='btn sm' id='epmcancel'>✕ إلغاء</button></span></div></div>";
+    }
+    var r = mock.res;
+    var verd = r.tot20 >= 16 ? "🏆 ممتاز! جاهز للامتحان بقوة" : r.tot20 >= 12 ? "👍 ناجح! راجع الأخطاء لتوصل للـ 20" : "💪 بحاجة لمراجعة الدروس الضعيفة تحت";
+    var wResH = mock.wCase
+      ? "<div class='epres' style='margin:8px 0'><b>✍️ السؤال الكتابي (" + r.wPts + "/4):</b><div style='white-space:pre-wrap;margin-top:4px'>" + esc(r.wFb) + "</div>" +
+        "<details style='margin-top:6px'><summary style='cursor:pointer;font-weight:700;font-size:13px'>🏆 الأجوبة النموذجية للحالة</summary><ul class='epul'>" +
+        mock.wCase.qs.map(function (qq, i) { return "<li><b>" + (i + 1) + ")</b> " + esc(qq.o[qq.a]) + "<br><small>" + esc(qq.x) + "</small></li>"; }).join("") + "</ul></details></div>"
+      : "";
+    var byLH = "<h4 style='margin:10px 0 6px;font-size:14.5px'>📊 نتيجتك بكل درس (الأضعف أولاً):</h4><ul class='epm-byl'>" +
+      r.rows.map(function (x) {
+        var col = x.p >= 80 ? "#16a34a" : x.p >= 55 ? "#d97706" : "#dc2626";
+        return "<li><span style='font-weight:700'>" + esc(x.n) + "</span><span class='mb'><i style='width:" + Math.max(5, x.p) + "%;background:" + col + "'></i></span><b>" + x.ok + "/" + x.tot + " (" + x.p + "٪)</b>" +
+          (x.p < 75 && x.href ? "<a class='btn sm' href='learn.html?u=" + encodeURIComponent(x.href) + "&rev=1'>📖 راجع</a>" : "") + "</li>";
+      }).join("") + "</ul>";
+    var wrH = r.wrong.length
+      ? "<details open style='margin-top:8px'><summary style='cursor:pointer;font-weight:700;font-size:14px'>🔍 مراجعة الأخطاء (" + r.wrong.length + " — انضافوا تلقائياً لنقاط ضعفك)</summary>" +
+        r.wrong.map(function (w0) {
+          var q = w0.q, yourA = w0.pick != null ? q.o[w0.pick] : "ما جاوبت";
+          return "<div class='epm-wr'><div><b>س" + (w0.idx + 1) + ":</b> " + esc(q.q).replace(/\n/g, "<br>") + "</div>" +
+            "<div style='margin-top:4px'>❌ جوابك: " + esc(yourA) + "</div>" +
+            "<div>✅ الجواب الصح: <b>" + esc(q.o[q.a]) + "</b></div>" +
+            (q.x ? "<small style='display:block;opacity:.88;margin-top:2px'>💡 " + esc(q.x) + "</small>" : "") + "</div>";
+        }).join("") + "</details>"
+      : "<p class='small'>🔥 ما غلطت ولا غلطة بالأسئلة الموضوعية!</p>";
+    return "<div class='epcard epmock' id='ep-mock-card'>" +
+      "<h2 class='ephd'>🏁 نتيجة الامتحان التجريبي</h2>" +
+      (r.timeUp ? "<p class='small' style='color:#dc2626;font-weight:700'>⏱️ خلص الوقت وتم تسليم الورقة تلقائياً.</p>" : "") +
+      "<div class='epm-sc'>" + r.tot20 + " / 20 <small style='font-size:15px;opacity:.75'>(" + r.pct + "٪)</small></div>" +
+      "<p style='text-align:center;font-weight:700;margin:0 0 8px'>" + verd + "</p>" +
+      "<p class='small' style='text-align:center'>الموضوعي: <b>" + r.okN + "/" + r.totQ + "</b> (" + r.mcqPts + "/" + r.mcqMax + ")" + (mock.wCase ? " · الكتابي: <b>" + r.wPts + "/4</b>" : "") + "</p>" +
+      wResH + byLH + wrH +
+      "<div style='display:flex;gap:8px;flex-wrap:wrap;margin-top:10px'>" +
+      "<button type='button' class='btn pri' id='epmretry'>🔁 امتحان تجريبي جديد</button>" +
+      "<button type='button' class='btn' id='epmclose'>إغلاق</button></div></div>";
+  }
+
   function render(root) {
     css();
     if (w.NursinPro && !w.NursinPro.canUse()) {
@@ -419,6 +723,7 @@
       : (datesHtml + "<div class='epchips'>" + sbHtml + "</div>");
     root.innerHTML =
       "<div class='epcard'><h2 class='ephd'>📅 خطة ليلة الامتحان ومؤشر الجاهزية</h2><p class='small'>جاهزيتك لهالامتحان: <b>" + pl.pct + "%</b> (" + pl.done + " من " + pl.tot + " جزء) · باقي <b>" + pl.dl + "</b> يوم</p><div class='epbar'><i style='width:" + pl.pct + "%'></i></div><p class='small' style='margin:2px 0 6px;opacity:.82'>🔄 كل امتحان بيبلّش بمراجعة جديدة لكل الدروس (تقدّمك السابق محفوظ، والدروس يلي درستها من قبل بتظهر للمراجعة).</p>" + autoBanner + planHtml + pickerBlock + "</div>" +
+      mockCardHtml(pl, cfg) +
       cheatHtml +
       "<div class='epcard'><h2 class='ephd'>✍️ مصحّح الامتحان الكتابي الرسمي (من 20)</h2>" + cHtml + (hist.length ? "<p class='small' style='margin-top:8px'>آخر علامة محفوظة: <b>" + esc(hist[0].sc) + "</b></p>" : "") + "</div>";
 
@@ -494,6 +799,67 @@
     if (cg) cg.addEventListener("click", function () { fetchOsmanCheat(root, pl, SB, true); });
     var prBtn = d.getElementById("epprint");
     if (prBtn) prBtn.addEventListener("click", function () { try { w.print(); } catch (e) {} });
+
+    var mwChk = d.getElementById("epmwchk");
+    if (mwChk) mwChk.addEventListener("change", function () { mockWantW = !!this.checked; });
+    var mStart = d.getElementById("epmstart");
+    if (mStart) mStart.addEventListener("click", function () {
+      mock = buildMockExam(pl, cfg, mockWantW);
+      if (!mock.qs.length) { mock = null; return; }
+      render(root);
+      startMockTimer(root, pl);
+      var mc0 = d.getElementById("ep-mock-card");
+      if (mc0 && mc0.scrollIntoView) mc0.scrollIntoView({ block: "start" });
+    });
+    if (mock && !mock.done) {
+      startMockTimer(root, pl);
+      var mta = d.getElementById("epm-wta");
+      if (mta) mta.addEventListener("input", function () { mock.wText = this.value; });
+      [].forEach.call(root.querySelectorAll("[data-epmo]"), function (b) {
+        b.addEventListener("click", function () {
+          mock.ans[mock.i] = +this.getAttribute("data-epmo");
+          render(root);
+        });
+      });
+      [].forEach.call(root.querySelectorAll("[data-epmj]"), function (b) {
+        b.addEventListener("click", function () {
+          var t0 = d.getElementById("epm-wta"); if (t0) mock.wText = t0.value;
+          mock.i = +this.getAttribute("data-epmj") || 0;
+          render(root);
+        });
+      });
+      var mPrev = d.getElementById("epmprev");
+      if (mPrev) mPrev.addEventListener("click", function () {
+        var t0 = d.getElementById("epm-wta"); if (t0) mock.wText = t0.value;
+        if (mock.i > 0) mock.i--;
+        render(root);
+      });
+      var mNext = d.getElementById("epmnext");
+      if (mNext) mNext.addEventListener("click", function () {
+        var totS = mock.qs.length + (mock.wCase ? 1 : 0);
+        if (mock.i < totS - 1) mock.i++;
+        render(root);
+      });
+      var mSub = d.getElementById("epmsub");
+      if (mSub) mSub.addEventListener("click", function () {
+        var unans = mock.qs.length - Object.keys(mock.ans).length;
+        if (unans > 0 && w.confirm && !w.confirm("بعد في " + unans + " أسئلة ما جاوبت عليهن — أكيد بدك تسلّم الورقة؟")) return;
+        finishMock(root, pl, false);
+      });
+      var mCan = d.getElementById("epmcancel");
+      if (mCan) mCan.addEventListener("click", function () {
+        stopMockTimer(); mock = null; render(root);
+      });
+    }
+    var mRet = d.getElementById("epmretry");
+    if (mRet) mRet.addEventListener("click", function () {
+      mock = buildMockExam(pl, cfg, mockWantW);
+      render(root);
+      startMockTimer(root, pl);
+    });
+    var mCls = d.getElementById("epmclose");
+    if (mCls) mCls.addEventListener("click", function () { stopMockTimer(); mock = null; render(root); });
+
 
     // Auto-prepare Osman's exam-night summary in the background once per unique exam selection!
     if (!(savedCheat && savedCheat.ai) && !cheatBusy && !cheatAutoTried[pl.sig] && (w.QUIZ || []).length) {
