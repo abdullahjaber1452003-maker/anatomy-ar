@@ -31,7 +31,8 @@
       geri: { ar: "الشيخوخة (Gériatrie)", fr: "G\u00e9riatrie", page: "geri.html", e: "👴" },
       comm: { ar: "صحة المجتمع", fr: "Sant\u00e9 communautaire", page: "community.html", e: "🏘️" },
       medsurg: { ar: "Med-Surg (طبّي-جراحي)", fr: "M\u00e9dico-chirurgical (Med-Surg)", page: "medsurg.html", e: "🏥" },
-      prev: { ar: "الصحة الوقائية", fr: "Sant\u00e9 pr\u00e9ventive", page: "preventive.html", e: "🛡️" }
+      prev: { ar: "الصحة الوقائية", fr: "Sant\u00e9 pr\u00e9ventive", page: "preventive.html", e: "🛡️" },
+      hemato: { ar: "أمراض الدم", fr: "H\u00e9matologie", page: "hemato.html", e: "🩸" }
     },
     /* 🏥 Oct 30 2026 (Abdullah): «Med-Surg» is ONE مادة on the screen that groups القلب / الأعصاب / Henderson (their pages, anchors,
        lesson ids «cardio:infarctus»…, progress, quiz history, retention, notes and tournament ids are untouched — the group is only a
@@ -44,6 +45,12 @@
     { s: "prev", t: "prev", l: "p1", n: "تعريف الطب الوقائي وأهدافه، مستويات الوقاية، وخدمات الرعاية الصحية", href: "preventive.html#p1", added: "2026-11-16" },
     { s: "prev", t: "prev", l: "p2", n: "الأمراض المنقولة جنسياً البكتيرية والطفيلية والفطرية", href: "preventive.html#p2", added: "2026-11-16" },
     { s: "prev", t: "prev", l: "p3", n: "الأمراض المنقولة جنسياً الفيروسية", href: "preventive.html#p3", added: "2026-11-16" },
+    { s: "prev", t: "prev", l: "p4", n: "الجزء الثاني: السرطان، أمراض القلب، التدخين (Fagerström)، الكحول والمخدرات", href: "preventive.html#p4", added: "2026-11-29" },
+    { s: "prev", t: "prev", l: "p5", n: "الجزء الثالث: علم المناعة، اللقاحات (لبنان)، فحص Guthrie وأنواع الطب الخاص", href: "preventive.html#p5", added: "2026-11-29" },
+    { s: "hemato", t: "hemato", l: "h1", n: "تشريح وفيزيولوجيا الدم (Anatomie et physiologie du sang)", href: "hemato.html#h1", added: "2026-11-29" },
+    { s: "hemato", t: "hemato", l: "h2", n: "وسائل استقصاء أمراض الدم والتقييم البدني", href: "hemato.html#h2", added: "2026-11-29" },
+    { s: "hemato", t: "hemato", l: "h3", n: "الفحوصات التشخيصية لأمراض الدم (CBC/PT/PTT/خزعة)", href: "hemato.html#h3", added: "2026-11-29" },
+    { s: "hemato", t: "hemato", l: "h4", n: "ملاحظات الدفتر السريرية: فقر الدم، الحديد، Schilling test، البروستات والمعدة", href: "hemato.html#h4", added: "2026-11-29" },
     { s: "cardio", t: "heart", n: "القلب: التشريح", href: "cardio.html#heart" },
     { s: "cardio", t: "infarctus", n: "Infarctus (جلطة قلبية)", href: "cardio.html#infarctus" },
     { s: "cardio", t: "angor", n: "Angor (ذبحة)", href: "cardio.html#angor" },
@@ -101,6 +108,10 @@
     { s: "rea", t: "rea", l: "r3", n: "المحاليل الوريدية (Les solutés de perfusion)", href: "rea.html#r3", added: "2026-10-31" },
     { s: "rea", t: "rea", l: "r4", n: "الصدمات (Les chocs)", href: "rea.html#r4", added: "2026-10-31" },
     { s: "rea", t: "rea", l: "r5", n: "التهوية الميكانيكية (Ventilation mécanique)", href: "rea.html#r5", added: "2026-11-07" },
+    { s: "rea", t: "rea", l: "r6", n: "توقّف القلب والتنفّس (Arrêt cardio-respiratoire) + أهم 5 أدوية + ABCDE", href: "rea.html#r6", added: "2026-11-29" },
+    { s: "rea", t: "rea", l: "r7", n: "الفرز (Triage) في الطوارئ والكوارث", href: "rea.html#r7", added: "2026-11-29" },
+    { s: "rea", t: "rea", l: "r8", n: "القثطرة القلبية الرئوية (Swan-Ganz) والضغط الوريدي المركزي (PVC)", href: "rea.html#r8", added: "2026-11-29" },
+    { s: "rea", t: "rea", l: "r9", n: "إزالة الرجفان (Défibrillation) مقابل تقويم النظم (Cardioversion)", href: "rea.html#r9", added: "2026-11-29" },
     { s: "geri", t: "geri", l: "g1", n: "تعريفات الشيخوخة وتغيّرات أجهزة الجسم مع العمر", href: "geri.html#g1", added: "2026-10-30" },
     { s: "geri", t: "geri", l: "g2", n: "تقييم المسن ودور الممرضة بدار رعاية المسنين", href: "geri.html#g2", added: "2026-10-30" },
     { s: "geri", t: "geri", l: "g3", n: "سوء التغذية، فقر الدم، الحرارة، الجفاف وضربة الشمس", href: "geri.html#g3", added: "2026-10-30" },
@@ -205,7 +216,7 @@
      Saturday = community health, 💊 pharma, gerontology, psych, ✅ quality. Only the lessons Abdullah pins as «📌 هالأسبوع»
      on admin.html count (Firestore config/weekLessons {subj:{s:[lesson keys]}}, public read, admin write — rules v11); a subject
      with nothing pinned gives no lesson goal. How they are spread: the 🗓️ study windows below. */
-  var CLASSDAY = { law: 4, mgmt: 4, rea: 4, cardio: 5, neuro: 5, henderson: 5, medsurg: 5, pharma: 6, quality: 6, geri: 6, comm: 6, prev: 6 };   // Oct 30: + 🏥 medsurg (Fri), 👴 geri + 🏘️ comm (Sat)       // Thu 4 · Fri 5 · Sat 6
+  var CLASSDAY = { law: 4, mgmt: 4, rea: 4, cardio: 5, neuro: 5, henderson: 5, medsurg: 5, pharma: 6, quality: 6, geri: 6, comm: 6, prev: 6, hemato: 5 };   // Oct 30: + 🏥 medsurg (Fri), 👴 geri + 🏘️ comm (Sat)       // Thu 4 · Fri 5 · Sat 6
   var DAYN = { 4: ["الخميس", "jeudi"], 5: ["الجمعة", "vendredi"], 6: ["السبت", "samedi"] }, WK = "nursin_weekles_v1";
   function dow(day) { return new Date(Date.parse(day + "T12:00:00Z")).getUTCDay(); }
   function cleanAsg(a) {                                      // {s:[keys]} → only known subjects + real lesson keys

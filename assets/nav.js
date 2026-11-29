@@ -20,7 +20,7 @@
      with a 5th value need an account: signed out they show 🔒 (as the home tiles did). */
   var G = [
     { k: "home", e: "🏠", n: "الرئيسية", href: "index.html", pages: ["index.html"] },
-    { k: "learn", e: "📚", n: "المواد", pages: ["medsurg.html", "cardio.html", "neuro.html", "henderson.html", "law.html", "mgmt.html", "quality.html", "pharma.html", "rea.html", "geri.html", "community.html", "preventive.html", "mindmap.html", "3d.html", "hifzi.html", "notes.html", "highlights.html", "tutor.html"], items: [
+    { k: "learn", e: "📚", n: "المواد", pages: ["medsurg.html", "cardio.html", "neuro.html", "henderson.html", "law.html", "mgmt.html", "quality.html", "pharma.html", "rea.html", "geri.html", "community.html", "preventive.html", "hemato.html", "mindmap.html", "3d.html", "hifzi.html", "notes.html", "highlights.html", "tutor.html"], items: [
       ["#search", "🔎", "دوّر على درس", "اكتب أي كلمة بالعربي أو بالفرنسي"],
       ["medsurg.html", "🏥", "Med-Surg (طبّي-جراحي)", "القلب · الأعصاب · Henderson · 💉 التسريب الوريدي"],
       ["cardio.html", "❤️", "القلب", "↳ Med-Surg · 12 درس: الجلطة، ECG، القصور، الصدمة"],
@@ -33,7 +33,8 @@
       ["rea.html", "🚑", "الإنعاش", "غازات الدم، المحاليل الوريدية، الصدمات"],
       ["geri.html", "👴", "الشيخوخة (Gériatrie)", "10 دروس: تقييم المسن، السقوط، السلس، قرحة الفراش، الأدوية"],
       ["community.html", "🏘️", "صحة المجتمع", "8 دروس: الرعاية الأولية، الوقاية، الأوبئة، السرطان، اللقاحات"],
-      ["preventive.html", "🛡️", "الصحة الوقائية (Santé préventive)", "3 دروس: الطب الوقائي والأمراض المنقولة جنسياً"],
+      ["preventive.html", "🛡️", "الصحة الوقائية (Santé préventive)", "5 دروس: الأجزاء الثلاثة (١ + ٢ + ٣)"],
+      ["hemato.html", "🩸", "أمراض الدم (Hématologie)", "4 دروس: تشريح الدم، التقييم، CBC/التخثّر، وملاحظات الدفتر"],
       ["mindmap.html", "🗺️", "الخرائط الذهنية", "خريطة لكل درس: المادة ← الدرس ← فروعو"],
       ["3d.html", "🧊", "المجسّمات 3D + الدورة الدموية", "قلب، دماغ، عمود قطني، مسار الدم"],
       ["hifzi.html", "🗺️", "حفظي", "الحفظ، نقاط ضعفك والأخطاء الشائعة"],
@@ -59,7 +60,7 @@
       ["chat.html", "💬", "المحادثات", "رسائل لحالك أو بمجموعة", 1]] },
     { k: "me", e: "👤", n: "أنا", href: "me.html", pages: ["me.html"] }
   ];
-  var LESSON = { "cardio.html": "❤️ القلب", "neuro.html": "🧠 الأعصاب", "henderson.html": "📋 Henderson", "law.html": "⚖️ القانون", "mgmt.html": "🏢 الإدارة", "quality.html": "✅ الجودة والاعتماد", "pharma.html": "💊 الأدوية", "rea.html": "🚑 الإنعاش", "geri.html": "👴 الشيخوخة", "community.html": "🏘️ صحة المجتمع", "preventive.html": "🛡️ الصحة الوقائية", "medsurg.html": "🏥 Med-Surg", "3d.html": "🧊 المجسّمات 3D" };
+  var LESSON = { "cardio.html": "❤️ القلب", "neuro.html": "🧠 الأعصاب", "henderson.html": "📋 Henderson", "law.html": "⚖️ القانون", "mgmt.html": "🏢 الإدارة", "quality.html": "✅ الجودة والاعتماد", "pharma.html": "💊 الأدوية", "rea.html": "🚑 الإنعاش", "geri.html": "👴 الشيخوخة", "community.html": "🏘️ صحة المجتمع", "preventive.html": "🛡️ الصحة الوقائية", "hemato.html": "🩸 أمراض الدم", "medsurg.html": "🏥 Med-Surg", "3d.html": "🧊 المجسّمات 3D" };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
