@@ -1,6 +1,33 @@
 // 💬 chats (v7 rules): 1:1 between friends + groups (≤ 15). Text only, ≤ 500 chars. Live (onSnapshot) only while a chat is open, last 50 messages.
 // 🔔 after a send, NursinPWA.ping asks the worker's /push to notify the other members (rules v8 pushSubs). Loaded by fb.js on chat.html. Until rules v7 are published every read is permission-denied → a calm «عم يتجهّز» note, no errors.
 const OWNER = "abdullahjaber1452003@gmail.com", MAXM = 15, SEEN = "nursin_chat_seen_v1";
+
+const OSMAN_PFX = "🧑‍🏫 [الأستاذ عثمان]";
+const OSMAN_API = (window.NursinAsk && window.NursinAsk.API)
+  ? window.NursinAsk.API.replace(/\/+$/, "") + "/"
+  : ("ht" + "tps://summer-forest-fd40.abdullahjaber1452003.workers.dev/");
+
+function chatOsmanCss() {
+  if (document.getElementById("coscss")) return;
+  const s = document.createElement("style");
+  s.id = "coscss";
+  s.textContent =
+    ".cb.osman{align-self:stretch;max-width:94%;background:linear-gradient(135deg,rgba(15,118,110,.12),rgba(245,158,11,.1));border:1.5px solid rgba(15,118,110,.42);border-radius:14px;padding:10px 12px}" +
+    ".cb.osman small{color:#0f766e;font-weight:800;font-size:12.5px;display:block;margin-bottom:4px}" +
+    ".cb.osman .ct{white-space:pre-wrap;line-height:1.65}" +
+    ".cosbar{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}" +
+    ".cosbtn{padding:6px 10px;border-radius:999px;border:1px solid rgba(15,118,110,.38);background:rgba(15,118,110,.09);color:inherit;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}" +
+    ".cosbtn:disabled{opacity:.55;cursor:wait}" +
+    ".coshint{font-size:12px;opacity:.76;margin:0 0 6px}";
+  (document.head || document.body).appendChild(s);
+}
+function isOsmanMsg(m) {
+  return !!(m && typeof m.text === "string" && m.text.indexOf(OSMAN_PFX) === 0);
+}
+function stripOsman(text) {
+  return String(text || "").replace(OSMAN_PFX, "").replace(/^\s+/, "");
+}
+
 let API, el, unsub = null, friendsP = null;
 const $ = id => document.getElementById(id);
 const ms = t => (t && t.toMillis ? t.toMillis() : 0);
@@ -57,12 +84,14 @@ async function drawList() {
   try { docs = (await getDocs(query(collection(API.db, "chats"), where("members", "array-contains", me), limit(50)))).docs; }
   catch (e) { return soon(e); }
   const s = seen(), list = docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.updatedAt) - ms(a.updatedAt));
-  el.innerHTML = '<p class="fbtns"><button class="btn pri" id="cnew" type="button">➕ مجموعة جديدة</button> <a class="btn" href="friends.html">🏆 أصحابي</a></p>' +
+  chatOsmanCss();
+  el.innerHTML = '<p class="small" style="margin:0 0 10px">💬 ناقشوا الدروس سوا مع أصحابكم أو صفّكم — والأستاذ عثمان موجود معكم لايف بكل مجموعة 🧑‍🏫 (اكتبوا <b>@عثمان</b> أو اكبسوا أزرار عثمان بقلب الشات).</p>' +
+    '<p class="fbtns"><button class="btn pri" id="cnew" type="button">➕ مجموعة نقاش جديدة</button> <a class="btn" href="tutor.html">👨‍🏫 احكي مع عثمان لحالك</a> <a class="btn" href="friends.html">🏆 أصحابي</a></p>' +
     (list.length ? '<ul class="clist">' + list.map(c => {
       const l = c.last, unread = l && l.by !== me && ms(l.at) > (s[c.id] || 0);
       const peer = c.type === "dm" ? (c.members || []).find(u => u !== me) : "";   // 🟢 online dot on a DM row
       return '<li><a class="crow" href="chat.html?c=' + encodeURIComponent(c.id) + '"><b><bdi data-ct="' + API.esc(c.id) + '">' + API.esc(title(c)) + "</bdi>" + (peer && API.pdot ? API.pdot(peer) : "") + "</b>" + (unread ? '<i class="cdot" aria-label="جديد"></i>' : "") +
-        '<small>' + (l ? (c.type === "group" ? '<bdi data-cl="' + API.esc(c.id) + '">' + API.esc(nameOf(l.by, l.name)) + "</bdi>: " : "") + API.esc(l.text.slice(0, 70)) : "…") + "</small></a></li>";
+        '<small>' + (l ? (String(l.text || "").indexOf(OSMAN_PFX) === 0 ? "🧑‍🏫 الأستاذ عثمان: " + API.esc(stripOsman(l.text).slice(0, 65)) : (c.type === "group" ? '<bdi data-cl="' + API.esc(c.id) + '">' + API.esc(nameOf(l.by, l.name)) + "</bdi>: " : "") + API.esc(l.text.slice(0, 70))) : "…") + "</small></a></li>";
     }).join("") + "</ul>" : '<p class="small">لسّا ما في محادثات. كبوس «💬 حكي» حدّ أي صاحب بصفحة أصحابي، أو اعمل مجموعة تدرسو فيها سوا.</p>') +
     '<div id="cpush"></div>';
   $("cnew").addEventListener("click", () => go("?new"));
@@ -103,10 +132,13 @@ async function openRoom(cid) {
   try { const s = await getDoc(doc(API.db, "chats", cid)); if (!s.exists() || !s.data().members.includes(me)) throw { code: "gone" }; c = s.data(); }
   catch (e) { if (e && e.code === "permission-denied" && !(await rulesUp())) return soon(e); el.innerHTML = '<div class="qcard"><p>💬 هالمحادثة مش موجودة أو ما عدت فيها.</p><p><a class="btn" href="chat.html">← المحادثات</a></p></div>'; return; }
   const group = c.type === "group" || c.type === "class", owner = c.type === "group" && c.owner === me;
+  chatOsmanCss();
   el.innerHTML = '<div class="chead"><a class="btn sm" href="chat.html" id="cback">→</a><b><bdi id="ctitle">' + API.esc(title(c)) + "</bdi>" + (c.type === "dm" && API.pdot ? API.pdot((c.members || []).find(u => u !== me)) : "") + "</b>" +
     (group ? '<button class="btn sm" id="cmem" type="button">👥 ' + c.members.length + "</button>" : "") + "</div>" +
     '<div id="cpanel" hidden></div><ol class="cmsgs" id="cmsgs" aria-live="polite"><li class="small">⏳ …</li></ol>' +
-    '<form class="cform" id="cform"><textarea id="ctext" maxlength="500" rows="1" placeholder="اكتب رسالة…" aria-label="رسالة"></textarea><button class="btn pri" type="submit">ابعت</button></form><p class="small" id="cmsg" aria-live="polite"></p>';
+    '<div class="cosbar" id="cosbar"><button type="button" class="cosbtn" data-cos="reply">🧑‍🏫 رأي عثمان</button><button type="button" class="cosbtn" data-cos="ask">🎯 عثمان اسألنا</button><button type="button" class="cosbtn" data-cos="eval">✅ قيّم أجوبتنا</button></div>' +
+    '<p class="coshint">💡 اكتب <b>@عثمان</b> بأي رسالة ليردّ عليكم مباشرة بقلب النقاش.</p>' +
+    '<form class="cform" id="cform"><textarea id="ctext" maxlength="500" rows="1" placeholder="شارك بالنقاش أو اكتب @عثمان…" aria-label="رسالة"></textarea><button class="btn pri" type="submit">ابعت</button></form><p class="small" id="cmsg" aria-live="polite"></p>';
   $("cback").addEventListener("click", e => { e.preventDefault(); go(""); });
   if (group) $("cmem").addEventListener("click", () => { const p = $("cpanel"); p.hidden = !p.hidden; if (!p.hidden) drawMembers(cid, c, owner); });
   const box = $("cmsgs");
@@ -114,10 +146,12 @@ async function openRoom(cid) {
   const paint = () => {
     const adm = isAdmin();
     box.innerHTML = msgs.length ? msgs.map(m => {
-      const mine = m.uid === me;
-      return '<li class="cb' + (mine ? " me" : "") + '">' + (group && !mine ? "<small><bdi>" + API.esc(nameOf(m.uid, m.name)) + "</bdi></small>" : "") +
-        '<span class="ct">' + API.esc(m.text) + "</span>" + (mine || adm ? '<button class="cdel" type="button" data-id="' + API.esc(m.id) + '" aria-label="امحي">🗑</button>' : "") + "</li>";
-    }).join("") : '<li class="small">ابدا الحديث 👋 مثلاً: «شو رأيك نبلّش بدرس كذا؟»</li>';
+      const osm = isOsmanMsg(m), mine = !osm && m.uid === me;
+      const bodyTxt = osm ? stripOsman(m.text) : m.text;
+      const head = osm ? "<small>🧑‍🏫 الأستاذ عثمان</small>" : (group && !mine ? "<small><bdi>" + API.esc(nameOf(m.uid, m.name)) + "</bdi></small>" : "");
+      return '<li class="cb' + (osm ? " osman" : mine ? " me" : "") + '">' + head +
+        '<span class="ct">' + API.esc(bodyTxt) + "</span>" + ((m.uid === me || adm) ? '<button class="cdel" type="button" data-id="' + API.esc(m.id) + '" aria-label="امحي">🗑</button>' : "") + "</li>";
+    }).join("") : '<li class="small">ابدا النقاش 👋 اطرح فكرة أو سؤال، أو اكبس «🎯 عثمان اسألنا» ليدخل الأستاذ عثمان معكم!</li>';
     box.scrollTop = box.scrollHeight;
   };
   unsub = onSnapshot(query(collection(API.db, "chats", cid, "messages"), orderBy("createdAt", "desc"), limit(50)), snap => {
@@ -136,14 +170,70 @@ async function openRoom(cid) {
   });
   const t = $("ctext"), form = $("cform");
   t.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && matchMedia("(pointer:fine)").matches) { e.preventDefault(); form.requestSubmit(); } });
+  let osmanBusy = false;
+  async function postMsg(rawText) {
+    const { writeBatch, serverTimestamp } = API.fs, name = myName(), b = writeBatch(API.db);
+    const text = String(rawText || "").trim().slice(0, 500);
+    if (!text) return;
+    b.set(doc(collection(API.db, "chats", cid, "messages")), { text, uid: me, name, createdAt: serverTimestamp() });
+    b.update(doc(API.db, "chats", cid), { last: { text: text.slice(0, 100), by: me, name, at: serverTimestamp() }, updatedAt: serverTimestamp() });
+    await b.commit();
+    if (window.NursinPWA) window.NursinPWA.ping(API, cid);
+  }
+  async function askOsman(mode, extraLine) {
+    if (osmanBusy) return;
+    osmanBusy = true;
+    const bar = $("cosbar"), msgEl = $("cmsg");
+    if (bar) bar.querySelectorAll("button").forEach(b => { b.disabled = true; });
+    if (msgEl) msgEl.textContent = "⏳ الأستاذ عثمان عم يقرأ النقاش ويكتب ردّه…";
+    try {
+      const recent = msgs.slice(-10).map(m => (isOsmanMsg(m) ? "الأستاذ عثمان: " + stripOsman(m.text) : nameOf(m.uid, m.name) + ": " + m.text));
+      if (extraLine) recent.push(myName() + ": " + extraLine);
+      const histTxt = recent.length ? recent.join("\n") : "(بداية النقاش — بعد ما انكتب شي)";
+      const roomLabel = c.name || "مجموعة دراسة تمريض";
+      const task = mode === "ask"
+        ? "اطرح سؤال تمريض واحد ممتع وعملي (أو حالة سريرية قصيرة سطرين) مناسب لموضوع النقاش أو لمواد التمريض (قلب، أعصاب، أدوية، إنعاش، دم، وقائية) ليتناقشوا عليه الطلاب سوا ويجاوبوا." 
+        : mode === "eval"
+          ? "اقرأ أجوبة الطلاب فوق بأسمائهم، قلّهم مين أصاب ومين ناقصه نقطة، صحّح أي غلط بلطف، واختم بتلميح أو سؤال متابعة قصير."
+          : "تدخّل بنقاش الطلاب بأسمائهم: علّق على كلامهم، ثبّت المعلومة الصح، صحّح أي غلط، وجاوب على سؤالهم بوضوح.";
+      const prompt = "إنت الأستاذ عثمان (مدرّس تمريض LT بلبنان) موجود لايف بقلب مجموعة نقاش طلاب اسمها «" + roomLabel + "».\n" +
+        task + "\n" +
+        "مهم جداً: ردّك لازم يكون بالعربي اللبناني الدافئ مع المصطلحات الفرنسية، بلا نجوم (**)، ومختصر جداً (أقصى حد 420 حرف) ليطلع مرتّب بالشات.\n\n" +
+        "آخر رسائل المجموعة:\n" + histTxt;
+      const r = await fetch(OSMAN_API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [{ role: "user", text: prompt }], context: window.Osman && window.Osman.persona ? window.Osman.persona() : "" })
+      });
+      if (!r.ok) throw new Error("http " + r.status);
+      const j = await r.json();
+      let reply = j && j.text ? String(j.text).replace(/\*\*?/g, "").trim() : "";
+      if (!reply) throw new Error("empty");
+      const maxBody = 492 - OSMAN_PFX.length - 1;
+      if (reply.length > maxBody) reply = reply.slice(0, maxBody - 1).trim() + "…";
+      await postMsg(OSMAN_PFX + "\n" + reply);
+      if (msgEl) msgEl.textContent = "";
+    } catch (err) {
+      console.warn("nursin: osman group", err);
+      if (msgEl) msgEl.textContent = "⚠️ ما قدرنا نجيب ردّ عثمان هلق، جرّب بعد ثانية.";
+    } finally {
+      osmanBusy = false;
+      if (bar) bar.querySelectorAll("button").forEach(b => { b.disabled = false; });
+    }
+  }
+  const cosBar = $("cosbar");
+  if (cosBar) cosBar.addEventListener("click", e => {
+    const b = e.target.closest("[data-cos]"); if (!b) return;
+    askOsman(b.getAttribute("data-cos"));
+  });
   form.addEventListener("submit", async e => {
     e.preventDefault();
     const text = t.value.trim().slice(0, 500); if (!text) return;
-    const { writeBatch, serverTimestamp, updateDoc } = API.fs, name = myName(), b = writeBatch(API.db);
-    b.set(doc(collection(API.db, "chats", cid, "messages")), { text, uid: me, name, createdAt: serverTimestamp() });
-    b.update(doc(API.db, "chats", cid), { last: { text: text.slice(0, 100), by: me, name, at: serverTimestamp() }, updatedAt: serverTimestamp() });
     t.value = ""; $("cmsg").textContent = "";
-    try { await b.commit(); if (window.NursinPWA) window.NursinPWA.ping(API, cid); } catch (x) { t.value = text; $("cmsg").textContent = "⚠️ ما انبعتت، استنّى ثانية وجرّب كمان مرّة."; console.warn("nursin: chat send", x && x.code); }
+    try {
+      await postMsg(text);
+      if (/@\s*عثمان|يا\s*عثمان|@osman/i.test(text)) askOsman("reply", text);
+    } catch (x) { t.value = text; $("cmsg").textContent = "⚠️ ما انبعتت، استنّى ثانية وجرّب كمان مرّة."; console.warn("nursin: chat send", x && x.code); }
   });
 }
 async function rulesUp() {                     // a permission error on a chat id: rules missing (→ «عم يتجهّز») or simply not a member

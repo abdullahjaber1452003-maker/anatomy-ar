@@ -28,9 +28,9 @@
     "neuro.html": ["🧠", "الأعصاب", "Neurologie", 1, "medsurg.html"], "henderson.html": ["🧩", "Henderson", "Henderson", 1, "medsurg.html"], "rea.html": ["🚑", "الإنعاش", "Réanimation", 1],
     "pharma.html": ["💊", "الأدوية", "Pharmacologie", 1], "law.html": ["⚖️", "القانون", "Législation", 1], "mgmt.html": ["🏢", "الإدارة", "Management", 1],
     "quality.html": ["✅", "الجودة", "Qualité", 1], "geri.html": ["👴", "الشيخوخة", "Gériatrie", 1], "preventive.html": ["🛡️", "الصحة الوقائية", "Santé préventive", 1], "hemato.html": ["🩸", "أمراض الدم", "Hématologie", 1], "community.html": ["🏘️", "صحة المجتمع", "Santé communautaire", 1],
-    "3d.html": ["🧊", "التشريح 3D", "Anatomie 3D", 1], "mindmap.html": ["🗺️", "الخرائط الذهنية", "Cartes mentales", 1], "discuss.html": ["💬", "نقاش", "Discussion", 1], "learn.html": ["📖", "وضع التعلّم", "Mode apprentissage", 1], "tutor.html": ["👨‍🏫", "الأستاذ عثمان", "Professeur Osman", 2], "hifzi.html": ["🗺️", "حفظي", "Ma mémoire", 3],
+    "3d.html": ["🧊", "التشريح 3D", "Anatomie 3D", 1], "mindmap.html": ["🗺️", "الخرائط الذهنية", "Cartes mentales", 1], "discuss.html": ["💬", "نقاش", "Discussion", 1], "learn.html": ["📖", "وضع التعلّم", "Mode apprentissage", 1], "tutor.html": ["👨‍🏫", "الأستاذ عثمان", "Professeur Osman", 4], "hifzi.html": ["🗺️", "حفظي", "Ma mémoire", 3],
     "quiz.html": ["⚡", "الكويز", "Quiz", 4], "exams.html": ["📅", "الامتحانات", "Examens", 4], "midterm.html": ["🎯", "امتحان الفصل", "Examen de mi-semestre", 4], "games.html": ["🎮", "الألعاب", "Jeux", 4], "live.html": ["🔴", "تحدّي لايف", "Défi live", 4],
-    "friends.html": ["👥", "أصحابي", "Amis", 4], "chat.html": ["💬", "المحادثات", "Messages", 4], "classes.html": ["🏫", "صفّي", "Ma classe", 4], "notes.html": ["📒", "ملاحظاتي", "Mes notes", 4], "highlights.html": ["🖍️", "تعليماتي", "Mes surlignages", 4], "suggest.html": ["🛠️", "اقتراحاتك", "Tes idées", 4], "homework.html": ["📌", "الوظائف", "Devoirs", 4],
+    "friends.html": ["👥", "أصحابي", "Amis", 4], "chat.html": ["💬", "تعالوا نتناقش", "On discute", 2], "classes.html": ["🏫", "صفّي", "Ma classe", 4], "notes.html": ["📒", "ملاحظاتي", "Mes notes", 4], "highlights.html": ["🖍️", "تعليماتي", "Mes surlignages", 4], "suggest.html": ["🛠️", "اقتراحاتك", "Tes idées", 4], "homework.html": ["📌", "الوظائف", "Devoirs", 4],
     "me.html": ["👤", "أنا", "Moi", 4], "about.html": ["ℹ️", "من نحن", "À propos", 4], "privacy.html": ["🔒", "الخصوصية", "Confidentialité", 4], "credits.html": ["📜", "المصادر", "Sources", 4],
     "admin.html": ["⚙️", "لوحة الأدمن", "Admin", 4], "404.html": ["🧭", "الصفحة مش موجودة", "Page introuvable", 4]
   };
@@ -62,7 +62,7 @@
     { k: "community", e: "👥", ar: "المجتمع", fr: "Communauté", items: [
       ["classes.html", "🏫", "صفّي", "Ma classe"], ["classes.html#cdq", "❓", "سؤال اليوم", "Question du jour"], ["friends.html", "👥", "أصحابي", "Amis"],
       ["#online", "🟢", "مين أونلاين", "En ligne"], ["live.html", "🔴", "تحدّي لايف", "Défi live"], ["index.html#duel", "🏆", "البطولة", "Tournoi"],
-      ["chat.html", "💬", "المحادثات", "Messages"], ["suggest.html", "🛠️", "اقتراحاتك", "Tes idées"]] },
+      ["chat.html", "💬", "تعالوا نتناقش", "On discute"], ["suggest.html", "🛠️", "اقتراحاتك", "Tes idées"]] },
     { k: "account", e: "👤", ar: "حسابي", fr: "Mon compte", items: [
       ["me.html", "👤", "أنا والإعدادات", "Moi et réglages"], ["#howto", "❓", "كيف بستعمل", "Comment ça marche"], ["#whatsnew", "🆕", "شو الجديد", "Nouveautés"], ["#avatar", "🧑‍⚕️", "صورتي", "Mon avatar"], ["#name", "✏️", "اسمي", "Mon nom"],
       ["#theme", "🎨", "المظهر", "Apparence"], ["#lang", "🇫🇷", "Français / عربي", "عربي / Français"], ["friends.html#fpush", "🔔", "الإشعارات", "Notifications"],
@@ -348,7 +348,7 @@
     return '<nav class="hznav" aria-label="' + T("التنقّل", "Navigation") + '"><span class="hzblob" aria-hidden="true"></span>' +
       '<a class="hzt" href="index.html" data-t="0"' + cur(0) + '><span class="g" aria-hidden="true">🏠</span><span>' + T("الرئيسية", "Accueil") + "</span></a>" +
       '<a class="hzt" href="reels.html" data-t="1"' + cur(1) + '><span class="g" aria-hidden="true">🎬</span><span>Reels</span></a>' +   // 🎬 30s: Reels in the old «المواد» slot (subjects: the home's «📚 المواد» chip / «الكل»)
-      '<a class="hzmid' + (tab === 2 ? " on" : "") + '" href="tutor.html" aria-label="' + T("الأستاذ عثمان", "Professeur Osman") + '"' + cur(2) + '><span class="g" aria-hidden="true">👨‍🏫</span><span>' + T("عثمان", "Osman") + "</span></a>" +
+      '<a class="hzmid' + (tab === 2 ? " on" : "") + '" href="chat.html" aria-label="' + T("تعالوا نتناقش", "On discute") + '"' + cur(2) + '><span class="g" aria-hidden="true">💬</span><span>' + T("نتناقش", "Discuter") + "</span></a>" +
       '<a class="hzt" href="hifzi.html" data-t="3"' + cur(3) + '><span class="g" aria-hidden="true">🔁</span><span>' + T("حفظي", "Mémoire") + "</span></a>" +
       '<button class="hzt" type="button" data-hz="all" data-t="4"' + cur(4) + '><span class="g" aria-hidden="true">' + GRID + "</span><span>" + T("الكل", "Tout") + "</span></button></nav>";
   }
@@ -441,7 +441,7 @@
      ③ keyboard: 1/2/3/4 or a/b/c/d choose a quiz answer, Enter goes to the next question / sends a one-line answer, Ctrl/⌘+Enter sends a written answer. */
   var DKQ = "(min-width:1024px)", dkSide = null, dkOut = null;
   function dkWide() { try { return !!(w.matchMedia && w.matchMedia(DKQ).matches); } catch (e) { return false; } }
-  var DKMAIN = [["index.html", "🏠", "الرئيسية", "Accueil"], ["reels.html", "🎬", "Reels", "Reels"], ["tutor.html", "👨‍🏫", "الأستاذ عثمان", "Prof. Osman"], ["mindmap.html", "🗺️", "الخرائط الذهنية", "Cartes mentales"], ["discuss.html", "💬", "نقاش", "Discussion"],
+  var DKMAIN = [["index.html", "🏠", "الرئيسية", "Accueil"], ["reels.html", "🎬", "Reels", "Reels"], ["chat.html", "💬", "تعالوا نتناقش", "On discute"], ["tutor.html", "👨‍🏫", "الأستاذ عثمان", "Prof. Osman"], ["mindmap.html", "🗺️", "الخرائط الذهنية", "Cartes mentales"], ["discuss.html", "💬", "نقاش", "Discussion"],
     ["quiz.html", "⚡", "كويز", "Quiz"], ["quiz.html?t=review", "🔁", "مراجعة اليوم", "Révision"], ["midterm.html", "🎯", "امتحان الفصل", "Examen"],
     ["games.html", "🎮", "الألعاب", "Jeux"], ["games.html#live", "🔴", "حالة لايف", "Cas en direct"], ["notes.html", "📒", "ملاحظاتي", "Mes notes"], ["friends.html", "👥", "أصحابي", "Amis"]];
   /* 🎬 30t (Abdullah, Nov 8 2026 2:27 PM: «ليش ما موجود كمان لل pc لل mac؟»): «🎬 Reels» in the side navigation right after الرئيسية,
