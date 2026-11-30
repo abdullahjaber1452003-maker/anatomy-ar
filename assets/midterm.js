@@ -82,7 +82,7 @@
       }).map(function (l) { return { id: lid(l), s: l.s, t: l.t, l: l.l || "", n: l.n, href: l.href }; });
     }
     var subs = s === "msall" ? ((NL().groups || {}).medsurg || {}).subs || ["cardio", "neuro", "henderson", "medsurg"] : [s];
-    return L.filter(function (l) { return subs.indexOf(l.s) > -1; }).map(function (l) { return { id: lid(l), s: l.s, t: l.t, l: l.l || "", n: l.n, href: l.href }; });
+    return L.filter(function (l) { if (subs.indexOf(l.s) < 0) return false; var td = today(), E = null; for (var i = 0; i < EXAMS.length; i++) if (EXAMS[i].subs.indexOf(l.s) > -1) { if (EXAMS[i].d >= td) { E = EXAMS[i]; break; } E = EXAMS[i]; } var allow = E && E.lessons && Array.isArray(E.lessons[l.s]) && E.lessons[l.s].length ? E.lessons[l.s] : null; return !allow || allow.indexOf(l.l || l.t) > -1 || allow.indexOf(lid(l)) > -1; }).map(function (l) { return { id: lid(l), s: l.s, t: l.t, l: l.l || "", n: l.n, href: l.href }; });
   }
   function subjList() {                                    // every subject that has lessons on the site, in the site's order
     var S = NL().subjects || {}, out = [];
