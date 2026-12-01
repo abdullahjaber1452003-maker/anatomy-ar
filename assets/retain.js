@@ -25,7 +25,7 @@
 (function (w, d) {
   var V = "20261123c", API = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev/";
   var TK = "nursin_teach_day_v1", TMAX = 10, BK = "nursin_blank_v1", WK = "nursin_wexam_v1", BLANK_SEC = 120, WN = 20, WMIN = 25;
-  var CASE_IDS = ["cardio:infarctus", "cardio:angor", "cardio:pericarde", "cardio:endomyo", "cardio:pacemaker", "cardio:embolie", "cardio:choc", "cardio:ic", "cardio:arythmies", "cardio:chirurgie", "neuro:evaluation", "neuro:examens", "neuro:laminectomie", "neuro:craniotomie", "neuro:avc", "neuro:htic", "neuro:glasgow", "henderson:h1", "henderson:h2", "pharma:cardio", "pharma:coag", "pharma:atb", "pharma:pain", "pharma:resp", "pharma:dig", "pharma:cort", "pharma:diab", "pharma:other", "rea:r1", "geri:g1", "geri:g2", "geri:g3", "geri:g4", "geri:g5", "geri:g6", "geri:g7", "geri:g8", "geri:g9", "geri:g10", "comm:c3", "comm:c4", "comm:c5", "comm:c7", "comm:c8", "medsurg:iv", "rea:r2", "rea:r3", "rea:r4"];
+  var CASE_IDS = ["cardio:infarctus", "cardio:angor", "cardio:pericarde", "cardio:endomyo", "cardio:pacemaker", "cardio:embolie", "cardio:choc", "cardio:ic", "cardio:arythmies", "cardio:chirurgie", "neuro:evaluation", "neuro:examens", "neuro:laminectomie", "neuro:craniotomie", "neuro:avc", "neuro:htic", "neuro:glasgow", "henderson:h1", "henderson:h2", "pharma:cardio", "pharma:coag", "pharma:atb", "pharma:pain", "pharma:resp", "pharma:dig", "pharma:cort", "pharma:diab", "pharma:other", "rea:r1", "geri:g1", "geri:g2", "geri:g3", "geri:g4", "geri:g5", "geri:g6", "geri:g7", "geri:g8", "geri:g9", "geri:g10", "comm:c3", "comm:c4", "comm:c5", "comm:c7", "comm:c8", "medsurg:iv", "rea:r2", "rea:r3", "rea:r4", "rea:r6", "prev:p5", "hemato:h1", "hemato:h3"];
   function FR() { return !!(w.Lang && w.Lang.fr); }
   function T(ar, fr) { return FR() && fr ? fr : ar; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -473,7 +473,8 @@
   function row(x) {
     var p = d.createElement("p"); p.className = "rtrow"; p.setAttribute("data-k", pkey(x));
     p.innerHTML = '<button class="btn sm pri pqbtn" type="button" data-pq="' + esc(pkey(x)) + '">' + esc(T("📝 كويز هالجزء", "📝 Quiz de cette partie")) + '</button>' +
-      '<details class="rtmore" style="display:inline-block;vertical-align:middle"><summary class="btn sm" style="list-style:none;cursor:pointer">🧠 ' + esc(T("ثبّت هالجزء ▾", "Mémoriser ▾")) + '</summary><span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:8px;border-radius:12px;background:rgba(15,118,110,.06);border:1px solid rgba(15,118,110,.18)">' +
+      '<a class="btn sm" href="learn.html?u=' + encodeURIComponent(x.href) + '">' + esc(T("📖 وضع التعلّم", "📖 Mode apprentissage")) + '</a>' +
+      '<details class="rtmore" style="display:inline-block;vertical-align:middle"><summary class="btn sm" style="list-style:none;cursor:pointer">⋯ ' + esc(T("أدوات إضافية ▾", "Plus d\'outils ▾")) + '</summary><span style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:8px;border-radius:12px;background:rgba(15,118,110,.06);border:1px solid rgba(15,118,110,.18)">' +
       '<button class="btn sm" type="button" data-ex="' + esc(pkey(x)) + '">' + esc(T("✍️ اشرحلي بكلامك", "✍️ Explique avec tes mots")) + '</button>' +
       '<button class="btn sm" type="button" data-teach="' + esc(pkey(x)) + '">' + esc(T("🧑‍🏫 علِّم عثمان", "🧑‍🏫 Enseigne à Osman")) + '</button>' +
       '<button class="btn sm" type="button" data-blank="' + esc(pkey(x)) + '">' + esc(T("📃 الورقة البيضا", "📃 Page blanche")) + '</button></span></details>';
@@ -577,7 +578,7 @@
     openPart: function (k) { var x = partByKey(k); if (x) openPart(x); }, pqMarks: pqMarks, pqDone: pqDone, pqSave: pqSave, pqIds: pqIds, PQK: PQK };
 
   function init() {
-    if (d.querySelector(".lqz") || d.querySelector("details.topic") || d.querySelector("[data-subject]") || /^(cardio|neuro|henderson|medsurg|geri|community|preventive|rea|pharma|law|mgmt|quality)\.html$/.test(page)) {
+    if (d.querySelector(".lqz") || d.querySelector("details.topic") || d.querySelector("[data-subject]") || /^(cardio|neuro|henderson|medsurg|geri|community|preventive|hemato|rea|pharma|law|mgmt|quality)\.html$/.test(page)) {
       var mT = 0, mount = function () { clearTimeout(mT); mT = setTimeout(function () { try { mountParts(); } catch (e) {} try { pqMarks(); } catch (e) {} }, 80); };
       mount(); setTimeout(mount, 1500);
       try { new MutationObserver(function (ms) { for (var i = 0; i < ms.length; i++) { var t = ms[i].target; if (box && box.contains(t)) continue; if (t.closest && t.closest(".rtrow,.fcwrap,.nwrap,.ntoast")) continue; mount(); return; } }).observe(d.body, { childList: true, subtree: true }); } catch (e) {}
