@@ -226,6 +226,22 @@ service cloud.firestore {
     // v7 💬 chats: 1:1 between friends + groups (≤ 15 members). Members only. Text ≤ 500. The author (or the site owner) deletes a message.
     function chatPath(cid) { return /databases/$(database)/documents/chats/$(cid); }
     function friends(a, b) { return exists(/databases/$(database)/documents/users/$(a)/friends/$(b)) || exists(/databases/$(database)/documents/users/$(b)/friends/$(a)); }
+    // 💬 Global «تعالوا نتناقش» room for everyone signed in on nursin.store
+    match /chats/public-all {
+      allow read, create, update: if signedIn();
+      allow delete: if false;
+      match /messages/{mid} {
+        allow read: if signedIn();
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['text', 'uid', 'name', 'createdAt'])
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 500
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string && request.resource.data.name.size() < 40
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+        allow delete: if signedIn() && (resource.data.uid == request.auth.uid || isAnnOwner());
+      }
+    }
     match /chats/{cid} {
       function od() { return resource.data; }
       function nd() { return request.resource.data; }

@@ -441,7 +441,7 @@ async function renderIn() {
     '<div class="qcard"><h2>🔑 كود الصداقة تبعك</h2><p class="fcode" dir="ltr">' + esc(profile.friendCode) + "</p>" +
     '<p class="fbtns"><button class="btn" id="fcopy" type="button">📋 نسخ الكود</button> <a class="btn wa" id="fwa" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(share) + '">🟢 ابعتو عالواتساب</a></p></div>' +
     '<div class="qcard"><h2>➕ زيد صاحب</h2><form id="fadd" class="fadd" autocomplete="off"><input id="fcodein" dir="ltr" maxlength="7" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="مثلاً K7Q2MX" aria-label="كود صاحبك"><button class="btn pri" type="submit">زيد</button></form><p id="faddmsg" class="small" aria-live="polite"></p></div>' +
-    '<p class="fbtns"><a class="btn pri" href="chat.html">💬 المحادثات</a> <a class="btn" href="chat.html?new">➕ مجموعة جديدة</a></p>' +
+    '<p class="fbtns"><a class="btn pri" href="chat.html">💬 تعالوا نتناقش (غرفة الجميع)</a></p>' +
     '<div id="fpush"></div>' +
     '<div class="qcard"><h2>🏅 ترتيب أصحابي</h2><ol id="fboard" class="lb"><li class="small">⏳ …</li></ol></div>' +
     '<div class="qcard" id="fmatesc" hidden><h2>🏫 زملاء الصف</h2><p class="small">كل حدا بصفّك صار من أصحابك تلقائياً: بالترتيب، بالمحادثات وبـ«🏆 تحدي الأسبوع» — بلا طلب صداقة.</p><ol id="fmates" class="lb"></ol></div>' +

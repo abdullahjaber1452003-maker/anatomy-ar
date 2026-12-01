@@ -3,6 +3,7 @@
 const OWNER = "abdullahjaber1452003@gmail.com", MAXM = 15, SEEN = "nursin_chat_seen_v1";
 
 const OSMAN_PFX = "🧑‍🏫 [الأستاذ عثمان]";
+const GLOBAL_CID = "public-all";
 const OSMAN_API = (window.NursinAsk && window.NursinAsk.API)
   ? window.NursinAsk.API.replace(/\/+$/, "") + "/"
   : ("ht" + "tps://summer-forest-fd40.abdullahjaber1452003.workers.dev/");
@@ -52,6 +53,7 @@ async function freshNames(uids) {
   await Promise.all(need.map(u => getDoc(doc(API.db, "users", u)).then(s => { const n = s.exists() && s.data().name; if (n) FRESH[u] = API.N.cleanName(n); }).catch(() => {})));
 }
 function title(c) {
+  if (c.type === "global") return "💬 " + (c.name || "تعالوا نتناقش — غرفة الجميع");
   if (c.type === "group") return "👥 " + c.name;
   if (c.type === "class") return "🏫 " + c.name;
   const o = c.members.find(m => m !== API.user.uid);
@@ -67,12 +69,33 @@ export function page(api) {
 }
 async function route() {
   stop();
-  if (!API.user) { el.innerHTML = '<div id="csign"></div>'; API.signInCard($("csign"), "<p>💬 سجّل دخول بغوغل تا تحكي مع أصحابك وتدرسو سوا.</p>"); return; }
+  if (!API.user) { el.innerHTML = '<div id="csign"></div>'; API.signInCard($("csign"), "<p>💬 سجّل دخول بغوغل لتفوت دغري على غرفة النقاش مع الكل والأستاذ عثمان 🧑‍🏫.</p>"); return; }
   const p = new URLSearchParams(location.search);
   if (p.get("with")) return openDM(p.get("with"));
   if (p.get("c")) return openRoom(p.get("c"));
   if (p.get("class")) return openClassChat(p.get("class"));
-  if (p.get("new") != null) return newGroup();
+  if (p.get("list") != null) return drawList();
+  return openGlobal();
+}
+
+async function openGlobal() {
+  const { doc, getDoc, setDoc, collection, getDocs, limit, query, serverTimestamp } = API.fs, me = API.user.uid;
+  el.innerHTML = "<p>⏳ عم نفوّتك على غرفة النقاش…</p>";
+  try {
+    const ref = doc(API.db, "chats", GLOBAL_CID);
+    const s = await getDoc(ref);
+    if (!s.exists()) {
+      await setDoc(ref, { type: "global", name: "تعالوا نتناقش — غرفة الجميع", updatedAt: serverTimestamp() });
+    }
+    return openRoom(GLOBAL_CID, { type: "global", name: "تعالوا نتناقش — غرفة الجميع", members: [] });
+  } catch (e) {
+    if (e && e.code !== "permission-denied") console.warn("nursin: global chat", e && e.code);
+  }
+  // Fallback until global rule is published: auto-open the student's class room directly
+  try {
+    const mc = await getDocs(query(collection(API.db, "users", me, "myClasses"), limit(1)));
+    if (mc.docs.length) return openClassChat(mc.docs[0].id);
+  } catch (e) {}
   return drawList();
 }
 
@@ -85,16 +108,16 @@ async function drawList() {
   catch (e) { return soon(e); }
   const s = seen(), list = docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.updatedAt) - ms(a.updatedAt));
   chatOsmanCss();
-  el.innerHTML = '<p class="small" style="margin:0 0 10px">💬 ناقشوا الدروس سوا مع أصحابكم أو صفّكم — والأستاذ عثمان موجود معكم لايف بكل مجموعة 🧑‍🏫 (اكتبوا <b>@عثمان</b> أو اكبسوا أزرار عثمان بقلب الشات).</p>' +
-    '<p class="fbtns"><button class="btn pri" id="cnew" type="button">➕ مجموعة نقاش جديدة</button> <a class="btn" href="tutor.html">👨‍🏫 احكي مع عثمان لحالك</a> <a class="btn" href="friends.html">🏆 أصحابي</a></p>' +
+  el.innerHTML = '<p class="small" style="margin:0 0 10px">💬 غرفة نقاش وحدة لكل الموجودين بالموقع — والأستاذ عثمان معكم لايف 🧑‍🏫.</p>' +
+    '<p class="fbtns"><button class="btn pri" id="cglob" type="button">💬 غرفة النقاش العامة</button> <a class="btn" href="tutor.html">👨‍🏫 احكي مع عثمان لحالك</a> <a class="btn" href="friends.html">🏆 أصحابي</a></p>' +
     (list.length ? '<ul class="clist">' + list.map(c => {
       const l = c.last, unread = l && l.by !== me && ms(l.at) > (s[c.id] || 0);
       const peer = c.type === "dm" ? (c.members || []).find(u => u !== me) : "";   // 🟢 online dot on a DM row
       return '<li><a class="crow" href="chat.html?c=' + encodeURIComponent(c.id) + '"><b><bdi data-ct="' + API.esc(c.id) + '">' + API.esc(title(c)) + "</bdi>" + (peer && API.pdot ? API.pdot(peer) : "") + "</b>" + (unread ? '<i class="cdot" aria-label="جديد"></i>' : "") +
         '<small>' + (l ? (String(l.text || "").indexOf(OSMAN_PFX) === 0 ? "🧑‍🏫 الأستاذ عثمان: " + API.esc(stripOsman(l.text).slice(0, 65)) : (c.type === "group" ? '<bdi data-cl="' + API.esc(c.id) + '">' + API.esc(nameOf(l.by, l.name)) + "</bdi>: " : "") + API.esc(l.text.slice(0, 70))) : "…") + "</small></a></li>";
-    }).join("") + "</ul>" : '<p class="small">لسّا ما في محادثات. كبوس «💬 حكي» حدّ أي صاحب بصفحة أصحابي، أو اعمل مجموعة تدرسو فيها سوا.</p>') +
+    }).join("") + "</ul>" : '<p class="small">لسّا ما في محادثات خاصة. فوت على غرفة النقاش العامة فوق، أو كبوس «💬 حكي» حدّ أي صاحب بصفحة أصحابي.</p>') +
     '<div id="cpush"></div>';
-  $("cnew").addEventListener("click", () => go("?new"));
+  $("cglob").addEventListener("click", () => go(""));
   if (window.NursinPWA) window.NursinPWA.pushCard($("cpush"), API);   // 🔔 notifications opt-in (assets/pwa.js)
   // ✏️ then the current names (a friend who renamed himself shows his new name)
   freshNames(list.flatMap(c => c.type === "dm" ? (c.members || []).filter(u => u !== me) : c.type === "group" && c.last ? [c.last.by] : [])).then(() => {
@@ -126,21 +149,26 @@ async function openDM(fid) {
 }
 
 /* ---------- a chat ---------- */
-async function openRoom(cid) {
+async function openRoom(cid, preset) {
   const { doc, getDoc, collection, query, orderBy, limit, onSnapshot } = API.fs, me = API.user.uid;
-  let c;
-  try { const s = await getDoc(doc(API.db, "chats", cid)); if (!s.exists() || !s.data().members.includes(me)) throw { code: "gone" }; c = s.data(); }
-  catch (e) { if (e && e.code === "permission-denied" && !(await rulesUp())) return soon(e); el.innerHTML = '<div class="qcard"><p>💬 هالمحادثة مش موجودة أو ما عدت فيها.</p><p><a class="btn" href="chat.html">← المحادثات</a></p></div>'; return; }
-  const group = c.type === "group" || c.type === "class", owner = c.type === "group" && c.owner === me;
+  const isGlobal = cid === GLOBAL_CID;
+  let c = preset || null;
+  if (!isGlobal) {
+    try { const s = await getDoc(doc(API.db, "chats", cid)); if (!s.exists() || !(s.data().members || []).includes(me)) throw { code: "gone" }; c = s.data(); }
+    catch (e) { if (e && e.code === "permission-denied" && !(await rulesUp())) return soon(e); el.innerHTML = '<div class="qcard"><p>💬 هالمحادثة مش موجودة أو ما عدت فيها.</p><p><a class="btn" href="chat.html">← غرفة النقاش</a></p></div>'; return; }
+  }
+  const group = isGlobal || c.type === "group" || c.type === "class", owner = c.type === "group" && c.owner === me;
   chatOsmanCss();
-  el.innerHTML = '<div class="chead"><a class="btn sm" href="chat.html" id="cback">→</a><b><bdi id="ctitle">' + API.esc(title(c)) + "</bdi>" + (c.type === "dm" && API.pdot ? API.pdot((c.members || []).find(u => u !== me)) : "") + "</b>" +
-    (group ? '<button class="btn sm" id="cmem" type="button">👥 ' + c.members.length + "</button>" : "") + "</div>" +
+  el.innerHTML = '<div class="chead">' +
+    (isGlobal ? '<a class="btn sm" href="chat.html?list=1" id="cback" title="محادثاتي الخاصة">💬 خاص</a>' : '<a class="btn sm" href="chat.html?list=1" id="cback">→</a>') +
+    '<b><bdi id="ctitle">' + API.esc(title(c)) + "</bdi>" + (c.type === "dm" && API.pdot ? API.pdot((c.members || []).find(u => u !== me)) : "") + "</b>" +
+    (isGlobal ? '<a class="btn sm" href="tutor.html">👨‍🏫 لحالك</a>' : (group ? '<button class="btn sm" id="cmem" type="button">👥 ' + (c.members || []).length + "</button>" : "")) + "</div>" +
     '<div id="cpanel" hidden></div><ol class="cmsgs" id="cmsgs" aria-live="polite"><li class="small">⏳ …</li></ol>' +
     '<div class="cosbar" id="cosbar"><button type="button" class="cosbtn" data-cos="reply">🧑‍🏫 رأي عثمان</button><button type="button" class="cosbtn" data-cos="ask">🎯 عثمان اسألنا</button><button type="button" class="cosbtn" data-cos="eval">✅ قيّم أجوبتنا</button></div>' +
     '<p class="coshint">💡 اكتب <b>@عثمان</b> بأي رسالة ليردّ عليكم مباشرة بقلب النقاش.</p>' +
     '<form class="cform" id="cform"><textarea id="ctext" maxlength="500" rows="1" placeholder="شارك بالنقاش أو اكتب @عثمان…" aria-label="رسالة"></textarea><button class="btn pri" type="submit">ابعت</button></form><p class="small" id="cmsg" aria-live="polite"></p>';
-  $("cback").addEventListener("click", e => { e.preventDefault(); go(""); });
-  if (group) $("cmem").addEventListener("click", () => { const p = $("cpanel"); p.hidden = !p.hidden; if (!p.hidden) drawMembers(cid, c, owner); });
+  $("cback").addEventListener("click", e => { e.preventDefault(); go("?list=1"); });
+  if (!isGlobal && group && $("cmem")) $("cmem").addEventListener("click", () => { const p = $("cpanel"); p.hidden = !p.hidden; if (!p.hidden) drawMembers(cid, c, owner); });
   const box = $("cmsgs");
   let msgs = [];
   const paint = () => {
@@ -159,7 +187,7 @@ async function openRoom(cid) {
     paint();
     markSeen(cid, Math.max(Date.now(), ...msgs.map(m => ms(m.createdAt))));
   }, e => { stop(); soon(e); });
-  freshNames(c.members).then(() => { const t = $("ctitle"); if (t) t.textContent = title(c); if (group) paint(); });   // ✏️ current names
+  if ((c.members || []).length) freshNames(c.members).then(() => { const t = $("ctitle"); if (t) t.textContent = title(c); if (group) paint(); });   // ✏️ current names
   box.addEventListener("click", async e => {
     const b = e.target.closest(".cdel"); if (!b || !confirm("تمحي هالرسالة؟")) return;
     const last = box.lastElementChild && box.lastElementChild.querySelector(".cdel") === b;
@@ -178,7 +206,7 @@ async function openRoom(cid) {
     b.set(doc(collection(API.db, "chats", cid, "messages")), { text, uid: me, name, createdAt: serverTimestamp() });
     b.update(doc(API.db, "chats", cid), { last: { text: text.slice(0, 100), by: me, name, at: serverTimestamp() }, updatedAt: serverTimestamp() });
     await b.commit();
-    if (window.NursinPWA) window.NursinPWA.ping(API, cid);
+    if (!isGlobal && window.NursinPWA) window.NursinPWA.ping(API, cid);
   }
   async function askOsman(mode, extraLine) {
     if (osmanBusy) return;
