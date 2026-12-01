@@ -149,6 +149,93 @@ async function openDM(fid) {
   openRoom(cid);
 }
 
+const DAILY_K = "nursin_osman_daily_v1_";
+function beirutDay(ts) {
+  const t = ts ? new Date(ts) : new Date();
+  try {
+    const o = {};
+    new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Beirut", year: "numeric", month: "2-digit", day: "2-digit" })
+      .formatToParts(t).forEach(x => { o[x.type] = x.value; });
+    if (o.year && o.month && o.day) return o.year + "-" + o.month + "-" + o.day;
+  } catch (e) {}
+  return new Date(+t + 2 * 36e5).toISOString().slice(0, 10);
+}
+function dayDiff(a, b) {
+  return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
+}
+let studyCtxCache = null, studyCtxAt = 0;
+async function loadStudyContext() {
+  if (studyCtxCache && Date.now() - studyCtxAt < 3e5) return studyCtxCache;
+  const td = beirutDay();
+  const wd = new Date(td + "T12:00:00Z").getUTCDay();
+  const wdAr = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"][wd] || "";
+  const isClsDay = wd === 4 || wd === 5 || wd === 6;
+  const NL = window.NLESSONS || {}, list = NL.list || [], subsMap = NL.subjects || {};
+  const subTitle = s => (subsMap[s] && subsMap[s].ar) ? subsMap[s].ar : s;
+  const lesTitle = (s, k) => {
+    const hit = list.find(l => l.s === s && (l.l === k || l.t === k || (l.s + ":" + (l.l || l.t)) === k));
+    return hit ? hit.n : k;
+  };
+  let exams = [];
+  try {
+    const s = await API.fs.getDoc(API.fs.doc(API.db, "config", "exams"));
+    if (s.exists() && s.data().examsJson) exams = JSON.parse(s.data().examsJson) || [];
+  } catch (e) {}
+  if (!exams.length) {
+    try { const ce = JSON.parse(localStorage.getItem("nursin_exams_cfg_v1") || "null"); if (ce && Array.isArray(ce.list)) exams = ce.list; } catch (e) {}
+  }
+  const upcoming = (Array.isArray(exams) ? exams : [])
+    .filter(e => e && /^\d{4}-\d\d-\d\d$/.test(e.d) && e.d >= td)
+    .sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+  const lines = ["التاريخ اليوم (بيروت): " + wdAr + " " + td + (isClsDay ? " (يوم دوام بالمعهد)" : " (يوم عطلة/دراسة)")];
+  let hasUrgentExam = false;
+  if (upcoming.length) {
+    const exLines = upcoming.slice(0, 2).map(E => {
+      const left = dayDiff(td, E.d);
+      if (left <= 10) hasUrgentExam = true;
+      const when = left === 0 ? "اليوم!" : left === 1 ? "بكرا!" : "باقي " + left + " يوم (" + E.d + ")";
+      const subNames = (E.subs || []).map(s => s === "*" ? "باقي المواد" : subTitle(s)).join(" + ");
+      let det = (E.ar || subNames) + " — " + when;
+      if (E.caseStudy) det += " (في دراسة حالة عملية)";
+      if (E.lessons && typeof E.lessons === "object") {
+        const lParts = [];
+        Object.keys(E.lessons).forEach(s => {
+          if (Array.isArray(E.lessons[s]) && E.lessons[s].length) {
+            lParts.push(subTitle(s) + ": " + E.lessons[s].map(k => lesTitle(s, k)).join("، "));
+          }
+        });
+        if (lParts.length) det += " | الدروس الداخلة بالظبط: " + lParts.join("؛ ");
+      }
+      return det;
+    });
+    lines.push("الامتحانات الجاية (الأولوية الأولى):\n- " + exLines.join("\n- "));
+  }
+  let wk = {};
+  try {
+    const ws = await API.fs.getDoc(API.fs.doc(API.db, "config", "weekLessons"));
+    if (ws.exists() && ws.data().subj) wk = ws.data().subj;
+  } catch (e) {}
+  if (!Object.keys(wk).length && window.NursinLessons && window.NursinLessons.weekLes) {
+    try { wk = window.NursinLessons.weekLes() || {}; } catch (e) {}
+  }
+  const wkTitles = [];
+  Object.keys(wk || {}).forEach(s => {
+    (wk[s] || []).forEach(k => { wkTitles.push(subTitle(s) + ": " + lesTitle(s, k)); });
+  });
+  if (wkTitles.length) lines.push("دروس هالأسبوع المثبّتة: " + wkTitles.slice(0, 6).join("، "));
+  const recentLessons = list.filter(l => l.added && dayDiff(l.added, td) >= 0 && dayDiff(l.added, td) <= 10);
+  if (recentLessons.length) {
+    lines.push("دروس جديدة انضافت عالموقع مؤخراً: " + recentLessons.slice(0, 6).map(l => subTitle(l.s) + " (" + l.n + ")").join("، "));
+  }
+  const wn = Array.isArray(window.NURSIN_WHATSNEW) ? window.NURSIN_WHATSNEW[0] : null;
+  if (wn && wn.date && dayDiff(wn.date, td) >= 0 && dayDiff(wn.date, td) <= 10 && wn.text) {
+    lines.push("آخر تحديث عالموقع (" + wn.date + "): " + wn.text);
+  }
+  studyCtxCache = { text: lines.join("\n"), hasUrgentExam, hasNewLessons: recentLessons.length > 0 || wkTitles.length > 0, today: td };
+  studyCtxAt = Date.now();
+  return studyCtxCache;
+}
+
 /* ---------- a chat ---------- */
 async function openRoom(cid, preset) {
   const { doc, getDoc, collection, query, orderBy, limit, onSnapshot } = API.fs, me = API.user.uid;
@@ -169,7 +256,7 @@ async function openRoom(cid, preset) {
   $("cback").addEventListener("click", e => { e.preventDefault(); go("?list=1"); });
   if (!isGlobal && group && $("cmem")) $("cmem").addEventListener("click", () => { const p = $("cpanel"); p.hidden = !p.hidden; if (!p.hidden) drawMembers(cid, c, owner); });
   const box = $("cmsgs");
-  let msgs = [], osmanTyping = false, osmanBusy = false;
+  let msgs = [], osmanTyping = false, osmanBusy = false, dailyTried = false;
   const paint = () => {
     const adm = isAdmin();
     let h = msgs.length ? msgs.map(m => {
@@ -183,10 +270,58 @@ async function openRoom(cid, preset) {
     box.innerHTML = h;
     box.scrollTop = box.scrollHeight;
   };
+  function hasOsmanToday() {
+    const td = beirutDay();
+    return msgs.some(m => isOsmanMsg(m) && (!m.createdAt || beirutDay(ms(m.createdAt)) === td));
+  }
+  async function maybeDailyCheckin() {
+    if (!group || dailyTried || osmanBusy) return;
+    dailyTried = true;
+    const td = beirutDay();
+    try { if (localStorage.getItem(DAILY_K + cid) === td) return; } catch (e) {}
+    if (hasOsmanToday()) { try { localStorage.setItem(DAILY_K + cid, td); } catch (e) {} return; }
+    await new Promise(res => setTimeout(res, 1300 + Math.floor(Math.random() * 1700)));
+    if (osmanBusy || hasOsmanToday()) { try { localStorage.setItem(DAILY_K + cid, td); } catch (e) {} return; }
+    osmanBusy = true;
+    osmanTyping = true;
+    paint();
+    try {
+      const ctx = await loadStudyContext();
+      if (hasOsmanToday()) return;
+      const prompt = "إنت الأستاذ عثمان (مدرّس تمريض قريب من الطلاب ومهتمّ بدراستن بلبنان). عم تفوت اليوم على غرفة النقاش الجماعية لتتطّمن عالطلاب وتفتح معن نقاش مفيد.\n" +
+        "الوضع الدراسي اليوم:\n" + ctx.text + "\n\n" +
+        "قواعد رسالتك اليومية:\n" +
+        "1) الأولوية المطلقة للامتحانات القريبة (وإذا في عملي أو دراسة حالة): إذا في امتحان قريب، ذكّرهم بلطف قديش باقي وبالمادة والدروس المحدّدة بالظبط، واسألهم وين وصلوا أو اعرض عليهم سؤال/مراجعة سريعة من هالدروس أو إذا في شي مش واضح.\n" +
+        "2) إذا ما في امتحان قريب وفي دروس جديدة انضافت عالموقع أو دروس هالأسبوع، اسألهم إذا شافوها أو شو أخذوا مع المدرّسة وخلّينا نراجعها شوي سوا.\n" +
+        "3) إذا ما في لا هاد ولا هاد، تطّمن على دراستهم واسألهم إذا عندهم وظائف أو شي بعتته المدرّسة بدهم نراجعه سوا.\n" +
+        "4) الأسلوب: لبناني دافئ، ذكي، مهتم ومشجّع — بلا بهدلة ولا محاضرات، بلا نجوم (**)، جملتين لتلاتة فقط (أقصى حد 380 حرف).";
+      const r = await fetch(OSMAN_API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [{ role: "user", text: prompt }], context: window.Osman && window.Osman.persona ? window.Osman.persona() : "" })
+      });
+      if (!r.ok) throw new Error("http " + r.status);
+      const j = await r.json();
+      let reply = j && j.text ? String(j.text).replace(/\*\*?/g, "").trim() : "";
+      if (!reply || hasOsmanToday()) return;
+      const maxBody = 492 - OSMAN_PFX.length - 1;
+      if (reply.length > maxBody) reply = reply.slice(0, maxBody - 1).trim() + "…";
+      try { localStorage.setItem(DAILY_K + cid, td); } catch (e) {}
+      osmanTyping = false;
+      await postMsg(OSMAN_PFX + "\n" + reply);
+    } catch (err) {
+      console.warn("nursin: osman daily", err);
+    } finally {
+      osmanBusy = false;
+      osmanTyping = false;
+      paint();
+    }
+  }
   unsub = onSnapshot(query(collection(API.db, "chats", cid, "messages"), orderBy("createdAt", "desc"), limit(50)), snap => {
     msgs = snap.docs.map(d => ({ id: d.id, ...d.data() })).reverse();
     paint();
     markSeen(cid, Math.max(Date.now(), ...msgs.map(m => ms(m.createdAt))));
+    if (group && !dailyTried) maybeDailyCheckin();
   }, e => { stop(); soon(e); });
   if ((c.members || []).length) freshNames(c.members).then(() => { const t = $("ctitle"); if (t) t.textContent = title(c); if (group) paint(); });
   box.addEventListener("click", async e => {
@@ -222,14 +357,17 @@ async function openRoom(cid, preset) {
     osmanTyping = true;
     paint();
     try {
+      const ctx = await loadStudyContext();
       const recent = msgs.slice(-10).map(m => (isOsmanMsg(m) ? "الأستاذ عثمان: " + stripOsman(m.text) : nameOf(m.uid, m.name) + ": " + m.text));
       if (extraLine && (!recent.length || recent[recent.length - 1].indexOf(extraLine) < 0)) recent.push(myName() + ": " + extraLine);
       const histTxt = recent.join("\n");
-      const prompt = "إنت الأستاذ عثمان (مدرّس تمريض قريب من الطلاب ورايق بلبنان) قاعد مع الطلاب بغرفة نقاش جماعية لايف.\n" +
+      const prompt = "إنت الأستاذ عثمان (مدرّس تمريض ذكي ومهتم وقريب من الطلاب بلبنان) قاعد مع الطلاب بغرفة نقاش جماعية لايف.\n" +
+        "الوضع الدراسي الحالي (استعمله لتساعدهم بذكاء بدون ما تحشر معلومات مالها علاقة):\n" + ctx.text + "\n\n" +
         "القواعد الأساسية:\n" +
         "1) جاوب على قد سؤال الطالب أو فكرته بالظبط وناقشه فيها بهدوء وودّ — أبداً ما تبهدل، ما تنتقد، وما تعطي محاضرة طويلة.\n" +
-        "2) إذا في طلاب تانيين شاركوا فوق، اربط الكلام بأسمائهم بشكل طبيعي وخلّي الباب مفتوح لأي طالب تاني يكمّل النقاش.\n" +
-        "3) احكي بالعربي اللبناني الدافئ مع المصطلحات الفرنسية، بلا نجوم (**)، ومختصر وواضح (جملتين لتلاتة، أقصى حد 380 حرف).\n\n" +
+        "2) إذا سأل الطالب شو يدرس أو طلب مراجعة أو حكى عن امتحان/وظيفة/درس بعتته المدرّسة، عطِ الأولوية للامتحان الأقرب ودروسه المحدّدة (أو الدروس الجديدة)، وساعده عملياً دغري.\n" +
+        "3) إذا في طلاب تانيين شاركوا فوق، اربط الكلام بأسمائهم بشكل طبيعي وخلّي الباب مفتوح لأي طالب تاني يكمّل النقاش.\n" +
+        "4) احكي بالعربي اللبناني الدافئ مع المصطلحات الفرنسية، بلا نجوم (**)، ومختصر وواضح (جملتين لتلاتة، أقصى حد 380 حرف).\n\n" +
         "آخر رسائل النقاش:\n" + histTxt;
       const r = await fetch(OSMAN_API, {
         method: "POST",
