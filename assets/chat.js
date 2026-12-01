@@ -3,6 +3,8 @@
 const OWNER = "abdullahjaber1452003@gmail.com", MAXM = 15, SEEN = "nursin_chat_seen_v1";
 
 const OSMAN_PFX = "🧑‍🏫 [الأستاذ عثمان]";
+const TOPIC_PFX = "📌 موضوع اليوم:";
+const DAILY_HOUR = 15;
 const GLOBAL_CID = "public-all";
 const OSMAN_API = (window.NursinAsk && window.NursinAsk.API)
   ? window.NursinAsk.API.replace(/\/+$/, "") + "/"
@@ -20,7 +22,16 @@ function chatOsmanCss() {
     ".cosdots{display:inline-flex;align-items:center;gap:5px;height:18px;vertical-align:middle}" +
     ".cosdots i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#0f766e;opacity:.35;animation:cosb 1.1s infinite ease-in-out}" +
     ".cosdots i:nth-child(2){animation-delay:.18s}.cosdots i:nth-child(3){animation-delay:.36s}" +
-    "@keyframes cosb{0%,80%,100%{transform:translateY(0);opacity:.3}40%{transform:translateY(-4px);opacity:1}}";
+    "@keyframes cosb{0%,80%,100%{transform:translateY(0);opacity:.3}40%{transform:translateY(-4px);opacity:1}}" +
+    ".cpin{margin:8px 0;padding:10px 13px;border-radius:14px;background:linear-gradient(135deg,rgba(15,118,110,.13),rgba(245,158,11,.11));border:1.5px solid rgba(15,118,110,.38);font-size:13.5px;line-height:1.6}" +
+    ".cpin-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}" +
+    ".cpin-h b{color:#0f766e;font-size:13.5px}.cpin-h small{opacity:.8;font-size:11.5px}" +
+    ".cpin-q{margin:0;white-space:pre-wrap;font-size:13.5px}" +
+    ".cloglist{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}" +
+    ".clogbtn{width:100%;text-align:right;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:11px;border:1px solid rgba(15,118,110,.25);background:var(--card,#fff);color:inherit;cursor:pointer;font:inherit}" +
+    ".clogbtn.on{border-color:#0f766e;background:rgba(15,118,110,.1);font-weight:700}" +
+    ".clogbtn span{display:block;font-size:13.5px}.clogbtn small{display:block;opacity:.72;font-size:11.5px;white-space:nowrap}" +
+    ".carchbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;margin:6px 0;border-radius:11px;background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.4);font-size:13px}";
   (document.head || document.body).appendChild(s);
 }
 function isOsmanMsg(m) {
@@ -30,7 +41,7 @@ function stripOsman(text) {
   return String(text || "").replace(OSMAN_PFX, "").replace(/^\s+/, "");
 }
 
-let API, el, unsub = null, friendsP = null;
+let API, el, unsub = null, dailyTimer = 0, friendsP = null;
 const $ = id => document.getElementById(id);
 const ms = t => (t && t.toMillis ? t.toMillis() : 0);
 const seen = () => { try { return JSON.parse(localStorage.getItem(SEEN) || "{}"); } catch (e) { return {}; } };
@@ -38,7 +49,7 @@ const markSeen = (cid, t) => { const s = seen(); s[cid] = Math.max(s[cid] || 0, 
 const isAdmin = () => { const u = API.user; return !!(u && u.email === OWNER && u.emailVerified); };
 const myName = () => API.N.cleanName(API.profile && API.profile.name);
 const friends = () => friendsP || (friendsP = API.loadFriends().catch(() => []));
-function stop() { if (unsub) { unsub(); unsub = null; } }
+function stop() { if (unsub) { unsub(); unsub = null; } if (dailyTimer) { clearInterval(dailyTimer); dailyTimer = 0; } }
 function soon(e) {
   if (e && e.code !== "permission-denied") console.warn("nursin: chat", e && e.code);
   el.innerHTML = '<div class="qcard"><p class="fbig">💬 المحادثات عم تتجهّز…</p><p>رجاع بعد شوي 🙏</p><p><a class="btn" href="friends.html">🏆 أصحابي</a></p></div>';
@@ -149,7 +160,7 @@ async function openDM(fid) {
   openRoom(cid);
 }
 
-const DAILY_K = "nursin_osman_daily_v1_";
+const DAILY_K = "nursin_osman_daily_v2_";
 function beirutDay(ts) {
   const t = ts ? new Date(ts) : new Date();
   try {
@@ -160,8 +171,34 @@ function beirutDay(ts) {
   } catch (e) {}
   return new Date(+t + 2 * 36e5).toISOString().slice(0, 10);
 }
+function beirutHour(ts) {
+  const t = ts ? new Date(ts) : new Date();
+  try {
+    const p = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Beirut", hour: "2-digit", hour12: false }).formatToParts(t);
+    const h = p.find(x => x.type === "hour");
+    if (h) return parseInt(h.value, 10) % 24;
+  } catch (e) {}
+  return (new Date(+t + 2 * 36e5)).getUTCHours();
+}
+function arDayLabel(day) {
+  if (!/^\d{4}-\d\d-\d\d$/.test(day || "")) return day || "";
+  const dt = new Date(day + "T12:00:00Z");
+  const A = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  return (A[dt.getUTCDay()] || "") + " " + dt.getUTCDate() + "/" + (dt.getUTCMonth() + 1);
+}
 function dayDiff(a, b) {
   return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5);
+}
+function parseTopicMsg(m) {
+  if (!isOsmanMsg(m)) return null;
+  const body = stripOsman(m.text);
+  const lines = body.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+  if (!lines.length) return null;
+  const idx = lines.findIndex(l => l.indexOf(TOPIC_PFX) === 0 || /^📌\s*موضوع\s+اليوم\s*[:：]/.test(l));
+  if (idx < 0) return null;
+  const titleTxt = lines[idx].replace(/^📌\s*موضوع\s+اليوم\s*[:：]?\s*/, "").trim();
+  const qTxt = lines.filter((_, i) => i !== idx).join("\n").trim();
+  return { id: m.id, title: titleTxt || "نقاش اليوم", question: qTxt || body, day: m.createdAt ? beirutDay(ms(m.createdAt)) : beirutDay() };
 }
 let studyCtxCache = null, studyCtxAt = 0;
 async function loadStudyContext() {
@@ -250,51 +287,145 @@ async function openRoom(cid, preset) {
   el.innerHTML = '<div class="chead">' +
     (isGlobal ? '<a class="btn sm" href="chat.html?list=1" id="cback" title="محادثاتي الخاصة">💬 خاص</a>' : '<a class="btn sm" href="chat.html?list=1" id="cback">→</a>') +
     '<b><bdi id="ctitle">' + API.esc(title(c)) + "</bdi>" + (c.type === "dm" && API.pdot ? API.pdot((c.members || []).find(u => u !== me)) : "") + "</b>" +
+    (group ? '<button class="btn sm" id="clog" type="button">📚 السجل</button>' : "") +
     (isGlobal ? '<a class="btn sm" href="tutor.html">👨‍🏫 لحالك</a>' : (group ? '<button class="btn sm" id="cmem" type="button">👥 ' + (c.members || []).length + "</button>" : "")) + "</div>" +
-    '<div id="cpanel" hidden></div><ol class="cmsgs" id="cmsgs" aria-live="polite"><li class="small">⏳ …</li></ol>' +
+    '<div id="cpanel" hidden></div>' +
+    (group ? '<div id="cpin" class="cpin" hidden></div>' : "") +
+    '<div id="carchbar" class="carchbar" hidden></div>' +
+    '<ol class="cmsgs" id="cmsgs" aria-live="polite"><li class="small">⏳ …</li></ol>' +
     '<form class="cform" id="cform"><textarea id="ctext" maxlength="500" rows="1" placeholder="اسأل سؤال أو شارك فكرتك بالنقاش…" aria-label="رسالة"></textarea><button class="btn pri" type="submit">ابعت</button></form><p class="small" id="cmsg" aria-live="polite"></p>';
   $("cback").addEventListener("click", e => { e.preventDefault(); go("?list=1"); });
-  if (!isGlobal && group && $("cmem")) $("cmem").addEventListener("click", () => { const p = $("cpanel"); p.hidden = !p.hidden; if (!p.hidden) drawMembers(cid, c, owner); });
-  const box = $("cmsgs");
-  let msgs = [], osmanTyping = false, osmanBusy = false, dailyTried = false;
+  const box = $("cmsgs"), pinEl = $("cpin"), archEl = $("carchbar"), form = $("cform"), t = $("ctext");
+  let msgs = [], osmanTyping = false, osmanBusy = false, dailyChecked = false, selectedDay = null, logOpen = false;
+  const msgDay = m => m && m.createdAt ? beirutDay(ms(m.createdAt)) : beirutDay();
+  function buildDayLog() {
+    const map = {};
+    msgs.forEach(m => {
+      const d = msgDay(m);
+      if (!map[d]) map[d] = { day: d, msgs: [], topic: null };
+      map[d].msgs.push(m);
+      const tp = parseTopicMsg(m);
+      if (tp) map[d].topic = tp;
+    });
+    return Object.values(map).sort((a, b) => (a.day < b.day ? 1 : a.day > b.day ? -1 : 0)).map(e => {
+      if (!e.topic) {
+        const first = e.msgs.find(x => !isOsmanMsg(x)) || e.msgs[0];
+        const prev = first ? stripOsman(first.text).replace(/\s+/g, " ").slice(0, 48) : "نقاش عام";
+        e.label = prev || "نقاش عام";
+      } else {
+        e.label = e.topic.title;
+      }
+      return e;
+    });
+  }
+  function activeTopicFor(day) {
+    const days = buildDayLog();
+    if (day) {
+      const hit = days.find(d => d.day === day);
+      return hit && hit.topic ? { ...hit.topic, isOld: false } : null;
+    }
+    const td = beirutDay();
+    const todayHit = days.find(d => d.day === td && d.topic);
+    if (todayHit) return { ...todayHit.topic, isOld: false };
+    const latest = days.find(d => d.topic);
+    return latest ? { ...latest.topic, isOld: true } : null;
+  }
+  function drawLogPanel() {
+    const p = $("cpanel"); if (!p) return;
+    if (!logOpen) { p.hidden = true; return; }
+    const days = buildDayLog(), td = beirutDay();
+    p.hidden = false;
+    p.innerHTML = '<div class="qcard"><b>📚 سجل النقاشات (يوم بيوم)</b>' +
+      (days.length ? '<ul class="cloglist">' + days.map(e => {
+        const isSel = selectedDay === e.day || (!selectedDay && e.day === td);
+        return '<li><button type="button" class="clogbtn' + (isSel ? " on" : "") + '" data-day="' + API.esc(e.day) + '">' +
+          '<span>📌 ' + API.esc(e.label) + '</span>' +
+          '<small>' + API.esc(arDayLabel(e.day)) + ' · ' + e.msgs.length + ' رسالة</small></button></li>';
+      }).join("") + '</ul>' : '<p class="small">لسّا ما في نقاشات مسجّلة.</p>') + '</div>';
+    p.querySelectorAll(".clogbtn").forEach(btn => btn.addEventListener("click", () => {
+      const d = btn.getAttribute("data-day");
+      selectedDay = (d === td) ? null : d;
+      logOpen = false;
+      p.hidden = true;
+      paint();
+    }));
+  }
+  if (group && $("clog")) $("clog").addEventListener("click", () => {
+    logOpen = !logOpen;
+    drawLogPanel();
+  });
+  if (!isGlobal && group && $("cmem")) $("cmem").addEventListener("click", () => {
+    logOpen = false;
+    const p = $("cpanel"); p.hidden = !p.hidden; if (!p.hidden) drawMembers(cid, c, owner);
+  });
   const paint = () => {
-    const adm = isAdmin();
-    let h = msgs.length ? msgs.map(m => {
+    const adm = isAdmin(), td = beirutDay();
+    const viewingArchive = !!(group && selectedDay && selectedDay !== td);
+    if (group && pinEl) {
+      const tp = activeTopicFor(viewingArchive ? selectedDay : null);
+      if (tp) {
+        pinEl.hidden = false;
+        const dayTag = viewingArchive ? arDayLabel(selectedDay) : (tp.isOld ? arDayLabel(tp.day) + " · 🕒 سؤال اليوم 3:00 العصر" : "اليوم · " + arDayLabel(td));
+        pinEl.innerHTML = '<div class="cpin-h"><b>📌 ' + API.esc(tp.title) + '</b><small>' + API.esc(dayTag) + '</small></div>' +
+          '<p class="cpin-q">' + API.esc(tp.question) + '</p>';
+      } else {
+        pinEl.hidden = true;
+      }
+    }
+    if (archEl) {
+      if (viewingArchive) {
+        archEl.hidden = false;
+        archEl.innerHTML = '<span>📅 عم تتصفّح سجل <b>' + API.esc(arDayLabel(selectedDay)) + '</b></span><button type="button" class="btn sm pri" id="cbacklive">↩️ رجوع لنقاش اليوم</button>';
+        const bl = $("cbacklive");
+        if (bl) bl.addEventListener("click", () => { selectedDay = null; paint(); });
+      } else {
+        archEl.hidden = true;
+      }
+    }
+    if (form) form.hidden = viewingArchive;
+    const listToShow = viewingArchive ? msgs.filter(m => msgDay(m) === selectedDay) : (group ? msgs.filter(m => msgDay(m) === td || !msgs.some(x => msgDay(x) === td)) : msgs);
+    const shown = listToShow.length ? listToShow : (viewingArchive ? [] : msgs.slice(-40));
+    let h = shown.length ? shown.map(m => {
       const osm = isOsmanMsg(m), mine = !osm && m.uid === me;
       const bodyTxt = osm ? stripOsman(m.text) : m.text;
       const head = osm ? "<small>🧑‍🏫 الأستاذ عثمان</small>" : (group && !mine ? "<small><bdi>" + API.esc(nameOf(m.uid, m.name)) + "</bdi></small>" : "");
       return '<li class="cb' + (osm ? " osman" : mine ? " me" : "") + '">' + head +
         '<span class="ct">' + API.esc(bodyTxt) + "</span>" + ((m.uid === me || adm) ? '<button class="cdel" type="button" data-id="' + API.esc(m.id) + '" aria-label="امحي">🗑</button>' : "") + "</li>";
     }).join("") : '<li class="small">ابدا النقاش 👋 اسأل أي سؤال أو اطرح فكرة من دروسك، ورفقاتك والأستاذ عثمان بيردّوا عليك هون.</li>';
-    if (osmanTyping) h += '<li class="cb osman typing" aria-label="الأستاذ عثمان يكتب"><small>🧑‍🏫 الأستاذ عثمان</small><span class="cosdots" aria-hidden="true"><i></i><i></i><i></i></span></li>';
+    if (osmanTyping && !viewingArchive) h += '<li class="cb osman typing" aria-label="الأستاذ عثمان يكتب"><small>🧑‍🏫 الأستاذ عثمان</small><span class="cosdots" aria-hidden="true"><i></i><i></i><i></i></span></li>';
     box.innerHTML = h;
     box.scrollTop = box.scrollHeight;
+    if (logOpen) drawLogPanel();
   };
-  function hasOsmanToday() {
-    const td = beirutDay();
-    return msgs.some(m => isOsmanMsg(m) && (!m.createdAt || beirutDay(ms(m.createdAt)) === td));
+  function hasTopicOn(day) {
+    return msgs.some(m => { const tp = parseTopicMsg(m); return !!(tp && tp.day === day); });
+  }
+  function hasAnyTopic() {
+    return msgs.some(m => !!parseTopicMsg(m));
   }
   async function maybeDailyCheckin() {
-    if (!group || dailyTried || osmanBusy) return;
-    dailyTried = true;
-    const td = beirutDay();
+    if (!group || osmanBusy) return;
+    const td = beirutDay(), hr = beirutHour();
+    if (hasTopicOn(td)) { try { localStorage.setItem(DAILY_K + cid, td); } catch (e) {} return; }
+    if (hr < DAILY_HOUR && hasAnyTopic()) return;
     try { if (localStorage.getItem(DAILY_K + cid) === td) return; } catch (e) {}
-    if (hasOsmanToday()) { try { localStorage.setItem(DAILY_K + cid, td); } catch (e) {} return; }
-    await new Promise(res => setTimeout(res, 1300 + Math.floor(Math.random() * 1700)));
-    if (osmanBusy || hasOsmanToday()) { try { localStorage.setItem(DAILY_K + cid, td); } catch (e) {} return; }
+    if (dailyChecked) return;
+    dailyChecked = true;
+    await new Promise(res => setTimeout(res, 1200 + Math.floor(Math.random() * 1800)));
+    if (osmanBusy || hasTopicOn(td)) { try { localStorage.setItem(DAILY_K + cid, td); } catch (e) {} return; }
     osmanBusy = true;
     osmanTyping = true;
     paint();
     try {
       const ctx = await loadStudyContext();
-      if (hasOsmanToday()) return;
-      const prompt = "إنت الأستاذ عثمان (مدرّس تمريض قريب من الطلاب ومهتمّ بدراستن بلبنان). عم تفوت اليوم على غرفة النقاش الجماعية لتتطّمن عالطلاب وتفتح معن نقاش مفيد.\n" +
+      if (hasTopicOn(td)) return;
+      const prompt = "إنت الأستاذ عثمان (مدرّس تمريض ذكي ومهتم وقريب من الطلاب بلبنان). الساعة صارت بعد الضهر وعم تطرح سؤال اليوم العام بغرفة النقاش الجماعية للطلاب ليتناقشوا فيه سوا.\n" +
         "الوضع الدراسي اليوم:\n" + ctx.text + "\n\n" +
-        "قواعد رسالتك اليومية:\n" +
-        "1) الأولوية المطلقة للامتحانات القريبة (وإذا في عملي أو دراسة حالة): إذا في امتحان قريب، ذكّرهم بلطف قديش باقي وبالمادة والدروس المحدّدة بالظبط، واسألهم وين وصلوا أو اعرض عليهم سؤال/مراجعة سريعة من هالدروس أو إذا في شي مش واضح.\n" +
-        "2) إذا ما في امتحان قريب وفي دروس جديدة انضافت عالموقع أو دروس هالأسبوع، اسألهم إذا شافوها أو شو أخذوا مع المدرّسة وخلّينا نراجعها شوي سوا.\n" +
-        "3) إذا ما في لا هاد ولا هاد، تطّمن على دراستهم واسألهم إذا عندهم وظائف أو شي بعتته المدرّسة بدهم نراجعه سوا.\n" +
-        "4) الأسلوب: لبناني دافئ، ذكي، مهتم ومشجّع — بلا بهدلة ولا محاضرات، بلا نجوم (**)، جملتين لتلاتة فقط (أقصى حد 380 حرف).";
+        "القواعد المطلوبة بالظبط:\n" +
+        "1) السطر الأول لازم يبلّش بالظبط هيك: " + TOPIC_PFX + " <عنوان قصير وواضح من 3 لـ 6 كلمات يحدّد موضوع النقاش والمادة/الامتحان>\n" +
+        "2) السطر التاني: طرح سؤال واحد عام وشيّق ومفتوح للطلاب (جملتين لتلاتة فقط) يفتح نقاش بينهم.\n" +
+        "3) الأولوية المطلقة: إذا في امتحان قريب (أو دراسة حالة/عملي)، ركّز سؤالك على دروس هالامتحان المحدّدة بالظبط. إذا ما في امتحان قريب، ركّز على الدروس الجديدة عالموقع أو دروس هالأسبوع أو اطّمن على دراستهم ووظائفهم.\n" +
+        "4) الأسلوب: لبناني دافئ ومشجّع مع المصطلحات الفرنسية، بلا بهدلة ولا محاضرات، بلا نجوم (**)، والمجموع كلّه أقصى حد 380 حرف.";
       const r = await fetch(OSMAN_API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -303,7 +434,8 @@ async function openRoom(cid, preset) {
       if (!r.ok) throw new Error("http " + r.status);
       const j = await r.json();
       let reply = j && j.text ? String(j.text).replace(/\*\*?/g, "").trim() : "";
-      if (!reply || hasOsmanToday()) return;
+      if (!reply || hasTopicOn(td)) return;
+      if (!/^📌\s*موضوع\s+اليوم\s*[:：]/.test(reply)) reply = TOPIC_PFX + " نقاش ومراجعة اليوم\n" + reply;
       const maxBody = 492 - OSMAN_PFX.length - 1;
       if (reply.length > maxBody) reply = reply.slice(0, maxBody - 1).trim() + "…";
       try { localStorage.setItem(DAILY_K + cid, td); } catch (e) {}
@@ -311,19 +443,21 @@ async function openRoom(cid, preset) {
       await postMsg(OSMAN_PFX + "\n" + reply);
     } catch (err) {
       console.warn("nursin: osman daily", err);
+      dailyChecked = false;
     } finally {
       osmanBusy = false;
       osmanTyping = false;
       paint();
     }
   }
-  unsub = onSnapshot(query(collection(API.db, "chats", cid, "messages"), orderBy("createdAt", "desc"), limit(50)), snap => {
+  unsub = onSnapshot(query(collection(API.db, "chats", cid, "messages"), orderBy("createdAt", "desc"), limit(250)), snap => {
     msgs = snap.docs.map(d => ({ id: d.id, ...d.data() })).reverse();
     paint();
     markSeen(cid, Math.max(Date.now(), ...msgs.map(m => ms(m.createdAt))));
-    if (group && !dailyTried) maybeDailyCheckin();
+    if (group) maybeDailyCheckin();
   }, e => { stop(); soon(e); });
-  if ((c.members || []).length) freshNames(c.members).then(() => { const t = $("ctitle"); if (t) t.textContent = title(c); if (group) paint(); });
+  if (group) dailyTimer = setInterval(() => { if (beirutHour() >= DAILY_HOUR && !hasTopicOn(beirutDay())) maybeDailyCheckin(); }, 60000);
+  if ((c.members || []).length) freshNames(c.members).then(() => { const tEl = $("ctitle"); if (tEl) tEl.textContent = title(c); if (group) paint(); });
   box.addEventListener("click", async e => {
     const b = e.target.closest(".cdel"); if (!b || !confirm("تمحي هالرسالة؟")) return;
     const last = box.lastElementChild && box.lastElementChild.querySelector(".cdel") === b;
@@ -332,7 +466,6 @@ async function openRoom(cid, preset) {
       if (last) await API.fs.updateDoc(doc(API.db, "chats", cid), { last: null }).catch(() => {});
     } catch (x) { console.warn("nursin: chat delete", x && x.code); }
   });
-  const t = $("ctext"), form = $("cform");
   t.addEventListener("keydown", e => { if (e.key === "Enter" && !e.shiftKey && matchMedia("(pointer:fine)").matches) { e.preventDefault(); form.requestSubmit(); } });
   async function postMsg(rawText) {
     const { writeBatch, serverTimestamp } = API.fs, name = myName(), b = writeBatch(API.db);
@@ -358,11 +491,13 @@ async function openRoom(cid, preset) {
     paint();
     try {
       const ctx = await loadStudyContext();
+      const pin = activeTopicFor(null);
       const recent = msgs.slice(-10).map(m => (isOsmanMsg(m) ? "الأستاذ عثمان: " + stripOsman(m.text) : nameOf(m.uid, m.name) + ": " + m.text));
       if (extraLine && (!recent.length || recent[recent.length - 1].indexOf(extraLine) < 0)) recent.push(myName() + ": " + extraLine);
       const histTxt = recent.join("\n");
       const prompt = "إنت الأستاذ عثمان (مدرّس تمريض ذكي ومهتم وقريب من الطلاب بلبنان) قاعد مع الطلاب بغرفة نقاش جماعية لايف.\n" +
-        "الوضع الدراسي الحالي (استعمله لتساعدهم بذكاء بدون ما تحشر معلومات مالها علاقة):\n" + ctx.text + "\n\n" +
+        "الوضع الدراسي الحالي (استعمله لتساعدهم بذكاء بدون ما تحشر معلومات مالها علاقة):\n" + ctx.text + "\n" +
+        (pin ? "موضوع النقاش المثبّت اليوم: " + pin.title + " — " + pin.question + "\n" : "") + "\n" +
         "القواعد الأساسية:\n" +
         "1) جاوب على قد سؤال الطالب أو فكرته بالظبط وناقشه فيها بهدوء وودّ — أبداً ما تبهدل، ما تنتقد، وما تعطي محاضرة طويلة.\n" +
         "2) إذا سأل الطالب شو يدرس أو طلب مراجعة أو حكى عن امتحان/وظيفة/درس بعتته المدرّسة، عطِ الأولوية للامتحان الأقرب ودروسه المحدّدة (أو الدروس الجديدة)، وساعده عملياً دغري.\n" +
