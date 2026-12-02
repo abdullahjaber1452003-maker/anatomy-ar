@@ -27,6 +27,8 @@ function chatOsmanCss() {
     ".cpin-h{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px}" +
     ".cpin-h b{color:#0f766e;font-size:13.5px}.cpin-h small{opacity:.8;font-size:11.5px}" +
     ".cpin-q{margin:0;white-space:pre-wrap;font-size:13.5px}" +
+    ".cpin-act{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}" +
+    ".cpin-act .btn{font-size:12.5px;padding:5px 10px}" +
     ".cloglist{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}" +
     ".clogbtn{width:100%;text-align:right;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:11px;border:1px solid rgba(15,118,110,.25);background:var(--card,#fff);color:inherit;cursor:pointer;font:inherit}" +
     ".clogbtn.on{border-color:#0f766e;background:rgba(15,118,110,.1);font-weight:700}" +
@@ -45,7 +47,12 @@ let API, el, unsub = null, dailyTimer = 0, friendsP = null;
 const $ = id => document.getElementById(id);
 const ms = t => (t && t.toMillis ? t.toMillis() : 0);
 const seen = () => { try { return JSON.parse(localStorage.getItem(SEEN) || "{}"); } catch (e) { return {}; } };
-const markSeen = (cid, t) => { const s = seen(); s[cid] = Math.max(s[cid] || 0, t || Date.now()); try { localStorage.setItem(SEEN, JSON.stringify(s)); } catch (e) {} };
+const markSeen = (cid, t) => {
+  const s = seen();
+  s[cid] = Math.max(s[cid] || 0, t || Date.now());
+  try { localStorage.setItem(SEEN, JSON.stringify(s)); } catch (e) {}
+  if (cid === GLOBAL_CID && window.NursinUI && window.NursinUI.setChatBadge) window.NursinUI.setChatBadge(0);
+};
 const isAdmin = () => { const u = API.user; return !!(u && u.email === OWNER && u.emailVerified); };
 const myName = () => API.N.cleanName(API.profile && API.profile.name);
 const friends = () => friendsP || (friendsP = API.loadFriends().catch(() => []));
@@ -268,9 +275,47 @@ async function loadStudyContext() {
   if (wn && wn.date && dayDiff(wn.date, td) >= 0 && dayDiff(wn.date, td) <= 10 && wn.text) {
     lines.push("آخر تحديث عالموقع (" + wn.date + "): " + wn.text);
   }
-  studyCtxCache = { text: lines.join("\n"), hasUrgentExam, hasNewLessons: recentLessons.length > 0 || wkTitles.length > 0, today: td };
+  studyCtxCache = { text: lines.join("\n"), hasUrgentExam, hasNewLessons: recentLessons.length > 0 || wkTitles.length > 0, nextExam: upcoming[0] || null, today: td };
   studyCtxAt = Date.now();
   return studyCtxCache;
+}
+function matchTopicAction(tp) {
+  if (!tp) return null;
+  const hay = (tp.title + " " + tp.question).toLowerCase();
+  const NL = window.NLESSONS || {}, list = NL.list || [], subs = NL.subjects || {};
+  const keys = [
+    ["pharma", /أدوية|ادوية|دوا|تخثر|تجلط|جلطات|هيبارين|héparine|heparine|avk|sintrom|warfarine|protamine|pharma|ضغط|مدرّ|lasix|digoxine/],
+    ["cardio", /قلب|ذبحة|احتشاء|تخطيط|cardio|ecg|infarctus|angor|tamponnade|choc cardiog/],
+    ["neuro", /أعصاب|اعصاب|دماغ|غلاسكو|neuro|avc|htic|glasgow|craniotomie/],
+    ["rea", /إنعاش|انعاش|طوارئ|فرز|تهوية|صدمة|صدمات|غازات|réa|rea|abg|triage|acr|swan|cardioversion|défibrillation/],
+    ["hemato", /دم|فقر الدم|أنيميا|حديد|خزعة|hémato|hemato|cbc|anémie|schilling/],
+    ["prev", /وقائية|وقائي|لقاح|مناعة|تدخين|prévent|prev|guthrie|fagerstr/],
+    ["law", /قانون|نقابة|شهادات|وزارة الصحة|législation|law/],
+    ["mgmt", /إدارة|ادارة|مازلو|قيادة|تفويض|تواصل|management|maslow/],
+    ["quality", /جودة|اعتماد|مخاطر|ملف طبي|qualité|quality/],
+    ["geri", /شيخوخة|مسن|قرحة|سقوط|gériatrie|geri/],
+    ["comm", /مجتمع|رعاية أولية|أوبئة|تثقيف|communaut|comm/],
+    ["medsurg", /تسريب|قسطرة|خلايا جذعية|نهاية الحياة|perfusion|coronaro|angioplastie|med-surg/],
+    ["henderson", /هندرسون|حاجات|henderson/]
+  ];
+  let subj = "";
+  for (const [k, re] of keys) { if (re.test(hay)) { subj = k; break; } }
+  if (!subj && studyCtxCache && studyCtxCache.nextExam && Array.isArray(studyCtxCache.nextExam.subs)) {
+    const firstSub = studyCtxCache.nextExam.subs.find(s => s !== "*" && subs[s]);
+    if (firstSub) subj = firstSub;
+  }
+  if (!subj || !subs[subj]) return null;
+  let bestLesson = null, bestScore = 0;
+  list.filter(l => l.s === subj).forEach(l => {
+    const words = String(l.n || "").toLowerCase().split(/[\s،,()\/:\-]+/).filter(w => w.length >= 3);
+    let sc = 0;
+    words.forEach(w => { if (hay.indexOf(w) > -1) sc++; });
+    if (sc > bestScore) { bestScore = sc; bestLesson = l; }
+  });
+  const lesHref = bestLesson ? bestLesson.href : subs[subj].page;
+  const lesLabel = bestLesson ? "📖 افتح الدرس" : "📖 دروس " + subs[subj].ar;
+  const quizHref = "quiz.html?t=mid&s=" + encodeURIComponent(subj) + "&n=10";
+  return { lesHref, lesLabel, quizHref };
 }
 
 /* ---------- a chat ---------- */
@@ -366,8 +411,10 @@ async function openRoom(cid, preset) {
       if (tp) {
         pinEl.hidden = false;
         const dayTag = viewingArchive ? arDayLabel(selectedDay) : (tp.isOld ? arDayLabel(tp.day) + " · 🕒 سؤال اليوم 3:00 العصر" : "اليوم · " + arDayLabel(td));
+        const act = matchTopicAction(tp);
+        const actHtml = act ? '<div class="cpin-act"><a class="btn sm" href="' + API.esc(act.lesHref) + '">' + API.esc(act.lesLabel) + '</a><a class="btn sm pri" href="' + API.esc(act.quizHref) + '">📝 10 أسئلة مراجعة</a></div>' : "";
         pinEl.innerHTML = '<div class="cpin-h"><b>📌 ' + API.esc(tp.title) + '</b><small>' + API.esc(dayTag) + '</small></div>' +
-          '<p class="cpin-q">' + API.esc(tp.question) + '</p>';
+          '<p class="cpin-q">' + API.esc(tp.question) + '</p>' + actHtml;
       } else {
         pinEl.hidden = true;
       }
@@ -441,6 +488,13 @@ async function openRoom(cid, preset) {
       try { localStorage.setItem(DAILY_K + cid, td); } catch (e) {}
       osmanTyping = false;
       await postMsg(OSMAN_PFX + "\n" + reply);
+      const parsed = parseTopicMsg({ text: OSMAN_PFX + "\n" + reply });
+      if (isGlobal && isAdmin() && parsed) {
+        API.user.getIdToken().then(tok => fetch(OSMAN_API.replace(/\/+$/, "") + "/broadcast", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ t: tok, b: "osman-" + td, title: "🧑‍🏫 سؤال اليوم من الأستاذ عثمان", body: (parsed.title + " — " + parsed.question).slice(0, 170), url: "/chat.html", tag: "osman-daily-" + td })
+        })).catch(() => {});
+      }
     } catch (err) {
       console.warn("nursin: osman daily", err);
       dailyChecked = false;
@@ -456,7 +510,7 @@ async function openRoom(cid, preset) {
     markSeen(cid, Math.max(Date.now(), ...msgs.map(m => ms(m.createdAt))));
     if (group) maybeDailyCheckin();
   }, e => { stop(); soon(e); });
-  if (group) dailyTimer = setInterval(() => { if (beirutHour() >= DAILY_HOUR && !hasTopicOn(beirutDay())) maybeDailyCheckin(); }, 60000);
+  if (group) { loadStudyContext().then(() => paint()).catch(() => {}); dailyTimer = setInterval(() => { if (beirutHour() >= DAILY_HOUR && !hasTopicOn(beirutDay())) maybeDailyCheckin(); }, 60000); }
   if ((c.members || []).length) freshNames(c.members).then(() => { const tEl = $("ctitle"); if (tEl) tEl.textContent = title(c); if (group) paint(); });
   box.addEventListener("click", async e => {
     const b = e.target.closest(".cdel"); if (!b || !confirm("تمحي هالرسالة؟")) return;
@@ -474,7 +528,7 @@ async function openRoom(cid, preset) {
     b.set(doc(collection(API.db, "chats", cid, "messages")), { text, uid: me, name, createdAt: serverTimestamp() });
     b.update(doc(API.db, "chats", cid), { last: { text: text.slice(0, 100), by: me, name, at: serverTimestamp() }, updatedAt: serverTimestamp() });
     await b.commit();
-    if (!isGlobal && window.NursinPWA) window.NursinPWA.ping(API, cid);
+    if (window.NursinPWA) window.NursinPWA.ping(API, cid);
   }
   function shouldOsmanReply(text) {
     const s = String(text || "").trim();

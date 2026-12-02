@@ -609,5 +609,35 @@ onAuthStateChanged(auth, async u => {
   if (document.getElementById("duel")) mod("duel").then(m => m && m.start(API));   // ⚔️ «تحدي اليوم» on the home page
   const lm = await mod("live");
   if (lm) { if (page === "live.html") lm.page(API); lm.toast(API); }
+  if (page !== "chat.html") startChatUnread();
   N.flush();
 });
+
+/* ---------- 💬 Unread counter for global discussion room (badge 1, 2, 3… on bottom nav «نتناقش») ---------- */
+let unreadAt = 0, unreadWired = false;
+async function checkChatUnread() {
+  if (!user || page === "chat.html") return;
+  if (Date.now() - unreadAt < 40000) return;
+  unreadAt = Date.now();
+  try {
+    let seenMap = {};
+    try { seenMap = JSON.parse(localStorage.getItem("nursin_chat_seen_v1") || "{}"); } catch (e) {}
+    const seenAt = +seenMap["public-all"] || (Date.now() - 24 * 36e5);
+    const snap = await getDocs(query(collection(db, "chats", "public-all", "messages"), orderBy("createdAt", "desc"), limit(15)));
+    let cnt = 0;
+    snap.docs.forEach(d => {
+      const m = d.data() || {};
+      const t = m.createdAt && m.createdAt.toMillis ? m.createdAt.toMillis() : 0;
+      if (t <= seenAt) return;
+      const isOsm = typeof m.text === "string" && m.text.indexOf("🧑‍🏫 [الأستاذ عثمان]") === 0;
+      if (isOsm || m.uid !== user.uid) cnt++;
+    });
+    if (window.NursinUI && window.NursinUI.setChatBadge) window.NursinUI.setChatBadge(cnt);
+  } catch (e) {}
+}
+function startChatUnread() {
+  checkChatUnread();
+  if (unreadWired) return;
+  unreadWired = true;
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) checkChatUnread(); });
+}

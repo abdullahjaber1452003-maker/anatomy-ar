@@ -343,6 +343,33 @@
 
   /* ---------------- ① the floating glass nav ---------------- */
   var GRID = '<svg width="21" height="21" viewBox="0 0 22 22" fill="currentColor"><rect x="1" y="1" width="8.5" height="8.5" rx="3"/><rect x="12.5" y="1" width="8.5" height="8.5" rx="4.25"/><rect x="1" y="12.5" width="8.5" height="8.5" rx="3"/><rect x="12.5" y="12.5" width="8.5" height="8.5" rx="3"/></svg>';
+  var CHAT_UNREAD_K = "nursin_chat_unread_v1";
+  function chatBadgeCss() {
+    if (d.getElementById("uichatbcss")) return;
+    var s = d.createElement("style");
+    s.id = "uichatbcss";
+    s.textContent =
+      ".hzmid,.dki[href='chat.html']{position:relative}" +
+      ".uichatb{position:absolute;top:2px;left:6px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#ef4444;color:#fff;font-style:normal;font-size:11px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 2px 6px rgba(239,68,68,.55);pointer-events:none;z-index:3}" +
+      ".dki[href='chat.html'] .uichatb{top:50%;left:10px;transform:translateY(-50%)}";
+    (d.head || d.body).appendChild(s);
+  }
+  function setChatBadge(n) {
+    var count = Math.max(0, n | 0);
+    try { localStorage.setItem(CHAT_UNREAD_K, String(count)); } catch (e) {}
+    if (count > 0) chatBadgeCss();
+    var txt = count > 9 ? "9+" : String(count);
+    var links = d.querySelectorAll('a.hzmid[href="chat.html"],a.dki[href="chat.html"]');
+    for (var i = 0; i < links.length; i++) {
+      var a = links[i], b = a.querySelector(".uichatb");
+      if (count > 0) {
+        if (!b) { b = d.createElement("em"); b.className = "uichatb"; b.setAttribute("aria-label", T("رسائل غير مقروءة", "Messages non lus")); a.appendChild(b); }
+        b.textContent = txt;
+      } else if (b) {
+        b.remove();
+      }
+    }
+  }
   function navHtml() {
     var tab = navTab(), cur = function (i) { return tab === i ? ' aria-current="page"' : ""; };
     return '<nav class="hznav" aria-label="' + T("التنقّل", "Navigation") + '"><span class="hzblob" aria-hidden="true"></span>' +
@@ -579,6 +606,7 @@
     focusMode();
     // 💻 30b laptop layout: only when the screen is ≥ 1024 px (and if a window is widened later); the phone never runs it
     desktop(); d.addEventListener("keydown", dkKey);
+    if (page === "chat.html") setChatBadge(0); else { var cu = 0; try { cu = parseInt(localStorage.getItem(CHAT_UNREAD_K) || "0", 10) || 0; } catch (e) {} if (cu > 0) setChatBadge(cu); }
     try { var mq = w.matchMedia(DKQ), mqf = function () { if (mq.matches) desktop(); }; if (mq.addEventListener) mq.addEventListener("change", mqf); else if (mq.addListener) mq.addListener(mqf); } catch (e) {}
     w.addEventListener("scroll", function () { if (dkOut) dkMark(); }, { passive: true });
     ["nursin:avatar", "nursin:auth", "nursin:me"].forEach(function (ev) { d.addEventListener(ev, drawAv); });
@@ -685,7 +713,7 @@
   w.NursinUI = { ALL: ALL, PAGES: PAGES, info: info, open: openAll, groupOf: groupOf, menuState: menuState, allHtml: allHtml, toggleGroup: toggleGroup, openSheet: openSheet, close: closeSheet, drag: drag, picker: picker, act: act,
     setAvatar: setAvatar, avUrl: avUrl, avHtml: avHtml, myAvatar: myAvatar, AKEY: AK, AVN: AVN, shrink: shrink, pull: pull, fcHref: fcHref,
     lessonsNow: lessonsNow, lastNow: lastNow, lastLes: lastLes, caseLes: caseLes, blobTo: blobTo, navCur: navCur, navHome: navHome, focusMode: focusMode,
-    busyRound: busyRound, isOpen: function () { return !!sh; }, page: page, use: useMark, usage: useGet, UKEY: UK, bidiFix: bidiFixNode };
+    busyRound: busyRound, isOpen: function () { return !!sh; }, page: page, use: useMark, usage: useGet, UKEY: UK, bidiFix: bidiFixNode, setChatBadge: setChatBadge };
   /* ☕ Global break watcher on non-home pages so «👨‍🏫 عثمان: تعا لهون وليه! 👀» fires everywhere */
   function brkWatch() {
     if (page === "index.html") return;
