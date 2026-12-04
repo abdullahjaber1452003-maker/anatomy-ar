@@ -37,7 +37,7 @@
     var lk = d.createElement("link");
     lk.id = "dkm-studio-css";
     lk.rel = "stylesheet";
-    lk.href = "assets/desk-studio.css?v=20261204b";
+    lk.href = "assets/desk-studio.css?v=20261204c";
     (d.head || d.documentElement).appendChild(lk);
   }
 
@@ -77,7 +77,9 @@
         if (w.NursinSlides) w.NursinSlides.open({ title: d.title, subTitle: "nursin.store", body: d.querySelector("main#main"), lid: "" });
       }
     });
-    if (ft) side.insertBefore(box, ft);
+    var br = side.querySelector(".dkbr");
+    if (br && br.nextSibling) side.insertBefore(box, br.nextSibling);
+    else if (ft) side.insertBefore(box, ft);
     else side.appendChild(box);
   }
 
