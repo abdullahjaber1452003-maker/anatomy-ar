@@ -183,16 +183,35 @@
       return ws.length >= 2 || latTerms(t).length > 0;
     });
   }
-  function headBefore(html, itemText) {
+  var GENERIC_HD = /^(?:[\u2600-\u27BF\uFE0F\u200D]|[\uD83C-\uDBFF][\uDC00-\uDFFF]|\s)*(?:contre[- ]?indications?|indications?|effets?\s*(?:ind[eé]sirables|secondaires)?|surveillance|m[eé]canisme(?:\s+d'action)?|posologie|traitement|diagnostic|sympt[oô]mes|signes|complications?|causes?|pr[eé]vention|d[eé]finition|soins(?:\s+infirmiers)?|r[oô]le\s+infirmier|موانع\s+الاستعمال|دواعي\s+الاستعمال|الاستعمالات|الأعراض\s+الجانبية|الآثار\s+الجانبية|المراقبة|مراقبة\s+الممرض(?:ة)?|آلية\s+العمل|الجرعة|العلاج|التشخيص|الأعراض|العلامات|المضاعفات|الأسباب|الوقاية|التعريف|العناية|ملاحظة|ملاحظات|انتبه|أمثلة|نصائح)(?:[\s:：\-\/–—]*(?:contre[- ]?indications?|indications?|effets?\s*(?:ind[eé]sirables|secondaires)?|surveillance|m[eé]canisme|posologie|traitement|diagnostic|sympt[oô]mes|complications?|causes?|pr[eé]vention|موانع\s+الاستعمال|دواعي\s+الاستعمال|الاستعمالات|الأعراض\s+الجانبية|الآثار\s+الجانبية|المراقبة|آلية\s+العمل|الجرعة|العلاج|التشخيص|الأعراض|المضاعفات|الأسباب|الوقاية))?[\s:：\-\/–—]*$/i;
+  function isGenericHd(s) {
+    var clean = String(s || "").replace(/[\u2600-\u27BF\uFE0F\u200D]|[\uD83C-\uDBFF][\uDC00-\uDFFF]/g, " ").replace(/\s+/g, " ").trim();
+    return !clean || GENERIC_HD.test(clean);
+  }
+  function headBefore(html, itemText, fallbackTitle) {
     var s = String(html || ""), idx = norm(s).indexOf(norm(itemText));
     var cutPos = s.indexOf(itemText.slice(0, 14));
     var before = cutPos > 0 ? s.slice(0, cutPos) : (idx > 0 ? s.slice(0, idx) : "");
-    var ms = before.match(/<(?:h[2-5]|b|strong)[^>]*>([\s\S]*?)<\/(?:h[2-5]|b|strong)>/gi) || [];
+    var ms = before.match(/<(?:h[1-5]|b|strong)[^>]*>([\s\S]*?)<\/(?:h[1-5]|b|strong)>/gi) || [];
+    var firstHd = "", parentHd = "";
     for (var i = ms.length - 1; i >= 0; i--) {
       var hd = textOf(ms[i]).replace(/[:：\s]+$/, "").trim();
-      if (hd.length >= 5 && hd.length <= 70 && !/[؟?]$/.test(hd) && !UI_TXT_RE.test(hd)) return hd;
+      if (hd.length < 3 || hd.length > 75 || /[؟?]$/.test(hd) || UI_TXT_RE.test(hd)) continue;
+      if (!firstHd) {
+        firstHd = hd;
+        if (!isGenericHd(hd)) return hd;
+      } else if (!isGenericHd(hd) && norm(hd) !== norm(firstHd)) {
+        parentHd = hd;
+        break;
+      }
     }
-    return "";
+    var fb = String(fallbackTitle || "").replace(/\s+/g, " ").trim();
+    if (fb && fb.length > 65) fb = fb.slice(0, 63) + "…";
+    if (firstHd && isGenericHd(firstHd)) {
+      var p = parentHd || fb;
+      return p ? (p + " — " + firstHd) : "";
+    }
+    return firstHd || fb || "";
   }
   var TRIV_AR = {};
   ("الاراء الانفتاح البناء التكنولوجي بالامتحان اشرحلي ببساطه هالجزء الجواب السؤال الامتحان ملاحظه امور الامور الناس العالم بشكل خلال بسبب نتيجه ايضا يمكن يجب تكون يكون مختلفه متعدده اساسيه رئيسيه مهمه كثيره كبيره صغيره جديده قديمه اخري الاخرين المختلفه التاليه السابقه المتعدده الاخري المعاصره المستقبليه الممكنه الحديثه العامه الخاصه الاجتماعيه الثقافيه الاقتصاديه السياسيه الشخصيه الطبيعيه اليوميه العالميه المحليه الوطنيه الاقليميه مجموعه العديد الكثير البعض الجميع الافراد الاشخاص الحياه المجتمع بشكلها عموما خصوصا غالبا احيانا دائما غالبيه معظمها بعضها جميعها وغيرها وذلك كذلك عندما بينما حيثما لذلك لهذا عليه عليها اليها منها فيها لها له بهم بها").split(" ").forEach(function (x) { TRIV_AR[x] = 1; });
@@ -224,17 +243,18 @@
   function gen(paras, pi, pos, k, key) {
     var p = paras[pi], text = p.text, others = paras.filter(function (x, j) { return j !== pi; }), seed = (key || "") + pi + ":" + (k | 0), tries = [];
     var S = sentences(p);
+    var pCtx = (p.head && !isGenericHd(p.head)) ? p.head : (X && X.n ? X.n : "");
     // ① a French / medical term of the paragraph
     tries.push(function () {
       var pool = [], ts = latTerms(text); others.forEach(function (o) { latTerms(o.text).forEach(function (t) { pool.push(t); }); });
       for (var i = 0; i < ts.length; i++) {
-        var t = ts[(i + (k | 0)) % ts.length], s = S.filter(function (x) { return has(x, t) && x.length > t.length + 18; })[0]; if (!s) continue;
+        var t = ts[(i + (k | 0)) % ts.length], s = S.filter(function (x) { return has(x, t) && x.length > t.length + 22; })[0]; if (!s) continue;
         var ds = pickD(t, pool, text, seed); if (!ds) continue; var q = cut(s, t); if (!q) continue;
         var pl = place(t, ds, pos); return { q: T("كمّل المصطلح الصح من الفقرة: «", "Complète le terme exact : « ") + q + T("»", " »"), o: pl.o, a: pl.a, src: s, hit: [t], form: "term" };
       }
       return null;
     });
-    // ② multi-select (check all that apply) from its list when >=2 valid items exist
+    // ② multi-select (check all that apply) from its list when >=2 valid items exist and clear subject context exists
     tries.push(function () {
       var mine = items(p.html), pool = []; if (mine.length < 2) return null;
       others.forEach(function (o) { items(o.html).forEach(function (t) { pool.push(t); }); });
@@ -242,6 +262,8 @@
       if (cleanPool.length >= 1) {
         var i1 = ((k | 0) + hash(seed)) % mine.length, i2 = (i1 + 1) % mine.length;
         var t1 = mine[i1], t2 = mine[i2];
+        var hd = headBefore(p.html, t1, pCtx);
+        if (!hd) return null;
         var d1 = cleanPool[hash(seed + "d1") % cleanPool.length];
         var d2 = cleanPool.length > 1 ? cleanPool[(hash(seed + "d1") + 1) % cleanPool.length] : null;
         var raw = [{ t: t1, ok: 1 }, { t: t2, ok: 1 }, { t: d1, ok: 0 }];
@@ -249,8 +271,7 @@
         raw.sort(function (a, b) { return hash(a.t + seed) - hash(b.t + seed); });
         var o = raw.map(function (x) { return x.t; }), a = [];
         raw.forEach(function (x, idx) { if (x.ok) a.push(idx); });
-        var hd = headBefore(p.html, t1);
-        var qq = hd ? T("☑️ اختار كل الإجابات الصح — حسب «" + hd + "»، أي نقاط مذكورة؟", "☑️ Choisis toutes les bonnes réponses (« " + hd + " ») :") : T("☑️ اختار كل الإجابات الصح المذكورة بهالفقرة:", "☑️ Choisis tous les points cités dans ce paragraphe :");
+        var qq = T("☑️ اختار كل الإجابات الصح — حسب «" + hd + "»، أي نقاط مذكورة؟", "☑️ Choisis toutes les bonnes réponses (« " + hd + " ») :");
         return { q: qq, o: o, a: a, multi: 1, src: t1 + " + " + t2, hit: [t1, t2], form: "item" };
       }
       return null;
@@ -260,9 +281,12 @@
       var pool = [], mine = arWords(text).filter(function (t) { return !others.some(function (o) { return has(o.text, t); }); });
       others.forEach(function (o) { arWords(o.text).forEach(function (t) { if (!has(text, t)) pool.push(t); }); });
       for (var i = 0; i < mine.length; i++) {
-        var t = mine[(i + (k | 0) + hash(seed)) % mine.length], s = S.filter(function (x) { return x.length >= 45 && x.indexOf(t) > -1; })[0]; if (!s) continue;
+        var t = mine[(i + (k | 0) + hash(seed)) % mine.length], s = S.filter(function (x) { return x.length >= 50 && x.indexOf(t) > -1; })[0]; if (!s) continue;
         var ds = pickD(t, pool, text, seed); if (!ds) continue;
-        var pl = place(t, ds, pos); return { q: T("كمّل المفهوم الصح من الفقرة: «", "Complète le concept clé : « ") + s.replace(t, "____") + T("»", " »"), o: pl.o, a: pl.a, src: s, hit: [t], form: "word" };
+        var pl = place(t, ds, pos);
+        var qSent = s.replace(t, "____");
+        if (pCtx && norm(qSent).indexOf(norm(pCtx).slice(0, 8)) < 0) qSent = "[" + pCtx + "] " + qSent;
+        return { q: T("كمّل المفهوم الصح: «", "Complète le concept clé : « ") + qSent + T("»", " »"), o: pl.o, a: pl.a, src: s, hit: [t], form: "word" };
       }
       return null;
     });
@@ -305,7 +329,7 @@
     return out;
   }
 
-  function mapQsMulti(paras,bank,TH){TH=TH==null?1.65:TH;var W=idf(paras),out=paras.map(function(){return[];});(bank||[]).forEach(function(q){if(!q||!q.o||q.a==null)return;var bi=-1,bs=0;paras.forEach(function(p,pi){var sc=score(q,p,W);if(sc>bs){bs=sc;bi=pi;}});if(bi>=0&&bs>=TH&&out[bi].length<4)out[bi].push(q);});return out;}function planMulti(paras,bank,key){var m=mapQsMulti(paras,bank);var usedBank={};m.forEach(function(arr){arr.forEach(function(q){if(q&&q.id)usedBank[q.id]=1;});});var unusedBank=(bank||[]).filter(function(q){return q&&q.o&&q.a!=null&&!usedBank[q.id];});return paras.map(function(p,i){var list=m[i].slice(),seen={};list.forEach(function(q){seen[norm(q.q)]=1;if(q.o&&q.o[q.a])seen[norm(q.o[q.a])]=1;});var tg=list.length>=2?list.length:2;for(var k=0;list.length<tg&&k<8;k++){var g=gen(paras,i,(posOf(key,i)+list.length)%3,k,key);if(!g)break;if(list.length>=1&&g.form==="word")continue;var ak=norm(g.o[g.a]||""),qk=norm(g.q||"");if(seen[qk]||(ak&&seen[ak]))continue;seen[qk]=1;if(ak)seen[ak]=1;list.push(g);}if(!list.length&&unusedBank.length){list.push(unusedBank.shift());}if(!list.length){var S0=sentences(p);var s0=S0[0]||(p.text||"").slice(0,180);list.push({id:"lg-"+(key||"x")+"-"+i+"-tf",gen:1,form:"tf",q:T("صح ولا غلط حسب الفقرة؟ «","Vrai ou faux ? « ")+s0+T("»"," »"),o:[T("✅ صح","✅ Vrai"),T("❌ غلط","❌ Faux")],a:0,src:s0,hit:[],x:T("هيدي المعلومة مذكورة بالفقرة.","C'est mentionné dans le paragraphe.")});}return list;});}function finalSetMulti(qSets,paras,key){var out=[],r,i,mx=Math.max(paras.length,12);for(r=0;out.length<mx&&r<4;r++){for(i=0;i<qSets.length&&out.length<mx;i++){if(qSets[i][r]){var v=variant(qSets[i][r],paras,i,key+":"+r);v._p=i;v._qi=r;out.push(v);}}}out.sort(function(a,b){return hash(key+a._p+":"+a._qi)-hash(key+b._p+":"+b._qi);});return out;} /* ---------------- where he stopped ---------------- */
+  function mapQsMulti(paras,bank,TH){TH=TH==null?1.65:TH;var W=idf(paras),out=paras.map(function(){return[];});(bank||[]).forEach(function(q){if(!q||!q.o||q.a==null)return;var bi=-1,bs=0;paras.forEach(function(p,pi){var sc=score(q,p,W);if(sc>bs){bs=sc;bi=pi;}});if(bi>=0&&bs>=TH&&out[bi].length<4)out[bi].push(q);});return out;}function planMulti(paras,bank,key){var m=mapQsMulti(paras,bank);var usedBank={};m.forEach(function(arr){arr.forEach(function(q){if(q&&q.id)usedBank[q.id]=1;});});var unusedBank=(bank||[]).filter(function(q){return q&&q.o&&q.a!=null&&!usedBank[q.id];});return paras.map(function(p,i){var list=m[i].slice(),seen={};list.forEach(function(q){seen[norm(q.q)]=1;if(q.o&&q.o[q.a])seen[norm(q.o[q.a])]=1;});var tg=list.length>=2?list.length:2;for(var k=0;list.length<tg&&k<8;k++){var g=gen(paras,i,(posOf(key,i)+list.length)%3,k,key);if(!g)break;if(list.length>=1&&g.form==="word")continue;var ak=norm(g.o[g.a]||""),qk=norm(g.q||"");if(seen[qk]||(ak&&seen[ak]))continue;seen[qk]=1;if(ak)seen[ak]=1;list.push(g);}if(!list.length&&unusedBank.length){list.push(unusedBank.shift());}if(!list.length){var S0=sentences(p);var s0=S0[0]||(p.text||"").slice(0,180);var ctx0=(p.head&&!isGenericHd(p.head))?p.head:(X&&X.n?X.n:"");if(ctx0&&norm(s0).indexOf(norm(ctx0).slice(0,8))<0)s0="["+ctx0+"] "+s0;list.push({id:"lg-"+(key||"x")+"-"+i+"-tf",gen:1,form:"tf",q:T("صح ولا غلط حسب الفقرة؟ «","Vrai ou faux ? « ")+s0+T("»"," »"),o:[T("✅ صح","✅ Vrai"),T("❌ غلط","❌ Faux")],a:0,src:s0,hit:[],x:T("هيدي المعلومة مذكورة بالفقرة.","C'est mentionné dans le paragraphe.")});}return list;});}function finalSetMulti(qSets,paras,key){var out=[],r,i,mx=Math.max(paras.length,12);for(r=0;out.length<mx&&r<4;r++){for(i=0;i<qSets.length&&out.length<mx;i++){if(qSets[i][r]){var v=variant(qSets[i][r],paras,i,key+":"+r);v._p=i;v._qi=r;out.push(v);}}}out.sort(function(a,b){return hash(key+a._p+":"+a._qi)-hash(key+b._p+":"+b._qi);});return out;} /* ---------------- where he stopped ---------------- */
   function st(u, all) { all = all || lsGet(K) || {}; var s = all[u]; return s && typeof s === "object" ? s : { i: 0, ph: "p", ans: {}, fin: {}, ts: 0 }; }
   function put(u, s, all) {
     all = all || lsGet(K) || {}; s.ts = Date.now(); all[u] = s;
@@ -387,7 +411,7 @@
     var n = paras.length, i = Math.min(S.i, n), fpc = S.ph === "fin" || S.ph === "done";
     var pct = fpc ? 100 : Math.round(((i + ((S.ans || {})[S.i] != null ? 1 : 0)) / Math.max(1, n)) * 100);
     return '<div class="lnhd"><div class="lnt"><small>📖 ' + T("وضع التعلّم", "Mode apprentissage (وضع التعلّم)") + " · " + esc(subjName()) + "</small><b>" + esc(title()) + "</b></div>" +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap"><a class="lnfull" href="learn.html">📚 ' + T("قائمة الدروس", "Liste") + '</a><a class="lnfull" href="' + esc(X.href) + '" target="_top">📄 ' + T("الدرس كامل", "Leçon complète") + "</a></div></div>" +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="lnfull" data-ln="slides">🎞️ ' + T("سلايدات & PDF", "Slides & PDF") + '</button><a class="lnfull" href="learn.html">📚 ' + T("قائمة الدروس", "Liste") + '</a><a class="lnfull" href="' + esc(X.href) + '" target="_top">📄 ' + T("الدرس كامل", "Leçon complète") + "</a></div></div>" +
       '<div class="lnpg"><span class="lnbar"><i style="width:' + pct + '%"></i></span><span class="lnpn">' +
       (fpc ? "🏁 " + T("كويز شامل", "Quiz final (كويز شامل)") : T("فقرة " + (i + 1) + " من " + n, "Paragraphe " + (i + 1) + " sur " + n + " (فقرة)")) + "</span></div>";
   }
@@ -482,7 +506,7 @@
     try { d.dispatchEvent(new CustomEvent("nursin:goal-done", { detail: { k: "learn", u: U } })); } catch (e) {}
     try { if (w.NursinPro && w.NursinPro.nudge) { w.NursinPro.markUsed("learn"); w.NursinPro.nudge("خلّصت هالجزء بوضع التعلّم + قفل الإتقان!"); } } catch (e) {}
   }
-  function onClick(e){var t=e.target&&e.target.closest?e.target:null;if(!t)return;var b=t.closest("[data-ln]"),o=t.closest(".opt[data-lk]");function curQ(){if(S.ph==="fin")return fin[S.fj|0];if(S.ph==="rq"||S.ph==="ra"){var rq0=S.rq||[],ri0=Math.max(0,Math.min(rq0.length-1,S.ri|0)),oi0=rq0[ri0],qL00=qSets[S.i]||[qs[S.i]];return variant(qL00[oi0],paras,S.i,ctxKey+":r"+(S.rc|0)+":"+oi0);}var qL01=qSets[S.i]||[qs[S.i]];return qL01[Math.max(0,Math.min(qL01.length-1,S.qi|0))];}if(o&&!o.disabled&&isMulti(curQ())){var mk=+o.getAttribute("data-lk"),mi=mPick.indexOf(mk);if(mi>-1)mPick.splice(mi,1);else mPick.push(mk);draw();return;}if((o&&!o.disabled)||(b&&b.getAttribute("data-ln")==="msub")){var k=(b&&b.getAttribute("data-ln")==="msub")?mPick.slice().sort(function(x,y){return x-y;}):+o.getAttribute("data-lk");if(Array.isArray(k)&&!k.length)return;mPick=[];if(S.ph==="fin"){var at=S.fj|0,fq=fin[at];if((S.fin||{})[at]!=null)return;S.fin=S.fin||{};S.fin[at]=k;var ok2=isOkPick(fq,k);snd(ok2);record(fq,ok2,fq._p);save();if(Object.keys(S.fin).length>=fin.length)finish(1);draw();return;}if(S.ph==="rq"||S.ph==="ra"){var rq=S.rq||[],ri=Math.max(0,Math.min(rq.length-1,S.ri|0)),oi=rq[ri],qL0=qSets[S.i]||[qs[S.i]],qr=variant(qL0[oi],paras,S.i,ctxKey+":r"+(S.rc|0)+":"+oi);S.rans=S.rans||{};if(S.rans[ri]!=null)return;S.rans[ri]=k;S.ph="ra";var okr=isOkPick(qr,k);snd(okr);if(!okr&&rq.length<10)S.rq.push(oi);save();draw();return;}var qL=qSets[S.i]||[qs[S.i]],qi=Math.max(0,Math.min(qL.length-1,S.qi|0)),q=qL[qi],ak=S.i+":"+qi;S.ans=S.ans||{};if(S.ans[ak]!=null)return;S.ans[ak]=k;S.ph="a";var ok=isOkPick(q,k);snd(ok);if(!ok){S.wr=S.wr||[];if(S.wr.indexOf(ak)<0)S.wr.push(ak);}if(ok&&!q.gen)record(q,ok,S.i);else if(!ok)record(q,ok,S.i);try{if(!q.gen&&w.NURSIN_QV&&w.NURSIN_QV.mark&&!w.NursinSRS)w.NURSIN_QV.mark(q.id,ok);}catch(x){}save();draw();return;}if(!b)return;var a=b.getAttribute("data-ln");if(a!=="msub")mPick=[];if(a==="simp"){if(w.NursinPro&&!w.NursinPro.guard("بسّطلي هالفقرة"))return;lnSimp(paras[S.i],d.getElementById("lnsimp"));return;}if(a==="say"){var sp=d.getElementById("lnsimp");if(sp)lnSpeak(sp.getAttribute("data-say"),b);return;}if(a==="toq"){S.ph="q";S.qi=0;S.rq=null;S.ri=0;save();draw();top();return;}if(a==="qnext"){S.qi=(S.qi|0)+1;S.ph="q";save();draw();top();return;}if(a==="retry"){var qL3=qSets[S.i]||[qs[S.i]],ms=[];qL3.forEach(function(qq,ix){var av=(S.ans||{})[S.i+":"+ix];if(av!=null&&!isOkPick(qq,av))ms.push(ix);});S.rq=ms;S.ri=0;S.rc=(S.rc|0)+1;S.rans={};S.ph="rq";save();draw();top();return;}if(a==="rnext"){S.ri=(S.ri|0)+1;S.rc=(S.rc|0)+1;S.ph="rq";save();draw();top();return;}if(a==="next"){if(S.i+1<paras.length){S.i++;S.qi=0;S.rq=null;S.ri=0;S.ph="p";}else{S.ph="fin";S.fj=0;S.fin={};}save();draw();top();return;}if(a==="fnext"){if((S.fj|0)+1<fin.length){S.fj=(S.fj|0)+1;save();}else finish();draw();top();return;}if(a==="again"){S={i:0,qi:0,rq:null,ri:0,ph:"p",ans:{},fin:{},ts:0,fd:1};save();draw();top();return;}} function top() { try { root.scrollIntoView({ block: "start" }); w.scrollTo(0, 0); } catch (e) {} }
+  function onClick(e){var t=e.target&&e.target.closest?e.target:null;if(!t)return;var b=t.closest("[data-ln]"),o=t.closest(".opt[data-lk]");function curQ(){if(S.ph==="fin")return fin[S.fj|0];if(S.ph==="rq"||S.ph==="ra"){var rq0=S.rq||[],ri0=Math.max(0,Math.min(rq0.length-1,S.ri|0)),oi0=rq0[ri0],qL00=qSets[S.i]||[qs[S.i]];return variant(qL00[oi0],paras,S.i,ctxKey+":r"+(S.rc|0)+":"+oi0);}var qL01=qSets[S.i]||[qs[S.i]];return qL01[Math.max(0,Math.min(qL01.length-1,S.qi|0))];}if(o&&!o.disabled&&isMulti(curQ())){var mk=+o.getAttribute("data-lk"),mi=mPick.indexOf(mk);if(mi>-1)mPick.splice(mi,1);else mPick.push(mk);draw();return;}if((o&&!o.disabled)||(b&&b.getAttribute("data-ln")==="msub")){var k=(b&&b.getAttribute("data-ln")==="msub")?mPick.slice().sort(function(x,y){return x-y;}):+o.getAttribute("data-lk");if(Array.isArray(k)&&!k.length)return;mPick=[];if(S.ph==="fin"){var at=S.fj|0,fq=fin[at];if((S.fin||{})[at]!=null)return;S.fin=S.fin||{};S.fin[at]=k;var ok2=isOkPick(fq,k);snd(ok2);record(fq,ok2,fq._p);save();if(Object.keys(S.fin).length>=fin.length)finish(1);draw();return;}if(S.ph==="rq"||S.ph==="ra"){var rq=S.rq||[],ri=Math.max(0,Math.min(rq.length-1,S.ri|0)),oi=rq[ri],qL0=qSets[S.i]||[qs[S.i]],qr=variant(qL0[oi],paras,S.i,ctxKey+":r"+(S.rc|0)+":"+oi);S.rans=S.rans||{};if(S.rans[ri]!=null)return;S.rans[ri]=k;S.ph="ra";var okr=isOkPick(qr,k);snd(okr);if(!okr&&rq.length<10)S.rq.push(oi);save();draw();return;}var qL=qSets[S.i]||[qs[S.i]],qi=Math.max(0,Math.min(qL.length-1,S.qi|0)),q=qL[qi],ak=S.i+":"+qi;S.ans=S.ans||{};if(S.ans[ak]!=null)return;S.ans[ak]=k;S.ph="a";var ok=isOkPick(q,k);snd(ok);if(!ok){S.wr=S.wr||[];if(S.wr.indexOf(ak)<0)S.wr.push(ak);}if(ok&&!q.gen)record(q,ok,S.i);else if(!ok)record(q,ok,S.i);try{if(!q.gen&&w.NURSIN_QV&&w.NURSIN_QV.mark&&!w.NursinSRS)w.NURSIN_QV.mark(q.id,ok);}catch(x){}save();draw();return;}if(!b)return;var a=b.getAttribute("data-ln");if(a!=="msub")mPick=[];if(a==="slides"){if(w.NursinSlides){var wrap=d.createElement("div");paras.forEach(function(pp){wrap.innerHTML+=pp.html;});w.NursinSlides.open({title:title(),subTitle:subjName(),body:wrap,lid:ctxKey});}return;}if(a==="simp"){if(w.NursinPro&&!w.NursinPro.guard("بسّطلي هالفقرة"))return;lnSimp(paras[S.i],d.getElementById("lnsimp"));return;}if(a==="say"){var sp=d.getElementById("lnsimp");if(sp)lnSpeak(sp.getAttribute("data-say"),b);return;}if(a==="toq"){S.ph="q";S.qi=0;S.rq=null;S.ri=0;save();draw();top();return;}if(a==="qnext"){S.qi=(S.qi|0)+1;S.ph="q";save();draw();top();return;}if(a==="retry"){var qL3=qSets[S.i]||[qs[S.i]],ms=[];qL3.forEach(function(qq,ix){var av=(S.ans||{})[S.i+":"+ix];if(av!=null&&!isOkPick(qq,av))ms.push(ix);});S.rq=ms;S.ri=0;S.rc=(S.rc|0)+1;S.rans={};S.ph="rq";save();draw();top();return;}if(a==="rnext"){S.ri=(S.ri|0)+1;S.rc=(S.rc|0)+1;S.ph="rq";save();draw();top();return;}if(a==="next"){if(S.i+1<paras.length){S.i++;S.qi=0;S.rq=null;S.ri=0;S.ph="p";}else{S.ph="fin";S.fj=0;S.fin={};}save();draw();top();return;}if(a==="fnext"){if((S.fj|0)+1<fin.length){S.fj=(S.fj|0)+1;save();}else finish();draw();top();return;}if(a==="again"){S={i:0,qi:0,rq:null,ri:0,ph:"p",ans:{},fin:{},ts:0,fd:1};save();draw();top();return;}} function top() { try { root.scrollIntoView({ block: "start" }); w.scrollTo(0, 0); } catch (e) {} }
   function locked() { var c = String(d.documentElement.className); if (c.indexOf("gl-out") < 0) return false; try { var m = JSON.parse(w.sessionStorage.getItem("nursin_adunlock_v1") || "{}") || {}; return !(+m[X.href.split("#")[0]] > Date.now()); } catch (e) { return true; } }
   function lockHtml() { return head() + '<div class="lnend"><p>🔒 ' + T("وضع التعلّم بس للي عندن حساب — سجّل دخول بغوغل (ببلاش) وبيفتحلك.", "Le mode apprentissage demande un compte (gratuit).") + '</p><p><a class="btn pri" href="' + esc(X.href) + '" target="_top">📄 ' + T("افتح الدرس", "Ouvrir la leçon") + "</a></p></div>"; }
   /* learn.html with no lesson: organized smart Learn Hub (Osman's plan, Mastery Mode, weak lessons, in-progress, all subjects) */
