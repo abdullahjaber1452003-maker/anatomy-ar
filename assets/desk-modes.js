@@ -1,15 +1,15 @@
-/* 💻 Desktop & iMac Study Modes (assets/desk-modes.js)
+/* 💻 Desktop & iMac Visual Study Modes (assets/desk-modes.js)
    Active ONLY on wide screens (>= 1024 px). Zero changes to phone/tablet layouts.
-   Includes:
-   1. 🏥 Ward Command Center on index.html (Pomodoro 25:00 timer + quick clinical case + department progress cards).
-   2. 🖥️ Split-Screen Clinical Studio on lesson pages (live mini-quiz + Tricks/Slides + quick scratchpad beside the lesson).
-   3. 🌙 Dark Glass OLED toggle + 🎙️ Persistent Desktop Podcast Bar + ⌨️ Keyboard shortcuts.
+   Loads assets/desk-studio.css and delivers the 3 visual experiences:
+   1. 🏥 Ward Command Center on index.html (floating 25:00 timer pill + 2x2 colorful SVG-ring department cards + Vital-Signs SVG waveform case card).
+   2. 🖥️ Split-Screen Clinical Studio on lesson pages (Quiz Card + Osman Tutor Card beside styled lesson cards + Visual Mind-Map toggle).
+   3. 🌙 Dark Glass OLED toggle + 🎙️ Waveform Podcast Bar.
    ES5 compatible. */
 (function (w, d) {
   "use strict";
   if (w.NursinDeskModes) return;
 
-  var MODE_K = "nursin_dkmode_v1";
+  var MODE_K = "nursin_dkmode_v2";
   var NOTE_K = "nursin_dknote_v1";
   var POD_K = "nursin_dkpod_v1";
   var DKQ = "(min-width:1024px)";
@@ -33,48 +33,12 @@
   }
 
   function injectCss() {
-    if (d.getElementById("dkm-css")) return;
-    var s = d.createElement("style");
-    s.id = "dkm-css";
-    s.textContent =
-      "@media (min-width:1024px){" +
-        ".dkm-bar{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;margin:6px 0 8px;border-radius:14px;background:var(--hzaccsoft,rgba(13,148,136,.08));border:1px solid var(--hzedge)}" +
-        ".dkm-pill{flex:1;min-width:68px;padding:6px 8px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--hzink);font:700 12px/1.2 'Cairo',sans-serif;cursor:pointer;text-align:center}" +
-        ".dkm-pill.on{background:var(--card,#fff);border-color:var(--hzedge);box-shadow:0 2px 8px rgba(0,0,0,.06)}" +
-        "html[data-theme='night'] .dkm-pill.on{background:#1e293b;color:#5fd6c6}" +
-        /* Ward Command Center */
-        ".dkw-wrap{display:grid;grid-template-columns:280px minmax(0,1fr) 310px;gap:16px;margin:0 0 22px;align-items:stretch}" +
-        ".dkw-card{background:var(--hzglass2);border:1px solid var(--hzedge);border-radius:20px;padding:16px 18px;box-shadow:var(--hzshadow);display:flex;flex-direction:column;justify-content:space-between}" +
-        ".dkw-h{display:flex;align-items:center;justify-content:space-between;font-size:13.5px;font-weight:900;margin:0 0 10px;color:var(--hzink)}" +
-        ".dkw-timer{font-size:34px;font-weight:900;letter-spacing:1px;text-align:center;margin:4px 0 10px;font-variant-numeric:tabular-nums;color:#0f766e}" +
-        "html[data-theme='night'] .dkw-timer{color:#5fd6c6}" +
-        ".dkw-tacts{display:flex;gap:6px;justify-content:center}" +
-        ".dkw-depts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}" +
-        ".dkw-dept{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--hzedge);text-decoration:none;color:var(--hzink);transition:transform .14s}" +
-        ".dkw-dept:hover{transform:translateY(-2px);border-color:#0f766e}" +
-        ".dkw-dept b{display:block;font-size:13px}.dkw-dept small{display:block;font-size:11.5px;opacity:.7}" +
-        ".dkw-caseq{font-size:13px;font-weight:700;line-height:1.5;margin:0 0 8px}" +
-        ".dkw-copt{display:block;width:100%;text-align:start;padding:6px 10px;margin:4px 0;border-radius:10px;border:1px solid var(--hzedge);background:var(--card,#fff);color:var(--hzink);font:600 12px/1.35 'Cairo',sans-serif;cursor:pointer}" +
-        ".dkw-copt.ok{background:rgba(22,163,74,.16);border-color:#16a34a}.dkw-copt.bad{background:rgba(220,38,38,.14);border-color:#dc2626}" +
-        /* Split-Screen Studio on Lesson Pages */
-        "body.ui main#main.wrap.dkles.dkstudio{grid-template-columns:minmax(0,1fr) 360px;column-gap:26px}" +
-        "body.ui main#main.wrap.dkles.dkstudio>nav.dkout{width:360px;box-sizing:border-box;padding:14px}" +
-        ".dks-tabs{display:flex;gap:5px;margin:0 0 10px;padding-bottom:8px;border-bottom:1px solid var(--hzedge)}" +
-        ".dks-tab{flex:1;padding:6px 8px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--hzink);font:700 12px/1.2 'Cairo',sans-serif;cursor:pointer}" +
-        ".dks-tab.on{background:#0f766e;color:#fff}" +
-        ".dks-box{font-size:13.5px;line-height:1.6}" +
-        ".dks-q{font-weight:800;margin:0 0 8px}" +
-        ".dks-opt{display:block;width:100%;text-align:start;padding:7px 10px;margin:5px 0;border-radius:10px;border:1px solid var(--hzedge);background:var(--card,#fff);color:var(--hzink);font:600 12.5px/1.4 'Cairo',sans-serif;cursor:pointer}" +
-        ".dks-opt.ok{background:rgba(22,163,74,.16);border-color:#16a34a}.dks-opt.bad{background:rgba(220,38,38,.14);border-color:#dc2626}" +
-        ".dks-ta{width:100%;min-height:150px;box-sizing:border-box;border-radius:12px;border:1px solid var(--hzedge);padding:10px;background:var(--card,#fff);color:var(--hzink);font:600 13px/1.6 'Cairo',sans-serif;resize:vertical}" +
-        /* Persistent Podcast Audio Bar */
-        ".dkpod{position:fixed;bottom:14px;inset-inline-start:248px;inset-inline-end:20px;z-index:44;max-width:740px;margin-inline:auto;padding:8px 14px;border-radius:16px;background:var(--hzglass2);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--hzedge);box-shadow:0 12px 32px rgba(0,0,0,.18);display:flex;align-items:center;gap:10px;font-family:'Cairo',sans-serif}" +
-        ".dkpod b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}" +
-        ".dkpod button{padding:5px 10px;border-radius:999px;border:1px solid var(--hzedge);background:var(--card,#fff);color:var(--hzink);font:700 12px/1.2 'Cairo',sans-serif;cursor:pointer}" +
-        "body.dkpod-on{padding-bottom:76px}" +
-      "}" +
-      "@media (max-width:1023px){.dkw-wrap,.dkm-bar,.dkpod{display:none!important}}";
-    (d.head || d.documentElement).appendChild(s);
+    if (d.getElementById("dkm-studio-css")) return;
+    var lk = d.createElement("link");
+    lk.id = "dkm-studio-css";
+    lk.rel = "stylesheet";
+    lk.href = "assets/desk-studio.css?v=20261204b";
+    (d.head || d.documentElement).appendChild(lk);
   }
 
   /* ---------------- 1. Sidebar Switcher ---------------- */
@@ -117,44 +81,51 @@
     else side.appendChild(box);
   }
 
-  /* ---------------- 2. Ward Command Center on index.html ---------------- */
-  function subjectPct(subKey) {
+  /* ---------------- 2. Image 2: Ward Command Center on index.html ---------------- */
+  function subjectStats(subKey) {
     var L = w.NursinLessons;
-    if (!L || !L.parts) return 0;
+    if (!L || !L.parts) return { pct: 0, done: 0, tot: 0 };
     var rm = L.readMap ? L.readMap() : {};
     var ps = L.parts.filter(function (x) { return x.s === subKey; });
-    if (!ps.length) return 0;
+    if (!ps.length) return { pct: 0, done: 0, tot: 0 };
     var done = 0;
     for (var i = 0; i < ps.length; i++) if (L.isRead(ps[i], rm)) done++;
-    return Math.round((done / ps.length) * 100);
+    return { pct: Math.round((done / ps.length) * 100), done: done, tot: ps.length };
+  }
+
+  function ringSvg(pct, color) {
+    var r = 30, c = 2 * Math.PI * r;
+    var off = c - (Math.max(4, pct) / 100) * c;
+    return '<svg width="72" height="72" viewBox="0 0 72 72" aria-hidden="true">' +
+      '<circle cx="36" cy="36" r="' + r + '" fill="none" stroke="rgba(15,23,42,0.08)" stroke-width="6"/>' +
+      '<circle cx="36" cy="36" r="' + r + '" fill="none" stroke="' + color + '" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '"/>' +
+      "</svg>";
   }
 
   function mountWardCenter() {
     if (pageName() !== "index.html" || !wide()) return;
     var main = d.querySelector("main#main");
     var hz = d.getElementById("hz");
-    if (!main || !hz || d.getElementById("dkw-wrap")) return;
+    if (!main || !hz || d.getElementById("dkw-shell")) return;
 
     var wbox = d.createElement("section");
-    wbox.id = "dkw-wrap";
-    wbox.className = "dkw-wrap";
+    wbox.id = "dkw-shell";
+    wbox.className = "dkw-shell";
     wbox.setAttribute("aria-label", "لوحة قيادة المستشفى");
 
-    // Pomodoro state
     var sec = 25 * 60, timerId = null, isBreak = false;
     function fmt(s) {
       var m = Math.floor(s / 60), r = s % 60;
       return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
     }
 
-    // Quick clinical case from LINKQ or QUIZ
     var pool = (w.LINKQ && w.LINKQ.length ? w.LINKQ : (w.QUIZ || []).slice(0, 40));
     var cIdx = pool.length ? Math.floor(Math.random() * pool.length) : -1;
 
     function renderCaseHtml() {
       if (cIdx < 0 || !pool[cIdx]) return '<p class="small">افتح أي درس لتبدأ التحدي السريع.</p>';
       var q = pool[cIdx];
-      return '<p class="dkw-caseq">' + esc(q.q) + "</p>" +
+      return '<p class="small" style="font-weight:700;line-height:1.5;margin:0 0 6px">' + esc(q.q) + "</p>" +
         (q.o || []).slice(0, 3).map(function (opt, idx) {
           return '<button type="button" class="dkw-copt" data-dkwc="' + idx + '">' + esc(opt) + "</button>";
         }).join("") +
@@ -162,61 +133,63 @@
     }
 
     var depts = [
-      ["cardio.html", "❤️", "القلب", "cardio"],
-      ["neuro.html", "🧠", "الأعصاب", "neuro"],
-      ["hemato.html", "🩸", "أمراض الدم", "hemato"],
-      ["rea.html", "🚑", "الإنعاش", "rea"],
-      ["pharma.html", "💊", "الأدوية", "pharma"],
-      ["preventive.html", "🛡️", "الوقائية", "prev"]
+      { href: "cardio.html", icon: "🫀", title: "قسم القلب", sub: "Cardiologie", key: "cardio", cls: "c-blue", col: "#2563eb" },
+      { href: "neuro.html", icon: "🧠", title: "قسم الأعصاب", sub: "Neurologie", key: "neuro", cls: "c-mint", col: "#0d9488" },
+      { href: "hemato.html", icon: "🩸", title: "أمراض الدم", sub: "Hématologie", key: "hemato", cls: "c-rose", col: "#e11d48" },
+      { href: "rea.html", icon: "🚑", title: "قسم الإنعاش", sub: "Réanimation", key: "rea", cls: "c-amber", col: "#d97706" }
     ];
 
     wbox.innerHTML =
-      '<div class="dkw-card">' +
-        '<div class="dkw-h"><span>⏱️ مؤقّت التركيز</span><span id="dkw-mode-lbl">دراسة</span></div>' +
-        '<div class="dkw-timer" id="dkw-tm">' + fmt(sec) + '</div>' +
-        '<div class="dkw-tacts">' +
-          '<button type="button" class="btn sm pri" id="dkw-start">▶ ابدأ</button>' +
-          '<button type="button" class="btn sm" id="dkw-rst">↺ 25د</button>' +
+      '<div class="dkw-top">' +
+        '<div class="dkw-brand"><h2>🏥 لوحة قيادة المستشفى</h2><small>اختر القسم وابدأ جلسة تركيز سريعة</small></div>' +
+        '<div class="dkw-timer-pill">' +
+          '<div><small style="display:block;font-size:11px;opacity:.7;font-weight:700" id="dkw-mode-lbl">⏱️ مؤقّت التركيز</small><div class="dkw-tm-num" id="dkw-tm">' + fmt(sec) + '</div></div>' +
+          '<button type="button" class="dkw-play-ring" id="dkw-start" aria-label="ابدأ المؤقت">▶</button>' +
+          '<button type="button" class="btn sm" id="dkw-rst">25د</button>' +
           '<button type="button" class="btn sm" id="dkw-brk">☕ 5د</button>' +
-        '</div>' +
-      '</div>' +
-      '<div class="dkw-card">' +
-        '<div class="dkw-h"><span>🏥 أقسام المستشفى السريعة</span><a href="hifzi.html" style="font-size:12px;text-decoration:none;color:#0f766e">خريطة حفظي ←</a></div>' +
+        "</div>" +
+      "</div>" +
+      '<div class="dkw-grid">' +
         '<div class="dkw-depts">' +
           depts.map(function (dp) {
-            var pct = subjectPct(dp[3]);
-            return '<a class="dkw-dept" href="' + dp[0] + '"><span style="font-size:20px">' + dp[1] + '</span><span><b>' + dp[2] + "</b><small>" + pct + "٪ منجز</small></span></a>";
+            var st = subjectStats(dp.key);
+            return '<a class="dkw-dept ' + dp.cls + '" href="' + dp.href + '">' +
+              '<div class="dkw-ring">' + ringSvg(st.pct, dp.col) + "<span>" + dp.icon + "</span></div>" +
+              '<div class="dkw-dinfo"><b>' + dp.title + "</b><small>" + dp.sub + " · " + st.done + "/" + st.tot + " جزء</small>" +
+              '<div class="dkw-bar"><i style="width:' + Math.max(4, st.pct) + "%;background:" + dp.col + '"></i></div></div></a>';
           }).join("") +
-        '</div>' +
-      '</div>' +
-      '<div class="dkw-card">' +
-        '<div class="dkw-h"><span>🩺 حالة عالطاير</span><button type="button" class="btn sm" id="dkw-nextc">↻ جديدة</button></div>' +
-        '<div id="dkw-cbox">' + renderCaseHtml() + '</div>' +
-      '</div>';
+        "</div>" +
+        '<div class="dkw-vitals">' +
+          '<div class="dkw-vhd"><span>🩺 حالة سريرية عالطاير</span><button type="button" class="btn sm" id="dkw-nextc">↻ جديدة</button></div>' +
+          '<div class="dkw-vrow"><span class="small"><b>HR</b> 104 bpm</span><svg width="110" height="22" viewBox="0 0 110 22"><path d="M0 12 L18 12 L24 4 L30 19 L36 12 L58 12 L64 3 L70 19 L76 12 L110 12" fill="none" stroke="#ef4444" stroke-width="2"/></svg><span class="dkw-vbadge warn">Warning</span></div>' +
+          '<div class="dkw-vrow"><span class="small"><b>BP</b> 118/76</span><svg width="110" height="22" viewBox="0 0 110 22"><path d="M0 14 Q18 6, 36 13 T72 11 T110 12" fill="none" stroke="#2563eb" stroke-width="2"/></svg><span class="dkw-vbadge ok">Normal</span></div>' +
+          '<div class="dkw-vrow"><span class="small"><b>SpO₂</b> 98%</span><svg width="110" height="22" viewBox="0 0 110 22"><path d="M0 15 Q20 8, 40 14 T80 10 T110 13" fill="none" stroke="#16a34a" stroke-width="2"/></svg><span class="dkw-vbadge ok">Normal</span></div>' +
+          '<div id="dkw-cbox">' + renderCaseHtml() + "</div>" +
+        "</div>" +
+      "</div>";
 
     main.insertBefore(wbox, hz);
 
     var tmEl = d.getElementById("dkw-tm"), stBtn = d.getElementById("dkw-start"), lbl = d.getElementById("dkw-mode-lbl");
     function tick() {
       if (sec <= 0) {
-        clearInterval(timerId); timerId = null;
-        stBtn.textContent = "▶ ابدأ";
+        clearInterval(timerId); timerId = null; stBtn.textContent = "▶";
         try { if (w.Notification && Notification.permission === "granted") new Notification("nursin.store", { body: isBreak ? "انتهت الاستراحة! يلا نكمل 💪" : "برافو! خلصت 25 دقيقة تركيز 🎉" }); } catch (e) {}
         return;
       }
       sec--; tmEl.textContent = fmt(sec);
     }
     stBtn.addEventListener("click", function () {
-      if (timerId) { clearInterval(timerId); timerId = null; stBtn.textContent = "▶ كمّل"; }
-      else { timerId = setInterval(tick, 1000); stBtn.textContent = "⏸️ إيقاف"; }
+      if (timerId) { clearInterval(timerId); timerId = null; stBtn.textContent = "▶"; }
+      else { timerId = setInterval(tick, 1000); stBtn.textContent = "⏸"; }
     });
     d.getElementById("dkw-rst").addEventListener("click", function () {
       clearInterval(timerId); timerId = null; isBreak = false; sec = 25 * 60;
-      lbl.textContent = "دراسة"; tmEl.textContent = fmt(sec); stBtn.textContent = "▶ ابدأ";
+      lbl.textContent = "⏱️ مؤقّت التركيز"; tmEl.textContent = fmt(sec); stBtn.textContent = "▶";
     });
     d.getElementById("dkw-brk").addEventListener("click", function () {
       clearInterval(timerId); timerId = null; isBreak = true; sec = 5 * 60;
-      lbl.textContent = "استراحة"; tmEl.textContent = fmt(sec); stBtn.textContent = "▶ ابدأ";
+      lbl.textContent = "☕ استراحة"; tmEl.textContent = fmt(sec); stBtn.textContent = "▶";
     });
 
     var cbox = d.getElementById("dkw-cbox");
@@ -240,7 +213,53 @@
     });
   }
 
-  /* ---------------- 3. Split-Screen Clinical Studio on Lesson Pages ---------------- */
+  /* ---------------- 3. Image 1 & 3: Split-Screen Studio + Visual Mind-Map on Lesson Pages ---------------- */
+  function attachMindMapButtons() {
+    if (!wide()) return;
+    var dets = d.querySelectorAll("details.topic");
+    for (var i = 0; i < dets.length; i++) {
+      var det = dets[i];
+      if (det.getAttribute("data-dkmm") || det.getAttribute("data-learnskip")) continue;
+      det.setAttribute("data-dkmm", "1");
+      var body = det.querySelector(".tbody") || det;
+      var slBtn = body.querySelector(".nsl-btn");
+      if (!slBtn) continue;
+      var mmBtn = d.createElement("button");
+      mmBtn.type = "button";
+      mmBtn.className = "nsl-btn";
+      mmBtn.style.marginInlineStart = "6px";
+      mmBtn.textContent = "🗺️ خريطة ذهنية للدرس";
+      (function (btn, dEl, bEl) {
+        btn.addEventListener("click", function () {
+          var existing = bEl.querySelector(".dkmm-wrap");
+          if (existing) { existing.remove(); btn.textContent = "🗺️ خريطة ذهنية للدرس"; return; }
+          var title = String((dEl.querySelector("summary") && dEl.querySelector("summary").textContent) || "الدرس").replace(/\s+/g, " ").trim();
+          var heads = bEl.querySelectorAll("h2,h3,h4,.qlab");
+          var nodes = [];
+          for (var h = 0; h < heads.length && nodes.length < 6; h++) {
+            var ht = String(heads[h].textContent || "").trim();
+            var nx = heads[h].nextElementSibling;
+            var nt = nx ? String(nx.textContent || "").replace(/\s+/g, " ").trim().slice(0, 140) : "";
+            if (ht) nodes.push({ t: ht, b: nt || "اضغط لإظهار أو إخفاء التفاصيل للمراجعة" });
+          }
+          if (!nodes.length) nodes.push({ t: "النقاط الأساسية", b: String(bEl.textContent || "").replace(/\s+/g, " ").trim().slice(0, 180) });
+          var wrap = d.createElement("div");
+          wrap.className = "dkmm-wrap";
+          wrap.innerHTML = '<div class="dkmm-center">🗺️ ' + esc(title.slice(0, 70)) + '</div><div class="dkmm-branches">' +
+            nodes.map(function (nd) { return '<div class="dkmm-node" title="اضغط للتغطية/الكشف"><b>' + esc(nd.t) + "</b><p>" + esc(nd.b) + "</p></div>"; }).join("") +
+            "</div>";
+          wrap.addEventListener("click", function (ev) {
+            var card = ev.target.closest && ev.target.closest(".dkmm-node");
+            if (card) card.classList.toggle("blur");
+          });
+          bEl.insertBefore(wrap, btn.nextSibling);
+          btn.textContent = "✕ إخفاء الخريطة";
+        });
+      })(mmBtn, det, body);
+      slBtn.parentNode.insertBefore(mmBtn, slBtn.nextSibling);
+    }
+  }
+
   function enhanceLessonStudio() {
     if (!wide()) return;
     var main = d.querySelector("main#main.dkles");
@@ -250,17 +269,19 @@
     main.classList.add("dkstudio");
 
     var origList = dkOut.innerHTML;
-    var tab = lsGet(MODE_K, "list");
+    var tab = lsGet(MODE_K, "studio");
 
     var bar = d.createElement("div");
-    bar.className = "dks-tabs";
+    bar.className = "dks-pillbar";
     bar.innerHTML =
+      '<button type="button" class="dks-tab' + (tab === "studio" ? " on" : "") + '" data-dkst="studio">⚡ الاستوديو</button>' +
       '<button type="button" class="dks-tab' + (tab === "list" ? " on" : "") + '" data-dkst="list">📑 الفهرس</button>' +
-      '<button type="button" class="dks-tab' + (tab === "quiz" ? " on" : "") + '" data-dkst="quiz">⚡ اختبار</button>' +
       '<button type="button" class="dks-tab' + (tab === "note" ? " on" : "") + '" data-dkst="note">📝 ملاحظة</button>';
 
     var body = d.createElement("div");
-    body.className = "dks-box";
+    body.style.display = "flex";
+    body.style.flexDirection = "column";
+    body.style.gap = "14px";
 
     dkOut.innerHTML = "";
     dkOut.appendChild(bar);
@@ -279,27 +300,39 @@
       var ts = bar.querySelectorAll(".dks-tab");
       for (var i = 0; i < ts.length; i++) ts[i].classList.toggle("on", ts[i].getAttribute("data-dkst") === tab);
       if (tab === "list") {
-        body.innerHTML = origList;
-      } else if (tab === "quiz") {
+        body.innerHTML = '<div class="dks-gcard">' + origList + "</div>";
+      } else if (tab === "studio") {
         var lid = currentTopicId(), pts = lid.split(":");
         var qs = (w.QUIZ || []).filter(function (q) {
           return q && (pts[1] ? (q.t === pts[0] && q.l === pts[1]) : q.t === pts[0]);
         });
         if (!qs.length) qs = (w.QUIZ || []).filter(function (q) { return q && q.t === pts[0]; });
-        if (!qs.length) {
-          body.innerHTML = '<p class="small">افتح أي درس من الصفحة واضغط هنا لاختبار سريع على نفس الدرس.</p>';
-          return;
+        var qCard = '<div class="dks-gcard"><p class="small" style="font-weight:800;margin:0 0 6px;color:#0f766e">⚡ اختبار فوري على الدرس</p>';
+        var q = null;
+        if (qs.length) {
+          q = qs[Math.floor(Math.random() * qs.length)];
+          qCard += '<p class="dks-q">' + esc(q.q) + "</p>" +
+            (q.o || []).map(function (opt, idx) {
+              return '<button type="button" class="dks-opt" data-dksq="' + idx + '"><span>' + "abcd".charAt(idx) + ".</span><span>" + esc(opt) + "</span></button>";
+            }).join("") +
+            '<p class="small" id="dks-qfb"></p>' +
+            '<p style="margin:8px 0 0"><button type="button" class="btn sm pri" id="dks-nextq">سؤال تاني ←</button></p>';
+        } else {
+          qCard += '<p class="small">افتح أي درس أو اضغط لتجربة سؤال من المادة.</p>';
         }
-        var qi = Math.floor(Math.random() * qs.length), q = qs[qi];
-        body.innerHTML = '<p class="dks-q">' + esc(q.q) + "</p>" +
-          (q.o || []).map(function (opt, idx) {
-            return '<button type="button" class="dks-opt" data-dksq="' + idx + '">' + esc(opt) + "</button>";
-          }).join("") +
-          '<p class="small" id="dks-qfb"></p>' +
-          '<p style="margin-top:8px"><button type="button" class="btn sm" id="dks-nextq">سؤال تاني ←</button></p>';
+        qCard += "</div>";
+
+        var tr = (w.TRICKS && lid && w.TRICKS[lid] && w.TRICKS[lid][0]) ? w.TRICKS[lid][0] : null;
+        var tutorMsg = tr ? ("💡 " + tr.t + ": " + tr.m) : "أهلاً! اقرأ الفقرة وجاوب على السؤال فوق، وإذا استصعبت شي اسألني فوراً.";
+        var tutorCard = '<div class="dks-gcard"><div class="dks-tutor">' +
+          '<img src="assets/avatars/a01.webp" alt="الأستاذ عثمان">' +
+          '<div class="dks-bubble"><b style="display:block;margin-bottom:3px">👨‍🏫 الأستاذ عثمان</b>' + esc(tutorMsg) + "</div>" +
+          '</div><p style="margin:10px 0 0;display:flex;gap:6px"><a class="btn sm" href="tutor.html">💬 اسأل عثمان</a><button type="button" class="btn sm" id="dks-opensl">🎞️ سلايدات & PDF</button></p></div>';
+
+        body.innerHTML = qCard + tutorCard;
         body.onclick = function (ev) {
           var ob = ev.target.closest && ev.target.closest("[data-dksq]");
-          if (ob) {
+          if (ob && q) {
             var pk = +ob.getAttribute("data-dksq");
             var bs = body.querySelectorAll("[data-dksq]");
             for (var j = 0; j < bs.length; j++) {
@@ -312,13 +345,18 @@
             return;
           }
           if (ev.target && ev.target.id === "dks-nextq") renderStudio();
+          if (ev.target && ev.target.id === "dks-opensl") {
+            var firstOpen = main.querySelector("details.topic[open]") || main.querySelector("details.topic");
+            var sb = firstOpen && firstOpen.querySelector(".nsl-btn");
+            if (sb) sb.click();
+          }
         };
       } else if (tab === "note") {
         var nk = NOTE_K + ":" + pageName();
         var saved = "";
         try { saved = w.localStorage.getItem(nk) || ""; } catch (e) {}
-        body.innerHTML = '<p class="small" style="margin:0 0 6px">ملاحظاتك السريعة لهالمادة (بتنحفظ تلقائياً):</p>' +
-          '<textarea class="dks-ta" id="dks-ta" placeholder="اكتب ملاحظة، رقم، أو تذكير...">' + esc(saved) + "</textarea>";
+        body.innerHTML = '<div class="dks-gcard"><p class="small" style="margin:0 0 8px;font-weight:800">📝 ملاحظاتك السريعة لهالمادة (بتنحفظ تلقائياً):</p>' +
+          '<textarea class="dks-ta" id="dks-ta" placeholder="اكتب ملاحظة، رقم، أو تذكير...">' + esc(saved) + "</textarea></div>";
         var ta = d.getElementById("dks-ta");
         if (ta) ta.addEventListener("input", function () {
           try { w.localStorage.setItem(nk, ta.value); } catch (e) {}
@@ -336,7 +374,7 @@
     renderStudio();
   }
 
-  /* ---------------- 4. Persistent Desktop Podcast Bar ---------------- */
+  /* ---------------- 4. Image 3: Persistent Waveform Podcast Bar ---------------- */
   var podAudio = null;
   function togglePodBar(show) {
     var old = d.getElementById("dkpod");
@@ -356,12 +394,17 @@
       { title: "🎙️ بودكاست: غازات الدم ABG", src: "assets/discuss-audio/rea-r1.mp3" }
     ];
     var ei = 0, spd = 1;
+    var waves = "";
+    for (var i = 0; i < 24; i++) {
+      var ht = 6 + ((i * 7) % 14);
+      waves += '<i style="height:' + ht + 'px"></i>';
+    }
     bar.innerHTML =
       '<button type="button" id="dkp-play">▶ تشغيل</button>' +
       '<b id="dkp-ttl">' + esc(eps[0].title || eps[0].t || "بودكاست المراجعة") + "</b>" +
+      '<div class="dkpod-wave" aria-hidden="true">' + waves + "</div>" +
       '<button type="button" id="dkp-spd">1x</button>' +
       '<button type="button" id="dkp-next">التالي ⏭</button>' +
-      '<a href="podcast.html" style="font-size:12px;text-decoration:none;color:#0f766e;font-weight:700">كل الحلقات</a>' +
       '<button type="button" id="dkp-x">✕</button>';
     d.body.appendChild(bar);
     d.body.classList.add("dkpod-on");
@@ -369,8 +412,15 @@
     podAudio = new Audio(eps[0].src || eps[0].audio || "");
     var pb = d.getElementById("dkp-play"), ttl = d.getElementById("dkp-ttl");
     pb.addEventListener("click", function () {
-      if (podAudio.paused) { podAudio.play().catch(function () {}); pb.textContent = "⏸️ إيقاف"; }
-      else { podAudio.pause(); pb.textContent = "▶ تشغيل"; }
+      if (podAudio.paused) {
+        podAudio.play().catch(function () {});
+        pb.textContent = "⏸️ إيقاف";
+        bar.classList.add("playing");
+      } else {
+        podAudio.pause();
+        pb.textContent = "▶ تشغيل";
+        bar.classList.remove("playing");
+      }
     });
     d.getElementById("dkp-spd").addEventListener("click", function () {
       spd = spd === 1 ? 1.25 : spd === 1.25 ? 1.5 : 1;
@@ -384,6 +434,7 @@
       ttl.textContent = eps[ei].title || eps[ei].t || "حلقة " + (ei + 1);
       podAudio.play().catch(function () {});
       pb.textContent = "⏸️ إيقاف";
+      bar.classList.add("playing");
     });
     d.getElementById("dkp-x").addEventListener("click", function () {
       lsSet(POD_K, false);
@@ -399,12 +450,17 @@
     addSidebarControls();
     mountWardCenter();
     enhanceLessonStudio();
-    setTimeout(enhanceLessonStudio, 1400);
-    setTimeout(enhanceLessonStudio, 3000);
+    attachMindMapButtons();
+    [1200, 2600].forEach(function (t) {
+      setTimeout(function () {
+        enhanceLessonStudio();
+        attachMindMapButtons();
+      }, t);
+    });
     if (lsGet(POD_K, false)) togglePodBar(true);
   }
 
   w.NursinDeskModes = { boot: boot };
-  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 180); });
-  else setTimeout(boot, 180);
+  if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 160); });
+  else setTimeout(boot, 160);
 })(window, document);

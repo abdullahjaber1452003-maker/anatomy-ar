@@ -1,0 +1,448 @@
+/* 💻 Desktop & iMac Visual Studio Overhaul (assets/desk-studio.css)
+   Active ONLY on >= 1024px so mobile/tablet stays 100% untouched.
+   Implements the 3 Apple Liquid Glass desktop experiences:
+   1. Split-Screen Clinical Studio (pastel glass backdrop, pill headings, stacked Quiz + Osman Tutor cards)
+   2. Ward Command Center (floating 25:00 timer pill, 2x2 colorful SVG-ring department cards, Vital-Signs SVG waveform case card)
+   3. Dark OLED Glass + Visual Mind-Map + Waveform Podcast Bar */
+@media (min-width: 1024px) {
+  html.uion body.ui {
+    background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 48%, #ccfbf1 100%) fixed !important;
+    min-height: 100vh;
+  }
+  html.uion[data-theme="night"] body.ui {
+    background:
+      radial-gradient(circle at 18% 14%, rgba(14, 165, 233, 0.16), transparent 40%),
+      radial-gradient(circle at 84% 82%, rgba(16, 185, 129, 0.14), transparent 40%),
+      #070b14 !important;
+  }
+
+  /* Frosted Glass Sidebar */
+  html.uion .hzside {
+    background: rgba(255, 255, 255, 0.72) !important;
+    backdrop-filter: blur(22px) saturate(160%);
+    -webkit-backdrop-filter: blur(22px) saturate(160%);
+    border-inline-end: 1px solid rgba(255, 255, 255, 0.85) !important;
+    box-shadow: 0 12px 40px rgba(15, 23, 42, 0.06) !important;
+  }
+  html.uion[data-theme="night"] .hzside {
+    background: rgba(15, 23, 42, 0.8) !important;
+    border-inline-end: 1px solid rgba(94, 234, 212, 0.16) !important;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45) !important;
+  }
+  html.uion[data-theme="night"] .hzside .dki.on {
+    background: linear-gradient(90deg, rgba(20, 184, 166, 0.25), rgba(14, 165, 233, 0.12));
+    box-shadow: inset 0 0 0 1px rgba(94, 234, 212, 0.35);
+    color: #5eead4;
+  }
+
+  /* Elevated Frosted Glass Cards across Desktop */
+  html.uion body.ui .topbar {
+    background: rgba(255, 255, 255, 0.65) !important;
+    backdrop-filter: blur(18px) !important;
+    -webkit-backdrop-filter: blur(18px) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.75);
+  }
+  html.uion[data-theme="night"] body.ui .topbar {
+    background: rgba(11, 17, 32, 0.75) !important;
+    border-bottom: 1px solid rgba(94, 234, 212, 0.14);
+  }
+
+  html.uion body.ui details.topic,
+  html.uion body.ui .qcard,
+  html.uion body.ui .hz .hzpath,
+  html.uion body.ui .hz .hztop,
+  html.uion body.ui .hz .hzsubw {
+    background: rgba(255, 255, 255, 0.82) !important;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.92) !important;
+    border-radius: 24px !important;
+    box-shadow: 0 18px 46px rgba(15, 23, 42, 0.07) !important;
+  }
+  html.uion[data-theme="night"] body.ui details.topic,
+  html.uion[data-theme="night"] body.ui .qcard,
+  html.uion[data-theme="night"] body.ui .hz .hzpath,
+  html.uion[data-theme="night"] body.ui .hz .hztop,
+  html.uion[data-theme="night"] body.ui .hz .hzsubw {
+    background: rgba(15, 23, 42, 0.78) !important;
+    border: 1px solid rgba(94, 234, 212, 0.18) !important;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45) !important;
+  }
+
+  /* Pastel Section Pill Headings inside Lessons (Image 1 style) */
+  body.ui details.topic .tbody h2,
+  body.ui details.topic .tbody h3,
+  body.ui details.topic .tbody h4 {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 14px;
+    border-radius: 12px;
+    background: rgba(13, 148, 136, 0.12);
+    color: #0f766e;
+    margin-top: 14px;
+  }
+  html[data-theme="night"] body.ui details.topic .tbody h2,
+  html[data-theme="night"] body.ui details.topic .tbody h3,
+  html[data-theme="night"] body.ui details.topic .tbody h4 {
+    background: rgba(94, 234, 212, 0.14);
+    color: #5eead4;
+  }
+
+  /* Mode Switcher in Sidebar */
+  .dkm-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    padding: 8px;
+    margin: 8px 0;
+    border-radius: 16px;
+    background: rgba(15, 118, 110, 0.08);
+    border: 1px solid rgba(15, 118, 110, 0.16);
+  }
+  .dkm-pill {
+    padding: 7px 4px;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--hzink);
+    font: 700 11.5px/1.25 "Cairo", sans-serif;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .dkm-pill.on {
+    background: #fff;
+    color: #0f766e;
+    border-color: rgba(15, 118, 110, 0.25);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  }
+  html[data-theme="night"] .dkm-pill.on {
+    background: #134e4a;
+    color: #5eead4;
+    border-color: rgba(94, 234, 212, 0.35);
+  }
+
+  /* ============ IMAGE 2: Ward Command Center (Home) ============ */
+  .dkw-shell {
+    margin: 4px 0 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .dkw-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .dkw-brand h2 {
+    margin: 0;
+    font-size: 22px;
+    font-weight: 900;
+  }
+  .dkw-brand small {
+    opacity: 0.72;
+    font-size: 13px;
+  }
+  .dkw-timer-pill {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 10px 20px;
+    border-radius: 22px;
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    box-shadow: 0 14px 36px rgba(15, 23, 42, 0.09);
+  }
+  html[data-theme="night"] .dkw-timer-pill {
+    background: rgba(15, 23, 42, 0.85);
+    border-color: rgba(94, 234, 212, 0.22);
+  }
+  .dkw-tm-num {
+    font-size: 28px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.5px;
+  }
+  .dkw-play-ring {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 3px solid #0d9488;
+    background: rgba(13, 148, 136, 0.12);
+    color: #0f766e;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .dkw-play-ring:hover { transform: scale(1.06); }
+  html[data-theme="night"] .dkw-play-ring { color: #5eead4; border-color: #5eead4; }
+
+  .dkw-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) 330px;
+    gap: 20px;
+    align-items: stretch;
+  }
+  .dkw-depts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+  .dkw-dept {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px 20px;
+    border-radius: 24px;
+    text-decoration: none;
+    color: var(--hzink);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 14px 34px rgba(15, 23, 42, 0.07);
+    backdrop-filter: blur(18px);
+    transition: transform 0.16s, box-shadow 0.16s;
+  }
+  .dkw-dept:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 20px 44px rgba(15, 23, 42, 0.12);
+  }
+  .dkw-dept.c-blue { background: linear-gradient(135deg, rgba(219, 234, 254, 0.88), rgba(239, 246, 255, 0.82)); }
+  .dkw-dept.c-mint { background: linear-gradient(135deg, rgba(204, 251, 241, 0.88), rgba(240, 253, 250, 0.82)); }
+  .dkw-dept.c-rose { background: linear-gradient(135deg, rgba(255, 228, 230, 0.88), rgba(255, 241, 242, 0.82)); }
+  .dkw-dept.c-amber { background: linear-gradient(135deg, rgba(254, 243, 199, 0.88), rgba(255, 251, 235, 0.82)); }
+  html[data-theme="night"] .dkw-dept {
+    background: rgba(15, 23, 42, 0.8) !important;
+    border-color: rgba(94, 234, 212, 0.2) !important;
+  }
+  .dkw-ring {
+    position: relative;
+    width: 72px;
+    height: 72px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .dkw-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+  .dkw-ring span { font-size: 28px; position: relative; z-index: 1; }
+  .dkw-dinfo { flex: 1; min-width: 0; }
+  .dkw-dinfo b { display: block; font-size: 16.5px; font-weight: 900; margin-bottom: 2px; }
+  .dkw-dinfo small { display: block; font-size: 12.5px; opacity: 0.72; margin-bottom: 8px; }
+  .dkw-bar { height: 7px; border-radius: 99px; background: rgba(15, 23, 42, 0.08); overflow: hidden; }
+  html[data-theme="night"] .dkw-bar { background: rgba(255, 255, 255, 0.12); }
+  .dkw-bar i { display: block; height: 100%; border-radius: 99px; }
+
+  /* Right Vital-Signs Clinical Case Card */
+  .dkw-vitals {
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.95);
+    border-radius: 24px;
+    padding: 18px;
+    box-shadow: 0 18px 46px rgba(15, 23, 42, 0.08);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  html[data-theme="night"] .dkw-vitals {
+    background: rgba(15, 23, 42, 0.82);
+    border-color: rgba(94, 234, 212, 0.2);
+  }
+  .dkw-vhd { display: flex; align-items: center; justify-content: space-between; font-weight: 900; font-size: 14px; }
+  .dkw-vrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 10px; border-radius: 12px; background: rgba(15, 23, 42, 0.03); }
+  html[data-theme="night"] .dkw-vrow { background: rgba(255, 255, 255, 0.04); }
+  .dkw-vbadge { font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 99px; }
+  .dkw-vbadge.ok { background: rgba(22, 163, 74, 0.14); color: #15803d; }
+  .dkw-vbadge.warn { background: rgba(239, 68, 68, 0.14); color: #dc2626; }
+  .dkw-copt {
+    display: block; width: 100%; text-align: start; padding: 7px 11px; margin: 4px 0;
+    border-radius: 12px; border: 1px solid var(--hzedge); background: var(--card, #fff);
+    color: var(--hzink); font: 600 12px/1.4 "Cairo", sans-serif; cursor: pointer;
+  }
+  .dkw-copt.ok { background: rgba(22, 163, 74, 0.18); border-color: #16a34a; }
+  .dkw-copt.bad { background: rgba(220, 38, 38, 0.16); border-color: #dc2626; }
+
+  /* ============ IMAGE 1: Split-Screen Clinical Studio (Lesson Pages) ============ */
+  body.ui main#main.wrap.dkles.dkstudio {
+    grid-template-columns: minmax(0, 1fr) 390px !important;
+    column-gap: 24px !important;
+  }
+  body.ui main#main.wrap.dkles.dkstudio > nav.dkout {
+    width: 390px !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    gap: 14px !important;
+    overflow-y: visible !important;
+    max-height: none !important;
+  }
+  .dks-pillbar {
+    display: flex;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.78);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.9);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+  }
+  html[data-theme="night"] .dks-pillbar {
+    background: rgba(15, 23, 42, 0.8);
+    border-color: rgba(94, 234, 212, 0.18);
+  }
+  .dks-tab {
+    flex: 1;
+    padding: 7px 6px;
+    border-radius: 11px;
+    border: 0;
+    background: transparent;
+    color: var(--hzink);
+    font: 800 12px/1.2 "Cairo", sans-serif;
+    cursor: pointer;
+  }
+  .dks-tab.on {
+    background: linear-gradient(135deg, #0f766e, #0d9488);
+    color: #fff;
+    box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
+  }
+  .dks-gcard {
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(255, 255, 255, 0.92);
+    border-radius: 22px;
+    padding: 16px 18px;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.07);
+  }
+  html[data-theme="night"] .dks-gcard {
+    background: rgba(15, 23, 42, 0.82);
+    border-color: rgba(94, 234, 212, 0.2);
+  }
+  .dks-q { font-size: 14px; font-weight: 800; line-height: 1.55; margin: 0 0 10px; }
+  .dks-opt {
+    display: flex; align-items: center; gap: 8px; width: 100%; text-align: start;
+    padding: 9px 12px; margin: 6px 0; border-radius: 14px;
+    border: 1px solid var(--hzedge); background: rgba(255, 255, 255, 0.72);
+    color: var(--hzink); font: 600 12.5px/1.4 "Cairo", sans-serif; cursor: pointer;
+  }
+  html[data-theme="night"] .dks-opt { background: rgba(30, 41, 59, 0.75); }
+  .dks-opt:hover:not(:disabled) { border-color: #0d9488; background: rgba(13, 148, 136, 0.09); }
+  .dks-opt.ok { background: rgba(22, 163, 74, 0.18); border-color: #16a34a; }
+  .dks-opt.bad { background: rgba(220, 38, 38, 0.16); border-color: #dc2626; }
+
+  .dks-tutor {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .dks-tutor img {
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    object-fit: cover;
+    border: 2px solid rgba(13, 148, 136, 0.35);
+    flex: none;
+  }
+  .dks-bubble {
+    background: rgba(13, 148, 136, 0.09);
+    border-radius: 14px;
+    padding: 9px 12px;
+    font-size: 12.5px;
+    line-height: 1.5;
+    flex: 1;
+  }
+  html[data-theme="night"] .dks-bubble { background: rgba(94, 234, 212, 0.1); }
+  .dks-ta {
+    width: 100%; min-height: 160px; box-sizing: border-box; border-radius: 14px;
+    border: 1px solid var(--hzedge); padding: 12px; background: var(--card, #fff);
+    color: var(--hzink); font: 600 13px/1.6 "Cairo", sans-serif; resize: vertical;
+  }
+
+  /* ============ IMAGE 3: Visual Mind-Map Canvas Overlay & Waveform Podcast Bar ============ */
+  .dkmm-wrap {
+    margin: 12px 0;
+    padding: 20px;
+    border-radius: 22px;
+    background: radial-gradient(circle at center, rgba(20, 184, 166, 0.14), rgba(15, 23, 42, 0.92));
+    color: #f8fafc;
+    border: 1px solid rgba(94, 234, 212, 0.3);
+  }
+  .dkmm-center {
+    max-width: 280px;
+    margin: 0 auto 18px;
+    padding: 12px 18px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, rgba(13, 148, 136, 0.45), rgba(14, 165, 233, 0.3));
+    border: 1.5px solid #5eead4;
+    text-align: center;
+    font-weight: 900;
+    font-size: 15px;
+    box-shadow: 0 0 28px rgba(94, 234, 212, 0.25);
+  }
+  .dkmm-branches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .dkmm-node {
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    cursor: pointer;
+    transition: transform 0.15s;
+  }
+  .dkmm-node:nth-child(2n) { border-color: rgba(52, 211, 153, 0.45); }
+  .dkmm-node:nth-child(3n) { border-color: rgba(251, 113, 133, 0.45); }
+  .dkmm-node:hover { transform: translateY(-2px); }
+  .dkmm-node b { display: block; font-size: 13.5px; color: #7dd3fc; margin-bottom: 5px; }
+  .dkmm-node:nth-child(2n) b { color: #6ee7b7; }
+  .dkmm-node:nth-child(3n) b { color: #fda4af; }
+  .dkmm-node p { margin: 0; font-size: 12.5px; line-height: 1.55; opacity: 0.9; transition: filter 0.2s; }
+  .dkmm-node.blur p { filter: blur(5px); user-select: none; }
+
+  .dkpod {
+    position: fixed;
+    bottom: 14px;
+    inset-inline-start: 248px;
+    inset-inline-end: 20px;
+    z-index: 44;
+    max-width: 820px;
+    margin-inline: auto;
+    padding: 10px 18px;
+    border-radius: 20px;
+    background: rgba(15, 23, 42, 0.9);
+    color: #f8fafc;
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(94, 234, 212, 0.3);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: "Cairo", sans-serif;
+  }
+  .dkpod b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 240px; }
+  .dkpod-wave { flex: 1; display: flex; align-items: center; gap: 3px; height: 22px; overflow: hidden; }
+  .dkpod-wave i { flex: 1; min-width: 3px; border-radius: 99px; background: linear-gradient(180deg, #38bdf8, #34d399); opacity: 0.65; transition: height 0.25s; }
+  .dkpod.playing .dkpod-wave i { animation: dkWave 0.9s ease-in-out infinite alternate; opacity: 1; }
+  .dkpod-wave i:nth-child(2n) { animation-delay: 0.18s; }
+  .dkpod-wave i:nth-child(3n) { animation-delay: 0.34s; }
+  @keyframes dkWave { from { height: 5px; } to { height: 20px; } }
+  .dkpod button {
+    padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(94, 234, 212, 0.35);
+    background: rgba(255, 255, 255, 0.1); color: #fff; font: 700 12px/1.2 "Cairo", sans-serif; cursor: pointer;
+  }
+  body.dkpod-on { padding-bottom: 84px; }
+}
+@media (max-width: 1023px) {
+  .dkw-shell, .dkm-bar, .dkpod, .dkmm-wrap { display: none !important; }
+}
