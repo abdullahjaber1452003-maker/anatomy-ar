@@ -37,8 +37,17 @@
     var lk = d.createElement("link");
     lk.id = "dkm-studio-css";
     lk.rel = "stylesheet";
-    lk.href = "assets/desk-studio.css?v=20261204c";
+    lk.href = "assets/desk-studio.css?v=20261206a";
     (d.head || d.documentElement).appendChild(lk);
+  }
+
+  function ensureScript(src, readyCheck, cb) {
+    if (readyCheck()) { cb(); return; }
+    var sc = d.createElement("script");
+    sc.src = src;
+    sc.onload = function () { cb(); };
+    sc.onerror = function () { cb(); };
+    (d.head || d.body || d.documentElement).appendChild(sc);
   }
 
   /* ---------------- 1. Sidebar Switcher ---------------- */
@@ -69,18 +78,35 @@
         b.classList.toggle("on", next);
         togglePodBar(next);
       } else if (k === "slides") {
-        var firstOpen = d.querySelector("details.topic[open]") || d.querySelector("details.topic");
-        if (firstOpen && w.NursinSlides) {
-          var sb = firstOpen.querySelector(".nsl-btn");
-          if (sb) { sb.click(); return; }
-        }
-        if (w.NursinSlides) w.NursinSlides.open({ title: d.title, subTitle: "nursin.store", body: d.querySelector("main#main"), lid: "" });
+        openSlidesSmart();
       }
     });
     var br = side.querySelector(".dkbr");
     if (br && br.nextSibling) side.insertBefore(box, br.nextSibling);
     else if (ft) side.insertBefore(box, ft);
     else side.appendChild(box);
+  }
+
+  function openSlidesSmart() {
+    ensureScript("assets/slides.js?v=20261206a", function () { return !!w.NursinSlides; }, function () {
+      if (!w.NursinSlides) return;
+      var firstOpen = d.querySelector("details.topic[open]") || d.querySelector("details.topic");
+      if (firstOpen) {
+        var sb = firstOpen.querySelector(".nsl-btn");
+        if (sb) { sb.click(); return; }
+        var bd = firstOpen.querySelector(".tbody") || firstOpen;
+        var sum = firstOpen.querySelector("summary");
+        w.NursinSlides.open({
+          title: (sum && sum.textContent ? sum.textContent.replace(/\s+/g, " ").trim() : d.title),
+          subTitle: d.title,
+          body: bd,
+          lid: firstOpen.getAttribute("data-lid") || ""
+        });
+        return;
+      }
+      if (w.NursinSlides.pick) w.NursinSlides.pick();
+      else w.NursinSlides.open(null);
+    });
   }
 
   /* ---------------- 2. Image 2: Ward Command Center on index.html ---------------- */
@@ -168,6 +194,12 @@
           '<div class="dkw-vrow"><span class="small"><b>SpO₂</b> 98%</span><svg width="110" height="22" viewBox="0 0 110 22"><path d="M0 15 Q20 8, 40 14 T80 10 T110 13" fill="none" stroke="#16a34a" stroke-width="2"/></svg><span class="dkw-vbadge ok">Normal</span></div>' +
           '<div id="dkw-cbox">' + renderCaseHtml() + "</div>" +
         "</div>" +
+      "</div>" +
+      '<div class="dkw-strat" aria-label="استراتيجيات المذاكرة والامتحان">' +
+        '<a class="dkw-stcard" href="learn.html"><span>🧠</span><div><b>الاستدعاء النشط</b><small>اقرأ فقرة واختبر حالك فوراً</small></div></a>' +
+        '<a class="dkw-stcard" href="quiz.html?t=review"><span>🔁</span><div><b>التكرار المتباعد</b><small>راجع الأسئلة المستحقّة اليوم</small></div></a>' +
+        '<a class="dkw-stcard" href="midterm.html"><span>🎯</span><div><b>فخاخ الامتحان + 25/5</b><small>تدرّب على أسئلة الـ LT الصعبة</small></div></a>' +
+        '<button type="button" class="dkw-stcard" id="dkw-st-slides"><span>🎞️</span><div><b>سلايدات &amp; الورقة البيضا</b><small>حوّل أي درس لسلايدات PDF</small></div></button>' +
       "</div>";
 
     main.insertBefore(wbox, hz);
@@ -213,6 +245,8 @@
       cIdx = (cIdx + 1) % pool.length;
       cbox.innerHTML = renderCaseHtml();
     });
+    var stSl = d.getElementById("dkw-st-slides");
+    if (stSl) stSl.addEventListener("click", function () { openSlidesSmart(); });
   }
 
   /* ---------------- 3. Image 1 & 3: Split-Screen Studio + Visual Mind-Map on Lesson Pages ---------------- */
@@ -387,62 +421,82 @@
       return;
     }
     if (old || !wide()) return;
-    var bar = d.createElement("div");
-    bar.id = "dkpod";
-    bar.className = "dkpod";
-    var eps = (w.PODCAST && w.PODCAST.episodes) || [
-      { title: "🎙️ بودكاست: جلطة القلب (Infarctus)", src: "assets/discuss-audio/cardio-infarctus.mp3" },
-      { title: "🎙️ بودكاست: قصور القلب والأدوية", src: "assets/discuss-audio/cardio-ic.mp3" },
-      { title: "🎙️ بودكاست: غازات الدم ABG", src: "assets/discuss-audio/rea-r1.mp3" }
-    ];
-    var ei = 0, spd = 1;
-    var waves = "";
-    for (var i = 0; i < 24; i++) {
-      var ht = 6 + ((i * 7) % 14);
-      waves += '<i style="height:' + ht + 'px"></i>';
-    }
-    bar.innerHTML =
-      '<button type="button" id="dkp-play">▶ تشغيل</button>' +
-      '<b id="dkp-ttl">' + esc(eps[0].title || eps[0].t || "بودكاست المراجعة") + "</b>" +
-      '<div class="dkpod-wave" aria-hidden="true">' + waves + "</div>" +
-      '<button type="button" id="dkp-spd">1x</button>' +
-      '<button type="button" id="dkp-next">التالي ⏭</button>' +
-      '<button type="button" id="dkp-x">✕</button>';
-    d.body.appendChild(bar);
-    d.body.classList.add("dkpod-on");
-
-    podAudio = new Audio(eps[0].src || eps[0].audio || "");
-    var pb = d.getElementById("dkp-play"), ttl = d.getElementById("dkp-ttl");
-    pb.addEventListener("click", function () {
-      if (podAudio.paused) {
-        podAudio.play().catch(function () {});
-        pb.textContent = "⏸️ إيقاف";
-        bar.classList.add("playing");
-      } else {
-        podAudio.pause();
-        pb.textContent = "▶ تشغيل";
-        bar.classList.remove("playing");
+    ensureScript("assets/podcast-data.js?v=20261206a", function () { return !!(w.NPODCAST && w.NPODCAST.length); }, function () {
+      if (!lsGet(POD_K, false) || d.getElementById("dkpod")) return;
+      var eps = (w.NPODCAST && w.NPODCAST.length) ? w.NPODCAST : [
+        { title: "الفرق بين الذبحة (Angor) والجلطة القلبية (Infarctus)", audio: "assets/podcasts/ep01.mp3", e: "🫀" },
+        { title: "مقياس غلاسكو (Glasgow) بـ ٣ دقايق", audio: "assets/podcasts/ep02.mp3", e: "🧠" },
+        { title: "قاعدة الـ ABG السريعة", audio: "assets/podcasts/ep03.mp3", e: "🚑" }
+      ];
+      var bar = d.createElement("div");
+      bar.id = "dkpod";
+      bar.className = "dkpod";
+      var ei = 0, spd = 1;
+      var waves = "";
+      for (var i = 0; i < 20; i++) {
+        var ht = 6 + ((i * 7) % 14);
+        waves += '<i style="height:' + ht + 'px"></i>';
       }
-    });
-    d.getElementById("dkp-spd").addEventListener("click", function () {
-      spd = spd === 1 ? 1.25 : spd === 1.25 ? 1.5 : 1;
-      podAudio.playbackRate = spd;
-      this.textContent = spd + "x";
-    });
-    d.getElementById("dkp-next").addEventListener("click", function () {
-      ei = (ei + 1) % eps.length;
-      podAudio.src = eps[ei].src || eps[ei].audio || "";
-      podAudio.playbackRate = spd;
-      ttl.textContent = eps[ei].title || eps[ei].t || "حلقة " + (ei + 1);
-      podAudio.play().catch(function () {});
-      pb.textContent = "⏸️ إيقاف";
-      bar.classList.add("playing");
-    });
-    d.getElementById("dkp-x").addEventListener("click", function () {
-      lsSet(POD_K, false);
-      togglePodBar(false);
-      var pBtn = d.querySelector("[data-dkm='pod']");
-      if (pBtn) pBtn.classList.remove("on");
+      var opts = eps.map(function (ep, idx) {
+        return '<option value="' + idx + '">' + esc((ep.e ? ep.e + " " : "") + (ep.title || "حلقة " + (idx + 1))) + "</option>";
+      }).join("");
+      bar.innerHTML =
+        '<button type="button" id="dkp-prev" aria-label="الحلقة السابقة">⏮</button>' +
+        '<button type="button" id="dkp-play">▶ تشغيل</button>' +
+        '<select id="dkp-sel" aria-label="اختر حلقة البودكاست">' + opts + "</select>" +
+        '<div class="dkpod-wave" aria-hidden="true">' + waves + "</div>" +
+        '<button type="button" id="dkp-spd">1x</button>' +
+        '<button type="button" id="dkp-next" aria-label="الحلقة التالية">⏭</button>' +
+        '<button type="button" id="dkp-x" aria-label="إغلاق">✕</button>';
+      d.body.appendChild(bar);
+      d.body.classList.add("dkpod-on");
+
+      podAudio = new Audio(eps[0].audio || "");
+      podAudio.preload = "metadata";
+      var pb = d.getElementById("dkp-play"), sel = d.getElementById("dkp-sel");
+      function setPlayingUI(on) {
+        pb.textContent = on ? "⏸️ إيقاف" : "▶ تشغيل";
+        bar.classList.toggle("playing", !!on);
+      }
+      function loadAndPlay(nextIdx, autoPlay) {
+        ei = (nextIdx + eps.length) % eps.length;
+        if (sel) sel.value = String(ei);
+        podAudio.src = eps[ei].audio || "";
+        podAudio.playbackRate = spd;
+        if (autoPlay) {
+          var p = podAudio.play();
+          if (p && p.then) p.then(function () { setPlayingUI(true); }, function () { setPlayingUI(false); });
+          else setPlayingUI(true);
+        } else {
+          setPlayingUI(false);
+        }
+      }
+      podAudio.addEventListener("ended", function () { loadAndPlay(ei + 1, true); });
+      podAudio.addEventListener("error", function () { setPlayingUI(false); });
+      pb.addEventListener("click", function () {
+        if (podAudio.paused) {
+          var p = podAudio.play();
+          if (p && p.then) p.then(function () { setPlayingUI(true); }, function () { setPlayingUI(false); });
+          else setPlayingUI(true);
+        } else {
+          podAudio.pause();
+          setPlayingUI(false);
+        }
+      });
+      if (sel) sel.addEventListener("change", function () { loadAndPlay(+sel.value, true); });
+      d.getElementById("dkp-spd").addEventListener("click", function () {
+        spd = spd === 1 ? 1.25 : spd === 1.25 ? 1.5 : 1;
+        podAudio.playbackRate = spd;
+        this.textContent = spd + "x";
+      });
+      d.getElementById("dkp-prev").addEventListener("click", function () { loadAndPlay(ei - 1, true); });
+      d.getElementById("dkp-next").addEventListener("click", function () { loadAndPlay(ei + 1, true); });
+      d.getElementById("dkp-x").addEventListener("click", function () {
+        lsSet(POD_K, false);
+        togglePodBar(false);
+        var pBtn = d.querySelector("[data-dkm='pod']");
+        if (pBtn) pBtn.classList.remove("on");
+      });
     });
   }
 

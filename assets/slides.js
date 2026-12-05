@@ -1,9 +1,10 @@
 /* 🎞️ NotebookLM-style Visual Slide Deck & PDF Exporter (assets/slides.js)
-   Turns any lesson on nursin.store into clean 16:9 visual presentation slides + 1-click PDF export (@media print).
+   Turns any real lesson on nursin.store into clean 16:9 visual presentation slides + 1-click PDF export (@media print).
+   If opened from a non-lesson page (e.g. Home sidebar), shows a Lesson Picker and fetches the chosen lesson's real HTML.
    ES5 compatible. */
 (function (w, d) {
   "use strict";
-  if (w.NursinSlides) return;
+  if (w.NursinSlides && w.NursinSlides.v === 2) return;
 
   var THEME_K = "nursin_slide_theme_v1";
   function esc(s) {
@@ -29,29 +30,29 @@
       ".nsl-btn{display:inline-flex;align-items:center;gap:5px;padding:6px 12px;border-radius:999px;border:1px solid rgba(15,118,110,.35);background:rgba(15,118,110,.1);color:#0f766e;font:700 12.5px/1.3 'Cairo',sans-serif;cursor:pointer;text-decoration:none;transition:transform .12s,background .15s}" +
       "html[data-theme='night'] .nsl-btn{color:#5fd6c6;border-color:rgba(95,214,198,.4);background:rgba(95,214,198,.12)}" +
       ".nsl-btn:hover{background:rgba(15,118,110,.18);transform:translateY(-1px)}" +
-      ".nsl-ov{position:fixed;inset:0;z-index:9990;background:rgba(9,14,22,.84);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;flex-direction:column;font-family:'Cairo',system-ui,sans-serif;color:#fff}" +
+      ".nsl-ov{position:fixed;inset:0;z-index:9990;background:rgba(9,14,22,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;flex-direction:column;font-family:'Cairo',system-ui,sans-serif;color:#fff}" +
       ".nsl-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;border-bottom:1px solid rgba(255,255,255,.12);flex-wrap:wrap}" +
       ".nsl-top b{font-size:15px}" +
       ".nsl-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}" +
       ".nsl-tbtn{padding:6px 11px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font:700 12.5px/1.2 'Cairo',sans-serif;cursor:pointer}" +
       ".nsl-tbtn.on{background:#0f766e;border-color:#5fd6c6}" +
       ".nsl-pdf{background:linear-gradient(135deg,#0f766e,#0d9488);border-color:transparent;padding:7px 14px}" +
-      ".nsl-stage{flex:1;display:flex;align-items:center;justify-content:center;padding:18px;overflow:hidden;position:relative}" +
+      ".nsl-stage{flex:1;display:flex;align-items:center;justify-content:center;padding:18px;overflow:auto;position:relative}" +
       ".nsl-card{width:100%;max-width:960px;aspect-ratio:16/9;max-height:100%;border-radius:22px;padding:34px 40px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 24px 64px rgba(0,0,0,.45);overflow-y:auto;position:relative}" +
       ".nsl-card[data-st='teal']{background:linear-gradient(145deg,#ffffff 0%,#f0fdfa 100%);color:#132a2e;border:1px solid #ccfbf1}" +
       ".nsl-card[data-st='dark']{background:linear-gradient(145deg,#0f172a 0%,#1e293b 100%);color:#f1f5f9;border:1px solid rgba(95,214,198,.25)}" +
       ".nsl-card[data-st='paper']{background:linear-gradient(145deg,#fffdf7 0%,#fef3c7 100%);color:#292524;border:1px solid #fde68a}" +
       ".nsl-kicker{font-size:12px;font-weight:800;letter-spacing:.3px;opacity:.72;display:flex;align-items:center;justify-content:space-between;gap:8px}" +
-      ".nsl-h{font-size:clamp(20px,2.6vw,30px);font-weight:900;margin:8px 0 14px;line-height:1.3}" +
+      ".nsl-h{font-size:clamp(20px,2.5vw,28px);font-weight:900;margin:8px 0 14px;line-height:1.35}" +
       ".nsl-card[data-st='teal'] .nsl-h{color:#0f766e}" +
       ".nsl-card[data-st='dark'] .nsl-h{color:#5fd6c6}" +
       ".nsl-card[data-st='paper'] .nsl-h{color:#92400e}" +
-      ".nsl-list{margin:0;padding:0 18px 0 0;font-size:clamp(14px,1.45vw,17px);line-height:1.75}" +
+      ".nsl-list{margin:0;padding:0 18px 0 0;font-size:clamp(14px,1.4vw,16.5px);line-height:1.75}" +
       ".nsl-list li{margin-bottom:8px}" +
       ".nsl-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}" +
       ".nsl-pill{padding:5px 12px;border-radius:999px;background:rgba(15,118,110,.12);font:700 13px/1.3 'Cairo',sans-serif}" +
       ".nsl-card[data-st='dark'] .nsl-pill{background:rgba(95,214,198,.16);color:#99f6e4}" +
-      ".nsl-tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:8px}" +
+      ".nsl-tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}" +
       ".nsl-tbl th,.nsl-tbl td{border:1px solid rgba(127,127,127,.25);padding:7px 10px;text-align:start}" +
       ".nsl-tbl th{background:rgba(15,118,110,.12);font-weight:800}" +
       ".nsl-foot{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;opacity:.65;padding-top:10px;border-top:1px solid rgba(127,127,127,.18)}" +
@@ -59,6 +60,12 @@
       ".nsl-dots{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:60%}" +
       ".nsl-dot{width:10px;height:10px;border-radius:99px;border:0;background:rgba(255,255,255,.28);cursor:pointer;padding:0}" +
       ".nsl-dot.on{width:26px;background:#5fd6c6}" +
+      ".nsl-pick{width:100%;max-width:760px;max-height:80vh;overflow-y:auto;background:rgba(15,23,42,.92);border:1px solid rgba(94,234,212,.25);border-radius:22px;padding:22px 24px}" +
+      ".nsl-pick input{width:100%;box-sizing:border-box;padding:10px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.08);color:#fff;font:700 14px 'Cairo',sans-serif;margin:10px 0 14px}" +
+      ".nsl-pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}" +
+      ".nsl-pitem{text-align:start;padding:10px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);color:#fff;font:700 13px/1.4 'Cairo',sans-serif;cursor:pointer}" +
+      ".nsl-pitem:hover{border-color:#5fd6c6;background:rgba(15,118,110,.3)}" +
+      ".nsl-pitem small{display:block;font-size:11px;opacity:.7;margin-bottom:2px}" +
       "#nsl-print{display:none}" +
       "@media (max-width:700px){.nsl-card{aspect-ratio:auto;min-height:70vh;padding:20px 18px}}" +
       "@media print{" +
@@ -72,14 +79,25 @@
     (d.head || d.documentElement).appendChild(s);
   }
 
+  function cleanClone(bodyEl) {
+    if (!bodyEl) return null;
+    var cl = bodyEl.cloneNode(true);
+    var rm = cl.querySelectorAll(".lqz,.pqz,.partq,.adx,.ad-slot,.rtrow,.rtmore,.pask-qrow,.pask-box,.nlrow,.nbtn,.nsl-btn,.dkmm-wrap,.quickcheat,button,script,style,nav,form");
+    for (var i = 0; i < rm.length; i++) {
+      if (rm[i].parentNode) rm[i].parentNode.removeChild(rm[i]);
+    }
+    return cl;
+  }
+
   function extractSlides(title, subTitle, bodyEl, lid) {
+    var cleanEl = cleanClone(bodyEl);
     var slides = [];
     var frTerms = [], seenFr = {};
-    var rawTxt = textOf(bodyEl);
+    var rawTxt = textOf(cleanEl);
     var mFr = rawTxt.match(/\b[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ0-9'\-]{3,}(?:\s+[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ0-9'\-]{2,})?/g) || [];
     for (var i = 0; i < mFr.length && frTerms.length < 10; i++) {
       var k = mFr[i].toLowerCase();
-      if (!seenFr[k] && !/^(https?|html|class|true|false)$/i.test(k)) { seenFr[k] = 1; frTerms.push(mFr[i]); }
+      if (!seenFr[k] && !/^(https?|html|class|true|false|nursin|store)$/i.test(k)) { seenFr[k] = 1; frTerms.push(mFr[i]); }
     }
 
     slides.push({
@@ -87,34 +105,33 @@
       title: title,
       bullets: [
         "ملخّص منظّم على طريقة NotebookLM جاهز للمراجعة والطباعة PDF.",
-        frTerms.length ? "أهم المصطلحات بالدرس:" : "مراجعة سريعة لأهم النقاط السريرية والامتحانية."
+        frTerms.length ? "أبرز المصطلحات الطبية والفرنسية بالدرس:" : "مراجعة سريعة لأهم النقاط السريرية والامتحانية."
       ],
       pills: frTerms
     });
 
-    if (bodyEl) {
-      var kids = bodyEl.children || [];
+    if (cleanEl) {
+      var kids = cleanEl.children || [];
       var curTitle = title, curBullets = [], curTable = "";
       function flush() {
         if (curBullets.length || curTable) {
-          slides.push({ kicker: title, title: curTitle, bullets: curBullets.slice(0, 6), table: curTable });
-          if (curBullets.length > 6) {
-            for (var x = 6; x < curBullets.length; x += 6) {
-              slides.push({ kicker: title, title: curTitle + " (تابع)", bullets: curBullets.slice(x, x + 6), table: "" });
+          slides.push({ kicker: title, title: curTitle, bullets: curBullets.slice(0, 5), table: curTable });
+          if (curBullets.length > 5) {
+            for (var x = 5; x < curBullets.length; x += 5) {
+              slides.push({ kicker: title, title: curTitle + " (تابع)", bullets: curBullets.slice(x, x + 5), table: "" });
             }
           }
         }
         curBullets = []; curTable = "";
       }
-      for (var c = 0; c < kids.length; c++) {
-        var el = kids[c];
-        if (!el || el.nodeType !== 1) continue;
-        if (/^(BUTTON|SCRIPT|STYLE)$/.test(el.tagName)) continue;
-        if (el.className && /\b(lqz|pqz|partq|adx|ad-slot|rtrow|rtmore|pask-|nlrow|nbtn)\b/.test(el.className)) continue;
+      function walkBlock(el) {
+        if (!el || el.nodeType !== 1) return;
+        if (/^(BUTTON|SCRIPT|STYLE|NAV|FORM)$/.test(el.tagName)) return;
         if (/^H[1-6]$/.test(el.tagName) || (el.classList && el.classList.contains("qlab"))) {
           flush();
-          curTitle = textOf(el).replace(/[:：]\s*$/, "") || curTitle;
-          continue;
+          var htxt = textOf(el).replace(/[:：]\s*$/, "");
+          if (htxt && htxt.length > 2) curTitle = htxt;
+          return;
         }
         if (el.tagName === "TABLE" || (el.classList && el.classList.contains("lawtbl"))) {
           var tbl = el.tagName === "TABLE" ? el : el.querySelector("table");
@@ -122,7 +139,7 @@
             flush();
             curTable = '<table class="nsl-tbl">' + tbl.innerHTML + "</table>";
             flush();
-            continue;
+            return;
           }
         }
         if (el.tagName === "UL" || el.tagName === "OL") {
@@ -131,16 +148,21 @@
             var lt = textOf(lis[li]);
             if (lt && lt.length > 4) curBullets.push(lt);
           }
-          if (curBullets.length >= 6) flush();
-          continue;
+          if (curBullets.length >= 5) flush();
+          return;
+        }
+        if (/^(DIV|SECTION|ARTICLE)$/.test(el.tagName) && el.children && el.children.length > 1 && textOf(el).length > 350) {
+          for (var k2 = 0; k2 < el.children.length; k2++) walkBlock(el.children[k2]);
+          return;
         }
         var pt = textOf(el);
-        if (pt && pt.length > 10 && !/اسأل عثمان|كويز هالجزء|أدوات إضافية/.test(pt)) {
-          if (pt.length > 210) pt = pt.slice(0, 207) + "…";
+        if (pt && pt.length > 10 && !/اسأل عثمان|كويز هالجزء|أدوات إضافية|خريطة ذهنية/.test(pt)) {
+          if (pt.length > 220) pt = pt.slice(0, 217) + "…";
           curBullets.push(pt);
           if (curBullets.length >= 5) flush();
         }
       }
+      for (var c = 0; c < kids.length; c++) walkBlock(kids[c]);
       flush();
     }
 
@@ -169,8 +191,8 @@
       }
     }
 
-    if (slides.length === 1) {
-      slides.push({ kicker: title, title: "نقاط أساسية للمراجعة", bullets: [rawTxt.slice(0, 320) + (rawTxt.length > 320 ? "…" : "")] });
+    if (slides.length === 1 && rawTxt) {
+      slides.push({ kicker: title, title: "نقاط أساسية للمراجعة", bullets: [rawTxt.slice(0, 340) + (rawTxt.length > 340 ? "…" : "")] });
     }
     return slides;
   }
@@ -190,11 +212,87 @@
     return h;
   }
 
+  function openPicker() {
+    injectCss();
+    var old = d.getElementById("nsl-ov");
+    if (old) old.remove();
+    var ov = d.createElement("div");
+    ov.id = "nsl-ov";
+    ov.className = "nsl-ov";
+    var L = (w.NLESSONS && w.NLESSONS.list) || [];
+    var SB = (w.NLESSONS && w.NLESSONS.subjects) || {};
+
+    function drawList(q) {
+      q = String(q || "").trim().toLowerCase();
+      var items = L.filter(function (x) {
+        var sn = (SB[x.s] && SB[x.s].ar) || x.s;
+        return !q || x.n.toLowerCase().indexOf(q) > -1 || sn.toLowerCase().indexOf(q) > -1;
+      }).slice(0, 36);
+      var grid = ov.querySelector(".nsl-pgrid");
+      if (!grid) return;
+      grid.innerHTML = items.map(function (x) {
+        var sn = (SB[x.s] && SB[x.s].ar) || x.s;
+        var lid = x.s + ":" + (x.l || x.t);
+        return '<button type="button" class="nsl-pitem" data-href="' + esc(x.href) + '" data-lid="' + esc(lid) + '" data-title="' + esc(x.n) + '" data-sub="' + esc(sn) + '"><small>' + esc(sn) + "</small>" + esc(x.n) + "</button>";
+      }).join("");
+    }
+
+    ov.innerHTML =
+      '<div class="nsl-top"><b>🎞️ اختر درساً لتحويله إلى سلايدات و PDF</b>' +
+      '<button type="button" class="nsl-tbtn" data-nsla="close">✕</button></div>' +
+      '<div class="nsl-stage"><div class="nsl-pick">' +
+      '<b style="font-size:15px">ابحث أو اختر أي درس:</b>' +
+      '<input type="search" id="nsl-q" placeholder="اكتب اسم الدرس أو المادة (مثال: قلب، دم، أدوية...)">' +
+      '<div class="nsl-pgrid"></div></div></div>';
+
+    d.body.appendChild(ov);
+    drawList("");
+    var inp = d.getElementById("nsl-q");
+    if (inp) inp.addEventListener("input", function () { drawList(inp.value); });
+
+    ov.addEventListener("click", function (e) {
+      var c = e.target.closest && e.target.closest("[data-nsla='close']");
+      if (c) { ov.remove(); return; }
+      var b = e.target.closest && e.target.closest(".nsl-pitem");
+      if (!b) return;
+      var href = b.getAttribute("data-href"), lid = b.getAttribute("data-lid"), ttl = b.getAttribute("data-title"), sub = b.getAttribute("data-sub");
+      var stg = ov.querySelector(".nsl-stage");
+      if (stg) stg.innerHTML = '<p style="font-size:16px">⏳ جاري تجهيز سلايدات <b>' + esc(ttl) + "</b>…</p>";
+      var pg = href.split("#")[0], an = href.split("#")[1] || "";
+      var fr = d.createElement("iframe");
+      fr.setAttribute("aria-hidden", "true");
+      fr.style.cssText = "position:absolute;width:1px;height:1px;left:-9999px;top:0;border:0;opacity:0";
+      fr.src = pg + "?embed=1" + (an ? "#" + an : "");
+      var done = false, t0 = Date.now();
+      var tm = setInterval(function () {
+        if (done) return;
+        var D2 = null; try { D2 = fr.contentDocument; } catch (er) {}
+        if (D2) {
+          var el = an ? D2.getElementById(an) : (D2.querySelector("details.topic") || D2.querySelector("main"));
+          if (el && (el.innerText || "").trim().length > 80) {
+            done = true; clearInterval(tm);
+            var body = el.querySelector(".tbody") || el;
+            ov.remove();
+            fr.remove();
+            openDeck({ title: ttl, subTitle: sub, body: body, lid: lid });
+            return;
+          }
+        }
+        if (Date.now() - t0 > 12000) {
+          done = true; clearInterval(tm); fr.remove();
+          if (stg) stg.innerHTML = '<p>تعذّر تحميل الدرس — <a href="' + esc(href) + '" style="color:#5fd6c6">افتح صفحة الدرس مباشرة</a></p>';
+        }
+      }, 250);
+      d.body.appendChild(fr);
+    });
+  }
+
   function openDeck(opts) {
     injectCss();
-    var title = (opts && opts.title) || d.title || "ملخّص الدرس";
-    var subTitle = (opts && opts.subTitle) || "nursin.store";
-    var slides = extractSlides(title, subTitle, opts && opts.body, opts && opts.lid);
+    if (!opts || !opts.body) { openPicker(); return; }
+    var title = opts.title || d.title || "ملخّص الدرس";
+    var subTitle = opts.subTitle || "nursin.store";
+    var slides = extractSlides(title, subTitle, opts.body, opts.lid);
     var idx = 0, st = getTheme();
 
     var old = d.getElementById("nsl-ov");
@@ -210,20 +308,21 @@
         return '<button type="button" class="nsl-dot' + (i === idx ? " on" : "") + '" data-nsli="' + i + '" aria-label="Slide ' + (i + 1) + '"></button>';
       }).join("");
       ov.innerHTML =
-        '<div class="nsl-top"><b>🎞️ سلايدات الدرس (' + slides.length + ')</b>' +
+        '<div class="nsl-top"><b>🎞️ ' + esc(title) + " (" + slides.length + " شرائح)</b>" +
         '<div class="nsl-acts">' +
+        '<button type="button" class="nsl-tbtn" data-nsla="pick">📚 درس آخر</button>' +
         '<button type="button" class="nsl-tbtn' + (st === "teal" ? " on" : "") + '" data-nslt="teal">🩺 طبي</button>' +
         '<button type="button" class="nsl-tbtn' + (st === "dark" ? " on" : "") + '" data-nslt="dark">🌙 داكن</button>' +
         '<button type="button" class="nsl-tbtn' + (st === "paper" ? " on" : "") + '" data-nslt="paper">📜 ورقي</button>' +
         '<button type="button" class="nsl-tbtn nsl-pdf" data-nsla="pdf">📄 حفظ PDF / طباعة</button>' +
         '<button type="button" class="nsl-tbtn" data-nsla="close">✕</button>' +
-        '</div></div>' +
-        '<div class="nsl-stage">' + renderSlideCard(slides[idx], idx, slides.length, st) + '</div>' +
+        "</div></div>" +
+        '<div class="nsl-stage">' + renderSlideCard(slides[idx], idx, slides.length, st) + "</div>" +
         '<div class="nsl-nav">' +
-        '<button type="button" class="nsl-tbtn" data-nsla="prev"' + (idx === 0 ? " disabled" : "") + '>→ السابق</button>' +
-        '<div class="nsl-dots">' + dots + '</div>' +
-        '<button type="button" class="nsl-tbtn" data-nsla="next"' + (idx >= slides.length - 1 ? " disabled" : "") + '>التالي ←</button>' +
-        '</div>';
+        '<button type="button" class="nsl-tbtn" data-nsla="prev"' + (idx === 0 ? " disabled" : "") + ">→ السابق</button>" +
+        '<div class="nsl-dots">' + dots + "</div>" +
+        '<button type="button" class="nsl-tbtn" data-nsla="next"' + (idx >= slides.length - 1 ? " disabled" : "") + ">التالي ←</button>" +
+        "</div>";
     }
 
     function printPdf() {
@@ -258,6 +357,7 @@
       if (th) { st = th; setTheme(th); draw(); return; }
       if (si != null) { idx = +si; draw(); return; }
       if (act === "close") close();
+      else if (act === "pick") { close(); openPicker(); }
       else if (act === "prev" && idx > 0) { idx--; draw(); }
       else if (act === "next" && idx < slides.length - 1) { idx++; draw(); }
       else if (act === "pdf") printPdf();
@@ -289,6 +389,8 @@
           var lid = dEl.getAttribute("data-lid") || "";
           if (!lid && dEl.id) {
             var pg = (location.pathname.split("/").pop() || "").replace(/\.html$/i, "");
+            var mapPg = { preventive: "prev", community: "comm" };
+            pg = mapPg[pg] || pg;
             if (pg) lid = pg + ":" + dEl.id.replace(/-p\d+$/, "");
           }
           openDeck({ title: t, subTitle: d.title, body: b.parentNode, lid: lid });
@@ -298,7 +400,7 @@
     }
   }
 
-  w.NursinSlides = { open: openDeck, attach: attachToLessons };
+  w.NursinSlides = { v: 2, open: openDeck, pick: openPicker, attach: attachToLessons };
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", function () { setTimeout(attachToLessons, 700); setTimeout(attachToLessons, 2200); });
   else { setTimeout(attachToLessons, 700); setTimeout(attachToLessons, 2200); }
 })(window, document);
