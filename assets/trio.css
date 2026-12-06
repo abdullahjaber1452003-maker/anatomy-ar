@@ -1,9 +1,7 @@
 /* 👨‍🏫 فريق الأساتذة الثلاثة (عثمان + عصام + مس إيفي) — assets/trio.css
-   Implements:
-   • Mobile Light Glass Design (exact match to approved mockup):
-     Compact Top Bar -> Trio Hero -> Quick Pill Strip -> 2x2 Institute & Exam Tools -> 2x2 Subject Progress Rings
-   • Mobile Dark Teal OLED Design (Night theme): Live Trio Session + 3 Color-Coded Cards + Mini-Quiz + Readiness Gauge
-   • Lesson Trio Strip on all lesson pages (Mobile + Desktop) */
+   Mobile Light & Dark Glass Design:
+   Compact Top Bar -> Trio Hero -> Interactive Tab Strip (🧭 مسار اليوم | 🏫 المعهد والإتقان | 📊 بطاقات التقدّم | 🏥 لايف | 🎯 امتحان LT)
+   Showing ONLY the active tab panel below so the page stays super clean and «مسار اليوم» is always right there! */
 
 .trio-av{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid rgba(13,148,136,.28);background:#e6fffa;transition:transform .18s,box-shadow .18s,border-color .18s}
 .trio-card{margin:10px 0 14px;padding:16px;border-radius:24px;background:rgba(255,255,255,.9);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.96);box-shadow:0 16px 40px rgba(15,23,42,.08);font-family:"Cairo",system-ui,sans-serif}
@@ -17,31 +15,35 @@
     color:#ecfeff!important;
   }
 
-  /* Replace old cluttered mobile home blocks cleanly without breaking #hz JS hooks */
+  /* Hide old cluttered mobile blocks; show .hzpath ONLY when tab === "path" (body.trio-tab-path) */
   body.home.hz .hztop,
   body.home.hz .hzlivew,
   body.home.hz .hzsugw,
   body.home.hz .hzsubw{display:none!important}
   body.home.hz .hzpath{display:none!important}
-  body.home.hz.trio-show-path .hzpath{display:block!important;margin-top:12px}
+  body.home.hz.trio-tab-path .hzpath{
+    display:block!important;
+    margin-top:4px;
+    background:rgba(255,255,255,.88)!important;
+    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+    border:1.5px solid rgba(255,255,255,.96)!important;
+    border-radius:24px!important;
+    box-shadow:0 16px 40px rgba(15,118,110,.08)!important;
+  }
+  html[data-theme="night"] body.home.hz.trio-tab-path .hzpath{
+    background:rgba(6,40,37,.84)!important;
+    border-color:rgba(94,234,212,.22)!important;
+  }
 
   /* Compact Apple-Glass Top Header */
-  .trio-topbar{
-    display:flex;align-items:center;justify-content:space-between;gap:10px;
-    padding:4px 2px 10px;font-family:"Cairo",system-ui,sans-serif;
-  }
+  .trio-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px 10px;font-family:"Cairo",system-ui,sans-serif}
   .trio-user{display:flex;align-items:center;gap:9px;text-decoration:none;color:#0f292e}
   .trio-user img,.trio-user .trio-uav{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid #fff;box-shadow:0 4px 12px rgba(15,23,42,.1);display:flex;align-items:center;justify-content:center;background:#ccfbf1;font-weight:900}
   .trio-user b{display:block;font-size:13.5px;font-weight:900;line-height:1.2}
   .trio-user small{display:block;font-size:11px;color:#0f766e;font-weight:700}
   .trio-brand{font-size:13.5px;font-weight:900;color:#0f766e;letter-spacing:.2px;opacity:.85}
   .trio-tacts{display:flex;align-items:center;gap:6px}
-  .trio-ibtn{
-    width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.95);
-    background:rgba(255,255,255,.82);backdrop-filter:blur(12px);
-    box-shadow:0 4px 12px rgba(15,23,42,.06);font-size:16px;
-    display:flex;align-items:center;justify-content:center;cursor:pointer;color:#0f292e;
-  }
+  .trio-ibtn{width:36px;height:36px;border-radius:50%;border:1px solid rgba(255,255,255,.95);background:rgba(255,255,255,.82);backdrop-filter:blur(12px);box-shadow:0 4px 12px rgba(15,23,42,.06);font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#0f292e}
   html[data-theme="night"] .trio-user{color:#ecfeff}
   html[data-theme="night"] .trio-user small,html[data-theme="night"] .trio-brand{color:#5eead4}
   html[data-theme="night"] .trio-ibtn{background:rgba(15,23,42,.75);border-color:rgba(94,234,212,.25);color:#ecfeff}
@@ -54,67 +56,42 @@
     text-align:center;font-family:"Cairo",system-ui,sans-serif;
   }
   .trio-hero-hd{font-size:18px;font-weight:900;color:#0f292e;margin:0 0 8px}
-  .trio-bubble{
-    display:inline-block;padding:6px 14px;border-radius:16px;background:#fff;
-    border:1px solid rgba(13,148,136,.18);box-shadow:0 4px 14px rgba(15,23,42,.05);
-    font-size:12.5px;font-weight:800;color:#0f766e;margin-bottom:10px;line-height:1.45;
-  }
+  .trio-bubble{display:inline-block;padding:6px 14px;border-radius:16px;background:#fff;border:1px solid rgba(13,148,136,.18);box-shadow:0 4px 14px rgba(15,23,42,.05);font-size:12.5px;font-weight:800;color:#0f766e;margin-bottom:10px;line-height:1.45}
   .trio-row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
-  .trio-mem{
-    display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 4px;border-radius:18px;
-    border:1.5px solid transparent;background:rgba(240,253,250,.75);cursor:pointer;transition:all .16s;
-  }
-  .trio-mem.on{
-    background:linear-gradient(180deg,#ccfbf1,#ffffff);
-    border-color:#14b8a6;box-shadow:0 10px 24px rgba(20,184,166,.2);transform:translateY(-2px);
-  }
+  .trio-mem{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px 4px;border-radius:18px;border:1.5px solid transparent;background:rgba(240,253,250,.75);cursor:pointer;transition:all .16s}
+  .trio-mem.on{background:linear-gradient(180deg,#ccfbf1,#ffffff);border-color:#14b8a6;box-shadow:0 10px 24px rgba(20,184,166,.2);transform:translateY(-2px)}
   .trio-mem.on .trio-av{border-color:#0d9488;box-shadow:0 0 0 3px rgba(20,184,166,.22)}
   .trio-mem b{font-size:13px;font-weight:900;color:#0f292e}
   .trio-mem small{font-size:10px;color:#475569;line-height:1.2}
   .trio-pills{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
-  .trio-pill{
-    padding:7px 4px;border-radius:999px;border:1px solid rgba(15,118,110,.18);
-    background:#fff;color:#0f292e;font:800 11.5px/1.2 "Cairo",sans-serif;cursor:pointer;
-  }
+  .trio-pill{padding:7px 4px;border-radius:999px;border:1px solid rgba(15,118,110,.18);background:#fff;color:#0f292e;font:800 11.5px/1.2 "Cairo",sans-serif;cursor:pointer}
   .trio-pill.on{background:#99f6e4;border-color:#0d9488;color:#0f524c}
-  .trio-preview{
-    text-align:start;padding:9px 12px;border-radius:16px;background:rgba(240,253,250,.92);
-    border:1px solid rgba(13,148,136,.16);font-size:12.5px;line-height:1.55;color:#134e4a;margin-bottom:10px;
-  }
-  .trio-cta{
-    display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 16px;
-    border-radius:999px;border:0;background:linear-gradient(135deg,#0d9488,#14b8a6);color:#fff;
-    font:900 14.5px/1.2 "Cairo",sans-serif;text-decoration:none;cursor:pointer;
-    box-shadow:0 10px 24px rgba(13,148,136,.28);
-  }
+  .trio-preview{text-align:start;padding:9px 12px;border-radius:16px;background:rgba(240,253,250,.92);border:1px solid rgba(13,148,136,.16);font-size:12.5px;line-height:1.55;color:#134e4a;margin-bottom:10px}
+  .trio-cta{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px 16px;border-radius:999px;border:0;background:linear-gradient(135deg,#0d9488,#14b8a6);color:#fff;font:900 14.5px/1.2 "Cairo",sans-serif;text-decoration:none;cursor:pointer;box-shadow:0 10px 24px rgba(13,148,136,.28)}
 
-  /* Quick Action Pill Strip */
-  .trio-qstrip{
-    display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:4px;
-    scrollbar-width:none;-ms-overflow-style:none;
-  }
+  /* Interactive Tab + Quick Action Strip */
+  .trio-qstrip{display:flex;gap:7px;overflow-x:auto;padding:2px 2px 10px;margin-bottom:4px;scrollbar-width:none;-ms-overflow-style:none}
   .trio-qstrip::-webkit-scrollbar{display:none}
   .trio-qp{
-    flex:none;display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:999px;
+    flex:none;display:inline-flex;align-items:center;gap:5px;padding:8px 13px;border-radius:999px;
     background:rgba(255,255,255,.88);border:1px solid rgba(255,255,255,.96);
     box-shadow:0 6px 16px rgba(15,23,42,.05);color:#0f292e;text-decoration:none;
-    font:800 12px/1.2 "Cairo",sans-serif;cursor:pointer;
+    font:800 12px/1.2 "Cairo",sans-serif;cursor:pointer;transition:all .15s;
   }
-  .trio-qp.on{background:#99f6e4;border-color:#0d9488;color:#0f524c}
+  .trio-qp.on{
+    background:linear-gradient(135deg,#0d9488,#14b8a6);border-color:transparent;color:#fff;
+    box-shadow:0 8px 18px rgba(13,148,136,.25);
+  }
   html[data-theme="night"] .trio-qp{background:rgba(6,40,37,.85);border-color:rgba(94,234,212,.25);color:#ecfeff}
+  html[data-theme="night"] .trio-qp.on{background:linear-gradient(135deg,#0d9488,#14b8a6);color:#fff}
 
-  /* Section Titles */
-  .trio-sechd{font-size:14.5px;font-weight:900;color:#0f292e;margin:6px 2px 8px;display:flex;align-items:center;justify-content:space-between}
+  .trio-sechd{font-size:14.5px;font-weight:900;color:#0f292e;margin:4px 2px 8px;display:flex;align-items:center;justify-content:space-between}
   html[data-theme="night"] .trio-sechd{color:#ecfeff}
 
-  /* 2x2 Institute & Exam Tools (White Frosted Glass Cards) */
+  /* 2x2 Institute & Exam Tools */
   .trio-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
-  .trio-tool{
-    padding:12px 10px;border-radius:20px;background:rgba(255,255,255,.9);
-    border:1px solid rgba(255,255,255,.98);box-shadow:0 10px 24px rgba(15,23,42,.05);
-    text-decoration:none;color:#0f292e;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px;
-  }
-  .trio-tool span{font-size:22px;line-height:1.1}
+  .trio-tool{padding:14px 10px;border-radius:20px;background:rgba(255,255,255,.9);border:1px solid rgba(255,255,255,.98);box-shadow:0 10px 24px rgba(15,23,42,.05);text-decoration:none;color:#0f292e;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .trio-tool span{font-size:24px;line-height:1.1}
   .trio-tool b{font-size:13px;font-weight:900;line-height:1.3}
   .trio-tool small{font-size:11px;color:#64748b;line-height:1.25}
   html[data-theme="night"] .trio-tool{background:rgba(6,40,37,.84);border-color:rgba(94,234,212,.22);color:#ecfeff}
@@ -122,11 +99,7 @@
 
   /* 2x2 Subject Progress Cards with Circular Rings */
   .trio-subgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 16px}
-  .trio-sc{
-    padding:12px;border-radius:20px;background:rgba(255,255,255,.9);
-    border:1px solid rgba(255,255,255,.98);box-shadow:0 10px 26px rgba(15,23,42,.06);
-    display:flex;flex-direction:column;gap:8px;
-  }
+  .trio-sc{padding:12px;border-radius:20px;background:rgba(255,255,255,.9);border:1px solid rgba(255,255,255,.98);box-shadow:0 10px 26px rgba(15,23,42,.06);display:flex;flex-direction:column;gap:8px}
   html[data-theme="night"] .trio-sc{background:rgba(6,40,37,.84);border-color:rgba(94,234,212,.22)}
   .trio-sc-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
   .trio-sc-top b{font-size:13.5px;font-weight:900;color:#0f292e;line-height:1.3}
@@ -138,17 +111,12 @@
   .trio-sc-ring span{font-size:11px;font-weight:900;color:#0f292e}
   html[data-theme="night"] .trio-sc-ring span{color:#5eead4}
   .trio-sc-acts{display:flex;gap:6px}
-  .trio-sc-acts a{
-    flex:1;text-align:center;padding:5px 6px;border-radius:999px;font:800 11.5px/1.2 "Cairo",sans-serif;text-decoration:none;
-  }
+  .trio-sc-acts a{flex:1;text-align:center;padding:5px 6px;border-radius:999px;font:800 11.5px/1.2 "Cairo",sans-serif;text-decoration:none}
   .trio-sc-acts .go{background:#0d9488;color:#fff}
   .trio-sc-acts .qz{background:rgba(245,158,11,.16);color:#b45309;border:1px solid rgba(245,158,11,.3)}
 
   /* Design 2 (Night): Live Teaching Session + 3 Color-Coded Cards + Mini-Quiz + Gauge */
-  html[data-theme="night"] .trio-hero{
-    background:linear-gradient(165deg,rgba(10,56,52,.92),rgba(4,24,23,.95));
-    border:1px solid rgba(94,234,212,.25);box-shadow:0 22px 54px rgba(0,0,0,.5);color:#ecfeff;
-  }
+  html[data-theme="night"] .trio-hero{background:linear-gradient(165deg,rgba(10,56,52,.92),rgba(4,24,23,.95));border:1px solid rgba(94,234,212,.25);box-shadow:0 22px 54px rgba(0,0,0,.5);color:#ecfeff}
   html[data-theme="night"] .trio-hero-hd{color:#ecfeff}
   .trio-dark-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
   .trio-dc{padding:9px 8px;border-radius:14px;text-align:start;font-size:11.5px;line-height:1.45;color:#fff;border:1px solid rgba(255,255,255,.16)}
