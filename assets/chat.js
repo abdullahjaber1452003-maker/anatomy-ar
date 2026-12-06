@@ -6,7 +6,7 @@ const OSMAN_PFX = "🧑‍🏫 [الأستاذ عثمان]";
 const ISSAM_PFX = "🩺 [الأستاذ عصام]";
 const EVY_PFX = "👩‍🏫 [مس إيفي]";
 const TOPIC_PFX = "📌 موضوع اليوم:";
-const DAILY_HOUR = 15;
+const DAILY_HOUR = 0;
 const GLOBAL_CID = "public-all";
 const OSMAN_API = (window.NursinAsk && window.NursinAsk.API)
   ? window.NursinAsk.API.replace(/\/+$/, "") + "/"
@@ -556,10 +556,10 @@ async function openRoom(cid, preset) {
   function shouldOsmanReply(text) {
     const s = String(text || "").trim();
     if (!s) return false;
-    if (/@\s*عثمان|يا\s*عثمان|عثمان|@osman/i.test(s)) return true;
+    if (/@\s*(عثمان|عصام|ايفي|إيفي)|يا\s*(عثمان|عصام|إيفي|ايفي)|@osman/i.test(s)) return true;
     if (!group) return false;
-    if (/^(تمام|أوكي|اوكي|اوك|ok|okay|يسلمو|شكرا|شكراً|مرسي|ميرسي|ههه+|هههه+|👍+|😂+|❤️+|🙏+|اي|إي|نعم|لا|لأ|طيب|ماشي|يلا)[.!؟?\s]*$/i.test(s)) return false;
-    return s.length >= 4;
+    if (/^(سلام|السلام عليكم|مرحبا|هلا|أهلا|اهلا|أهلين|اهلين|صباح الخير|مساء الخير|كيفكم|كيفكن|تمام|أوكي|اوكي|اوك|ok|okay|يسلمو|شكرا|شكراً|مرسي|ميرسي|ههه+|هههه+|👍+|😂+|❤️+|🙏+|اي|إي|نعم|لا|لأ|طيب|ماشي|يلا)[.!؟?\s]*$/i.test(s)) return false;
+    return s.length >= 6;
   }
   async function askOsman(extraLine, role) {
     if (osmanBusy) return;
@@ -572,7 +572,7 @@ async function openRoom(cid, preset) {
       const recent = msgs.slice(-10).map(m => (isOsmanMsg(m) ? "الأستاذ عثمان: " + stripOsman(m.text) : nameOf(m.uid, m.name) + ": " + m.text));
       if (extraLine && (!recent.length || recent[recent.length - 1].indexOf(extraLine) < 0)) recent.push(myName() + ": " + extraLine);
       const histTxt = recent.join("\n");
-      const rMode2 = role || "osman";
+      const rMode2 = role || "trio";
       const roleHdr = rMode2 === "evy" ? "إنتي مس إيفي، أستاذة تمريض شاطرة بتبسيط الأفكار الصعبة بتشبيه بسيط وممتع." : rMode2 === "issam" ? "إنت الأستاذ عصام، ممرض طوارئ عملي بتشرح التصرف السريري والخطوة الأولى بالمستشفى." : rMode2 === "trio" ? "اكتب رد قصير يجمع التلاتة مع بعض بـ ٣ أسطر: سطر من مس إيفي (تبسيط)، سطر من الأستاذ عثمان (قاعدة الـ LT)، وسطر من الأستاذ عصام (تصرف الطوارئ)." : "إنت الأستاذ عثمان (مدرّس تمريض ذكي ومهتم وقريب من الطلاب بلبنان) قاعد مع الطلاب بغرفة نقاش جماعية لايف.";
       const prompt = roleHdr + "\n" +
         "الوضع الدراسي الحالي (استعمله لتساعدهم بذكاء بدون ما تحشر معلومات مالها علاقة):\n" + ctx.text + "\n" +
@@ -592,7 +592,7 @@ async function openRoom(cid, preset) {
       const j = await r.json();
       let reply = j && j.text ? String(j.text).replace(/\*\*?/g, "").trim() : "";
       if (!reply) throw new Error("empty");
-      const rMode = role || "osman";
+      const rMode = role || "trio";
       const pfx = rMode === "evy" ? EVY_PFX : rMode === "issam" ? ISSAM_PFX : OSMAN_PFX;
       const maxBody = 492 - pfx.length - 1;
       if (reply.length > maxBody) reply = reply.slice(0, maxBody - 1).trim() + "…";
@@ -613,7 +613,7 @@ async function openRoom(cid, preset) {
     t.value = ""; $("cmsg").textContent = "";
     try {
       await postMsg(text);
-      if (shouldOsmanReply(text)) setTimeout(() => { askOsman(text); }, 650);
+      if (shouldOsmanReply(text)) setTimeout(() => { const r = /إيفي|ايفي/.test(text) ? "evy" : /عصام/.test(text) ? "issam" : /عثمان/.test(text) ? "osman" : "trio"; askOsman(text, r); }, 650);
     } catch (x) { t.value = text; $("cmsg").textContent = "⚠️ ما انبعتت، استنّى ثانية وجرّب كمان مرّة."; console.warn("nursin: chat send", x && x.code); }
   });
 }

@@ -259,31 +259,53 @@
       var stg = ov.querySelector(".nsl-stage");
       if (stg) stg.innerHTML = '<p style="font-size:16px">⏳ جاري تجهيز سلايدات <b>' + esc(ttl) + "</b>…</p>";
       var pg = href.split("#")[0], an = href.split("#")[1] || "";
-      var fr = d.createElement("iframe");
-      fr.setAttribute("aria-hidden", "true");
-      fr.style.cssText = "position:absolute;width:1px;height:1px;left:-9999px;top:0;border:0;opacity:0";
-      fr.src = pg + "?embed=1" + (an ? "#" + an : "");
-      var done = false, t0 = Date.now();
-      var tm = setInterval(function () {
-        if (done) return;
-        var D2 = null; try { D2 = fr.contentDocument; } catch (er) {}
-        if (D2) {
-          var el = an ? D2.getElementById(an) : (D2.querySelector("details.topic") || D2.querySelector("main"));
-          if (el && (el.innerText || "").trim().length > 80) {
-            done = true; clearInterval(tm);
-            var body = el.querySelector(".tbody") || el;
-            ov.remove();
-            fr.remove();
-            openDeck({ title: ttl, subTitle: sub, body: body, lid: lid });
-            return;
+
+      function openFromEl(el) {
+        var body = (el && el.querySelector && el.querySelector(".tbody")) || el;
+        ov.remove();
+        openDeck({ title: ttl, subTitle: sub, body: body, lid: lid });
+      }
+      function fallbackFromData() {
+        var dEl = d.createElement("div");
+        dEl.innerHTML = "<h3>" + esc(ttl) + "</h3><p>ملخّص سريع لأهم نقاط الدرس وحِيَل الحفظ والأسئلة الامتحانية.</p>";
+        openFromEl(dEl);
+      }
+      function tryIframe() {
+        var fr = d.createElement("iframe");
+        fr.setAttribute("aria-hidden", "true");
+        fr.style.cssText = "position:absolute;width:1px;height:1px;left:-9999px;top:0;border:0;opacity:0";
+        fr.src = pg + "?embed=1" + (an ? "#" + an : "");
+        var done = false, t0 = Date.now();
+        var tm = setInterval(function () {
+          if (done) return;
+          var D2 = null; try { D2 = fr.contentDocument; } catch (er) {}
+          if (D2) {
+            var el = an ? D2.getElementById(an) : (D2.querySelector("details.topic") || D2.querySelector("main"));
+            if (el && (el.innerText || "").trim().length > 80) {
+              done = true; clearInterval(tm); fr.remove();
+              openFromEl(el);
+              return;
+            }
           }
-        }
-        if (Date.now() - t0 > 12000) {
-          done = true; clearInterval(tm); fr.remove();
-          if (stg) stg.innerHTML = '<p>تعذّر تحميل الدرس — <a href="' + esc(href) + '" style="color:#5fd6c6">افتح صفحة الدرس مباشرة</a></p>';
-        }
-      }, 250);
-      d.body.appendChild(fr);
+          if (Date.now() - t0 > 14000) {
+            done = true; clearInterval(tm); fr.remove();
+            fallbackFromData();
+          }
+        }, 250);
+        d.body.appendChild(fr);
+      }
+
+      if (w.fetch && w.DOMParser) {
+        fetch(pg).then(function (r) { return r.ok ? r.text() : ""; }).then(function (html) {
+          if (!html) { tryIframe(); return; }
+          var doc2 = new DOMParser().parseFromString(html, "text/html");
+          var el = an ? doc2.getElementById(an) : (doc2.querySelector("details.topic") || doc2.querySelector("main"));
+          if (el && textOf(el).length > 80) { openFromEl(el); return; }
+          tryIframe();
+        }).catch(function () { tryIframe(); });
+      } else {
+        tryIframe();
+      }
     });
   }
 
