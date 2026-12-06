@@ -1,7 +1,7 @@
 /* 👨‍🏫 فريق الأساتذة الثلاثة (عثمان + عصام + مس إيفي) — assets/trio.js
    Provides:
    1. Shared 3-teacher knowledge & style switcher (تشبيه مس إيفي / قاعدة عثمان / طوارئ عصام)
-   2. Mobile Light Glass Home (Design 1) & Mobile Dark OLED Live Session Home (Design 2)
+   2. Mobile Light Glass Home (Design 1 + 2x2 Institute/Exam Tools + 2x2 Progress Rings) & Mobile Dark OLED Live Session (Design 2)
    3. Interactive Trio explanation strip inside every lesson (Mobile + Desktop)
    ES5 compatible. */
 (function (w, d) {
@@ -26,7 +26,7 @@
     {
       title: "أنواع الصدمات (Les chocs)",
       href: "rea.html#r4",
-      evy: "الصدمة يعني الدم مش عم يوصل للأعضاء: إما الخزّان فاضي (نزيف)، أو المضخّة تعبانة (قلب)، أو المواسير توسّعت (إنتان/حساسية).",
+      evy: "الصدمة يعني الدم مش عم يوصل للأعضاء: إما الخزّان فاضي (نزيف)، أو المضخّة تعبانة (قلب)، أو المواسير توسّعت.",
       osman: "بالامتحان: الصدمة التأقية (Anaphylactique) علاجها الأول Adrénaline بالعضل فوراً بلا تأخير.",
       issam: "بالمستشفى: ضغط 80/50 مع جلد بارد ونبض 125 = أول خطوة خطين وريد ومحلول Isotonique!",
       q: { q: "شو الدواء المنقذ الأول في الصدمة التأقية (Choc anaphylactique)؟", o: ["Lasilix", "Adrénaline IM", "Digoxine", "Héparine"], a: 1 }
@@ -68,7 +68,7 @@
     var lk = d.createElement("link");
     lk.id = "ntrio-css";
     lk.rel = "stylesheet";
-    lk.href = "assets/trio.css?v=20261207a";
+    lk.href = "assets/trio.css?v=20261207b";
     (d.head || d.documentElement).appendChild(lk);
   }
 
@@ -88,6 +88,20 @@
     return '<svg width="46" height="46" viewBox="0 0 46 46"><circle cx="23" cy="23" r="' + r + '" fill="none" stroke="rgba(15,23,42,.08)" stroke-width="4"/><circle cx="23" cy="23" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '"/></svg>';
   }
 
+  function topBarHtml() {
+    var UI = w.NursinUI, av = UI && UI.avHtml ? UI.avHtml("trio-uav") : '<span class="trio-uav">🙂</span>';
+    var nm = (w.NursinName && w.NursinName.current && w.NursinName.current().name) || (w.Nursin && w.Nursin.me && w.Nursin.me.name) || "بطل التمريض";
+    return '<div class="trio-topbar">' +
+      '<button type="button" class="trio-user" data-hz="avatar" style="background:none;border:0;padding:0;text-align:start;cursor:pointer">' +
+        av + '<span><small>أهلاً بك،</small><b dir="auto">' + esc(nm) + "</b></span></button>" +
+      '<span class="trio-brand">nursin.store</span>' +
+      '<div class="trio-tacts">' +
+        '<button type="button" class="trio-ibtn" data-hz="bell" aria-label="الإشعارات">🔔</button>' +
+        '<button type="button" class="trio-ibtn" data-hz="search" aria-label="بحث">🔍</button>' +
+      "</div>" +
+    "</div>";
+  }
+
   /* ---------------- Mobile Home: Light Design 1 vs Night Design 2 ---------------- */
   var mobTopicIdx = 0, mobRole = "issam";
   function renderMobileHome() {
@@ -98,17 +112,51 @@
     if (!box) {
       box = d.createElement("div");
       box.id = "trio-mob-root";
-      var top = hz.querySelector(".hztop");
-      if (top && top.nextSibling) hz.insertBefore(box, top.nextSibling);
-      else hz.insertBefore(box, hz.firstChild);
+      hz.insertBefore(box, hz.firstChild);
     }
 
     var tp = TOPICS[mobTopicIdx % TOPICS.length];
+    var qstrip =
+      '<div class="trio-qstrip" aria-label="وصول سريع">' +
+        '<button type="button" class="trio-qp on" id="trio-path-btn">🧭 مسار اليوم</button>' +
+        '<a class="trio-qp" href="games.html#live">🏥 لايف</a>' +
+        '<a class="trio-qp" href="midterm.html">🎯 امتحان LT</a>' +
+        '<a class="trio-qp" href="quiz.html">⚡ كويز</a>' +
+        '<button type="button" class="trio-qp" data-hz="learn">📚 المواد</button>' +
+      "</div>";
+
+    var toolsHtml =
+      '<div class="trio-sechd"><span>أدوات المعهد والامتحان</span></div>' +
+      '<div class="trio-tools">' +
+        '<a class="trio-tool" href="classes.html"><span>🏫</span><b>معهد الزهراء لايف</b><small>قاعة الزهراء + ادرس لايف</small></a>' +
+        '<a class="trio-tool" href="learn.html"><span>📖</span><b>التعلّم والإتقان</b><small>فقرة فقرة + إتقان</small></a>' +
+        '<a class="trio-tool" href="midterm.html"><span>🎯</span><b>خطة الامتحان / 20 ودورات LT</b><small>أرشيف وحلول</small></a>' +
+        '<a class="trio-tool" href="games.html#live"><span>🏥</span><b>المستشفى لايف</b><small>حالة اليوم السريرية</small></a>' +
+      "</div>";
+
+    var subCards = [
+      { k: "rea", n: "قسم العناية المركزة", s: "Réanimation · طوارئ", href: "rea.html", col: "#0d9488" },
+      { k: "cardio", n: "أمراض القلب", s: "Cardiologie · تخطيط", href: "cardio.html", col: "#ec4899" },
+      { k: "pharma", n: "علم الأدوية", s: "Pharmacologie · جرعات", href: "pharma.html", col: "#f59e0b" },
+      { k: "neuro", n: "قسم الأعصاب", s: "Neurologie · وعي", href: "neuro.html", col: "#10b981" }
+    ];
+    var subsHtml =
+      '<div class="trio-sechd"><span>بطاقات التقدّم</span><button type="button" class="btn sm" data-hz="learn">كل المواد ←</button></div>' +
+      '<div class="trio-subgrid">' +
+        subCards.map(function (sc) {
+          var p = subPct(sc.k);
+          return '<div class="trio-sc">' +
+            '<div class="trio-sc-top"><div><b>' + esc(sc.n) + "</b><small>" + esc(sc.s) + "</small></div>" +
+            '<div class="trio-sc-ring">' + ringSvg(p, sc.col) + "<span>" + p + "%</span></div></div>" +
+            '<div class="trio-sc-acts"><a class="go" href="' + sc.href + '">ابدأ</a><a class="qz" href="quiz.html?t=' + sc.k + '">Quiz ⭐</a></div>' +
+          "</div>";
+        }).join("") +
+      "</div>";
+
     if (isNight()) {
-      /* DESIGN 2: Dark Teal OLED Live Session */
       var q = tp.q;
       var readyPct = Math.min(98, Math.max(35, Math.round((subPct("cardio") + subPct("neuro") + subPct("rea") + subPct("pharma")) / 4) || 72));
-      box.innerHTML =
+      box.innerHTML = topBarHtml() +
         '<section class="trio-hero" aria-label="جلسة تدريس حيّة">' +
           '<h2 class="trio-hero-hd">جلسة تدريس حيّة</h2>' +
           '<div class="trio-row3">' +
@@ -140,17 +188,10 @@
             '<div><b>مقياس الجاهزية اليومي</b><small>تقدّمك مع الفريق الثلاثي</small></div>' +
           "</div>" +
           '<a class="btn sm" href="quiz.html?t=review" style="background:rgba(45,212,191,.18);color:#5eead4;border:1px solid rgba(94,234,212,.3)">راجع هلّق</a>' +
-        "</div>";
+        "</div>" + qstrip + toolsHtml + subsHtml;
     } else {
-      /* DESIGN 1: Light Pastel Frosted Glass Hero + 2x2 Subject Progress Rings */
       var activeMsg = mobRole === "evy" ? tp.evy : mobRole === "osman" ? tp.osman : tp.issam;
-      var subCards = [
-        { k: "rea", n: "قسم العناية المركزة", s: "Réanimation · طوارئ", href: "rea.html", col: "#0d9488" },
-        { k: "cardio", n: "أمراض القلب", s: "Cardiologie · تخطيط", href: "cardio.html", col: "#ec4899" },
-        { k: "pharma", n: "علم الأدوية", s: "Pharmacologie · جرعات", href: "pharma.html", col: "#f59e0b" },
-        { k: "neuro", n: "قسم الأعصاب", s: "Neurologie · وعي", href: "neuro.html", col: "#10b981" }
-      ];
-      box.innerHTML =
+      box.innerHTML = topBarHtml() +
         '<section class="trio-hero" aria-label="فريق الأساتذة الثلاثة">' +
           '<h2 class="trio-hero-hd">فريق الأساتذة الثلاثة</h2>' +
           '<div class="trio-bubble">جاهز تدرس «' + esc(tp.title) + "» بـ ٣ طرق سهلة؟</div>" +
@@ -161,32 +202,28 @@
             }).join("") +
           "</div>" +
           '<div class="trio-pills">' +
-            '<button type="button" class="trio-pill' + (mobRole === "evy" ? " on" : "") + '" data-tmem="evy">تشبيه بسيط</button>' +
-            '<button type="button" class="trio-pill' + (mobRole === "issam" ? " on" : "") + '" data-tmem="issam">قصة مريض</button>' +
-            '<button type="button" class="trio-pill' + (mobRole === "osman" ? " on" : "") + '" data-tmem="osman">فخ الامتحان</button>' +
+            '<button type="button" class="trio-pill' + (mobRole === "evy" ? " on" : "") + '" data-tmem="evy">✍️ تشبيه بسيط</button>' +
+            '<button type="button" class="trio-pill' + (mobRole === "issam" ? " on" : "") + '" data-tmem="issam">👨‍⚕️ قصة مريض</button>' +
+            '<button type="button" class="trio-pill' + (mobRole === "osman" ? " on" : "") + '" data-tmem="osman">👏 فخ الامتحان</button>' +
           "</div>" +
           '<div class="trio-preview">' + esc(activeMsg) + "</div>" +
           '<div style="display:flex;gap:8px">' +
-            '<a class="trio-cta" style="flex:1" href="' + esc(tp.href) + '">← ابدأ الشرح الآن</a>' +
-            '<button type="button" class="trio-pill" id="trio-swap-btn" style="padding:0 14px;border-radius:16px">↻ درس تاني</button>' +
+            '<a class="trio-cta" style="flex:1" href="' + esc(tp.href) + '">ابدأ الشرح الآن ←</a>' +
+            '<button type="button" class="trio-pill" id="trio-swap-btn" style="padding:0 14px;border-radius:999px">↻ تاني</button>' +
           "</div>" +
-        "</section>" +
-        '<div class="trio-subgrid">' +
-          subCards.map(function (sc) {
-            var p = subPct(sc.k);
-            return '<div class="trio-sc">' +
-              '<div class="trio-sc-top"><div><b>' + esc(sc.n) + "</b><small>" + esc(sc.s) + "</small></div>" +
-              '<div class="trio-sc-ring">' + ringSvg(p, sc.col) + "<span>" + p + "%</span></div></div>" +
-              '<div class="trio-sc-acts"><a class="go" href="' + sc.href + '">ابدأ</a><a class="qz" href="quiz.html?t=' + sc.k + '">Quiz ⭐</a></div>' +
-            "</div>";
-          }).join("") +
-        "</div>";
+        "</section>" + qstrip + toolsHtml + subsHtml;
     }
 
     box.onclick = function (e) {
       var m = e.target.closest && e.target.closest("[data-tmem]");
       if (m) { mobRole = m.getAttribute("data-tmem"); renderMobileHome(); return; }
       if (e.target && e.target.id === "trio-swap-btn") { mobTopicIdx = (mobTopicIdx + 1) % TOPICS.length; renderMobileHome(); return; }
+      if (e.target && e.target.id === "trio-path-btn") {
+        d.body.classList.toggle("trio-show-path");
+        var pEl = d.getElementById("path");
+        if (pEl && d.body.classList.contains("trio-show-path")) pEl.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
       var qBtn = e.target.closest && e.target.closest("[data-tmq]");
       if (qBtn) {
         var pk = +qBtn.getAttribute("data-tmq"), cor = tp.q.a;
