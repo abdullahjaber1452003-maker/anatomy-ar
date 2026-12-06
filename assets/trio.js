@@ -1,9 +1,12 @@
 /* 👨‍🏫 فريق الأساتذة الثلاثة (عثمان + عصام + مس إيفي) — assets/trio.js
-   Mobile Home Tabs under Trio Hero:
-   • 🧭 مسار اليوم (default active — shows #path right below!)
-   • 🏫 المعهد والإتقان (shows 2x2 Institute & Exam Tools)
-   • 📊 بطاقات التقدّم (shows 2x2 Subject Progress Rings)
-   • Plus quick-jump pills: 🏥 لايف | 🎯 امتحان LT | ⚡ كويز | 📚 المواد
+   ALL Mobile Home Tabs under Trio Hero open directly underneath on the SAME page:
+   • 🧭 مسار اليوم (path)
+   • 🏫 المعهد والإتقان (tools)
+   • 📊 بطاقات التقدّم (prog)
+   • 🏥 لايف (live — interactive clinical case right here)
+   • 🎯 امتحان LT (lt — LT exam trap & practice right here)
+   • ⚡ كويز (quiz — instant quiz right here)
+   • 📚 المواد (subs — all subjects grid right here)
    ES5 compatible. */
 (function (w, d) {
   "use strict";
@@ -65,18 +68,19 @@
   function pageName() {
     try { return (location.pathname.split("/").pop() || "index.html").toLowerCase() || "index.html"; } catch (e) { return "index.html"; }
   }
+  var VALID_TABS = { path: 1, tools: 1, prog: 1, live: 1, lt: 1, quiz: 1, subs: 1 };
   function getTab() {
-    try { var v = w.localStorage.getItem(TAB_K); return (v === "path" || v === "tools" || v === "prog") ? v : "path"; } catch (e) { return "path"; }
+    try { var v = w.localStorage.getItem(TAB_K); return VALID_TABS[v] ? v : "path"; } catch (e) { return "path"; }
   }
   function setTab(v) {
-    try { w.localStorage.setItem(TAB_K, v); } catch (e) {}
+    try { if (VALID_TABS[v]) w.localStorage.setItem(TAB_K, v); } catch (e) {}
   }
   function injectCss() {
     if (d.getElementById("ntrio-css")) return;
     var lk = d.createElement("link");
     lk.id = "ntrio-css";
     lk.rel = "stylesheet";
-    lk.href = "assets/trio.css?v=20261207c";
+    lk.href = "assets/trio.css?v=20261207d";
     (d.head || d.documentElement).appendChild(lk);
   }
 
@@ -110,8 +114,31 @@
     "</div>";
   }
 
-  /* ---------------- Mobile Home: Tabbed Sections under Trio Hero ---------------- */
-  var mobTopicIdx = 0, mobRole = "issam";
+  /* ---------------- Mobile Home: ALL 7 Tabs Render Directly Underneath ---------------- */
+  var mobTopicIdx = 0, mobRole = "issam", liveIdx = 0, quizIdx = 0, ltIdx = 0;
+
+  function pickPool(kind) {
+    if (kind === "live" && w.LINKQ && w.LINKQ.length) return w.LINKQ;
+    return (w.QUIZ && w.QUIZ.length) ? w.QUIZ : [];
+  }
+
+  function renderInlineQuestion(kind, title, idx, linkHref, linkLabel) {
+    var pool = pickPool(kind);
+    if (!pool.length) {
+      return '<div class="trio-panel"><div class="trio-panel-hd"><span>' + esc(title) + '</span><a class="btn sm pri" href="' + linkHref + '">' + esc(linkLabel) + "</a></div><p class=\"small\">جاري تحميل الأسئلة…</p></div>";
+    }
+    var q = pool[idx % pool.length];
+    return '<div class="trio-panel" data-qkind="' + kind + '">' +
+      '<div class="trio-panel-hd"><span>' + esc(title) + '</span><button type="button" class="btn sm" data-qnext="' + kind + '">↻ سؤال تاني</button></div>' +
+      '<p style="font-size:13.5px;font-weight:800;line-height:1.5;margin:0 0 8px">' + esc(q.q) + "</p>" +
+      (q.o || []).map(function (opt, i) {
+        return '<button type="button" class="trio-qopt" data-qopt="' + i + '" data-qans="' + q.a + '" data-qexp="' + esc(q.x || "") + '">' + esc(opt) + "</button>";
+      }).join("") +
+      '<p class="small" id="trio-qfb" style="margin:6px 0 8px;font-weight:700"></p>' +
+      '<div style="display:flex;justify-content:flex-end"><a class="btn sm pri" href="' + linkHref + '">' + esc(linkLabel) + "</a></div>" +
+    "</div>";
+  }
+
   function renderMobileHome() {
     if (pageName() !== "index.html" || wide()) return;
     var hz = d.getElementById("hz");
@@ -132,10 +159,10 @@
         '<button type="button" class="trio-qp' + (activeTab === "path" ? " on" : "") + '" data-ttab="path" role="tab" aria-selected="' + (activeTab === "path") + '">🧭 مسار اليوم</button>' +
         '<button type="button" class="trio-qp' + (activeTab === "tools" ? " on" : "") + '" data-ttab="tools" role="tab" aria-selected="' + (activeTab === "tools") + '">🏫 المعهد والإتقان</button>' +
         '<button type="button" class="trio-qp' + (activeTab === "prog" ? " on" : "") + '" data-ttab="prog" role="tab" aria-selected="' + (activeTab === "prog") + '">📊 بطاقات التقدّم</button>' +
-        '<a class="trio-qp" href="games.html#live">🏥 لايف</a>' +
-        '<a class="trio-qp" href="midterm.html">🎯 امتحان LT</a>' +
-        '<a class="trio-qp" href="quiz.html">⚡ كويز</a>' +
-        '<button type="button" class="trio-qp" data-hz="learn">📚 المواد</button>' +
+        '<button type="button" class="trio-qp' + (activeTab === "live" ? " on" : "") + '" data-ttab="live" role="tab" aria-selected="' + (activeTab === "live") + '">🏥 لايف</button>' +
+        '<button type="button" class="trio-qp' + (activeTab === "lt" ? " on" : "") + '" data-ttab="lt" role="tab" aria-selected="' + (activeTab === "lt") + '">🎯 امتحان LT</button>' +
+        '<button type="button" class="trio-qp' + (activeTab === "quiz" ? " on" : "") + '" data-ttab="quiz" role="tab" aria-selected="' + (activeTab === "quiz") + '">⚡ كويز</button>' +
+        '<button type="button" class="trio-qp' + (activeTab === "subs" ? " on" : "") + '" data-ttab="subs" role="tab" aria-selected="' + (activeTab === "subs") + '">📚 المواد</button>' +
       "</div>";
 
     var panelHtml = "";
@@ -156,7 +183,7 @@
         { k: "neuro", n: "قسم الأعصاب", s: "Neurologie · وعي", href: "neuro.html", col: "#10b981" }
       ];
       panelHtml =
-        '<div class="trio-sechd"><span>بطاقات التقدّم</span><button type="button" class="btn sm" data-hz="learn">كل المواد ←</button></div>' +
+        '<div class="trio-sechd"><span>بطاقات التقدّم</span></div>' +
         '<div class="trio-subgrid">' +
           subCards.map(function (sc) {
             var p = subPct(sc.k);
@@ -167,6 +194,21 @@
             "</div>";
           }).join("") +
         "</div>";
+    } else if (activeTab === "live") {
+      panelHtml = renderInlineQuestion("live", "🏥 حالة سريرية لايف عالطاير", liveIdx, "games.html#live", "غرفة الطوارئ كاملة ←");
+    } else if (activeTab === "lt") {
+      panelHtml = renderInlineQuestion("lt", "🎯 سؤال من دورات الـ LT", ltIdx, "midterm.html", "خطة الامتحان والدورات ←");
+    } else if (activeTab === "quiz") {
+      panelHtml = renderInlineQuestion("quiz", "⚡ كويز فوري", quizIdx, "quiz.html", "افتح الكويز الكامل ←");
+    } else if (activeTab === "subs") {
+      var SB = (w.NLESSONS && w.NLESSONS.subjects) || {};
+      var keys = Object.keys(SB);
+      panelHtml = '<div class="trio-sechd"><span>📚 كل المواد الدراسية</span></div><div class="trio-tools">' +
+        keys.map(function (k) {
+          var s = SB[k], p = subPct(k);
+          return '<a class="trio-tool" href="' + esc(s.page || (k + ".html")) + '"><span>' + (s.e || "📘") + "</span><b>" + esc(s.ar || k) + "</b><small>" + esc(s.fr || "") + " · " + p + "%</small></a>";
+        }).join("") +
+      "</div>";
     }
 
     if (isNight()) {
@@ -236,14 +278,34 @@
       var tb = e.target.closest && e.target.closest("[data-ttab]");
       if (tb) { setTab(tb.getAttribute("data-ttab")); renderMobileHome(); return; }
       if (e.target && e.target.id === "trio-swap-btn") { mobTopicIdx = (mobTopicIdx + 1) % TOPICS.length; renderMobileHome(); return; }
+      var qnx = e.target.closest && e.target.closest("[data-qnext]");
+      if (qnx) {
+        var kd = qnx.getAttribute("data-qnext");
+        if (kd === "live") liveIdx++; else if (kd === "lt") ltIdx++; else quizIdx++;
+        renderMobileHome();
+        return;
+      }
+      var qo = e.target.closest && e.target.closest("[data-qopt]");
+      if (qo) {
+        var pk = +qo.getAttribute("data-qopt"), ans = +qo.getAttribute("data-qans"), exp = qo.getAttribute("data-qexp");
+        var pnl = qo.closest(".trio-panel"), allO = pnl ? pnl.querySelectorAll("[data-qopt]") : [];
+        for (var i = 0; i < allO.length; i++) {
+          allO[i].disabled = true;
+          if (i === ans) allO[i].classList.add("ok");
+          else if (i === pk) allO[i].classList.add("bad");
+        }
+        var fb = d.getElementById("trio-qfb");
+        if (fb) fb.textContent = (pk === ans ? "✅ صح! " : "❌ ") + exp;
+        return;
+      }
       var qBtn = e.target.closest && e.target.closest("[data-tmq]");
       if (qBtn) {
-        var pk = +qBtn.getAttribute("data-tmq"), cor = tp.q.a;
+        var pk2 = +qBtn.getAttribute("data-tmq"), cor = tp.q.a;
         var all = box.querySelectorAll("[data-tmq]");
-        for (var i = 0; i < all.length; i++) {
-          all[i].disabled = true;
-          if (i === cor) all[i].classList.add("ok");
-          else if (i === pk) all[i].classList.add("bad");
+        for (var j = 0; j < all.length; j++) {
+          all[j].disabled = true;
+          if (j === cor) all[j].classList.add("ok");
+          else if (j === pk2) all[j].classList.add("bad");
         }
       }
     };

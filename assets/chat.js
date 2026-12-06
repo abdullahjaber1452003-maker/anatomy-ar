@@ -3,6 +3,8 @@
 const OWNER = "abdullahjaber1452003@gmail.com", MAXM = 15, SEEN = "nursin_chat_seen_v1";
 
 const OSMAN_PFX = "🧑‍🏫 [الأستاذ عثمان]";
+const ISSAM_PFX = "🩺 [الأستاذ عصام]";
+const EVY_PFX = "👩‍🏫 [مس إيفي]";
 const TOPIC_PFX = "📌 موضوع اليوم:";
 const DAILY_HOUR = 15;
 const GLOBAL_CID = "public-all";
@@ -18,7 +20,17 @@ function chatOsmanCss() {
     ".cb.osman{align-self:stretch;max-width:94%;background:linear-gradient(135deg,rgba(15,118,110,.12),rgba(245,158,11,.1));border:1.5px solid rgba(15,118,110,.42);border-radius:14px;padding:10px 12px}" +
     ".cb.osman small{color:#0f766e;font-weight:800;font-size:12.5px;display:block;margin-bottom:4px}" +
     ".cb.osman .ct{white-space:pre-wrap;line-height:1.65}" +
-    ".cb.osman.typing{align-self:flex-start;max-width:210px;padding:8px 13px}" +
+    ".cb.osman.evy{background:linear-gradient(135deg,rgba(37,99,235,.1),rgba(14,165,233,.08));border-color:rgba(37,99,235,.35)}" +
+".cb.osman.issam{background:linear-gradient(135deg,rgba(217,119,6,.11),rgba(245,158,11,.08));border-color:rgba(217,119,6,.38)}" +
+".cb.osman.evy small{color:#1d4ed8}.cb.osman.issam small{color:#b45309}" +
+".ctrio{display:flex;align-items:center;gap:6px;overflow-x:auto;padding:7px 10px;margin:6px 0;border-radius:16px;background:rgba(255,255,255,.86);border:1px solid rgba(13,148,136,.2);scrollbar-width:none}" +
+".ctrio::-webkit-scrollbar{display:none}" +
+".ctrio-b{flex:none;display:inline-flex;align-items:center;gap:5px;padding:5px 10px 5px 6px;border-radius:999px;border:1px solid rgba(13,148,136,.22);background:#fff;color:#0f292e;font:800 11.5px/1.2 'Cairo',sans-serif;cursor:pointer}" +
+".ctrio-b img{width:22px;height:22px;border-radius:50%;object-fit:cover}" +
+".ctrio-b.all{background:linear-gradient(135deg,#0d9488,#14b8a6);color:#fff;border-color:transparent;padding:6px 12px}" +
+"html[data-theme='night'] .ctrio{background:rgba(15,23,42,.82);border-color:rgba(94,234,212,.22)}" +
+"html[data-theme='night'] .ctrio-b:not(.all){background:rgba(30,41,59,.88);color:#ecfeff}" +
+".cb.osman.typing{align-self:flex-start;max-width:210px;padding:8px 13px}" +
     ".cosdots{display:inline-flex;align-items:center;gap:5px;height:18px;vertical-align:middle}" +
     ".cosdots i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#0f766e;opacity:.35;animation:cosb 1.1s infinite ease-in-out}" +
     ".cosdots i:nth-child(2){animation-delay:.18s}.cosdots i:nth-child(3){animation-delay:.36s}" +
@@ -36,11 +48,16 @@ function chatOsmanCss() {
     ".carchbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 12px;margin:6px 0;border-radius:11px;background:rgba(245,158,11,.13);border:1px solid rgba(245,158,11,.4);font-size:13px}";
   (document.head || document.body).appendChild(s);
 }
-function isOsmanMsg(m) {
-  return !!(m && typeof m.text === "string" && m.text.indexOf(OSMAN_PFX) === 0);
+function teacherMeta(m) {
+  if (!m || typeof m.text !== "string") return null;
+  if (m.text.indexOf(EVY_PFX) === 0) return { pfx: EVY_PFX, label: "👩‍🏫 مس إيفي", cls: "evy" };
+  if (m.text.indexOf(ISSAM_PFX) === 0) return { pfx: ISSAM_PFX, label: "🩺 الأستاذ عصام", cls: "issam" };
+  if (m.text.indexOf(OSMAN_PFX) === 0) return { pfx: OSMAN_PFX, label: "🧑‍🏫 الأستاذ عثمان", cls: "" };
+  return null;
 }
+function isOsmanMsg(m) { return !!teacherMeta(m); }
 function stripOsman(text) {
-  return String(text || "").replace(OSMAN_PFX, "").replace(/^\s+/, "");
+  return String(text || "").replace(OSMAN_PFX, "").replace(ISSAM_PFX, "").replace(EVY_PFX, "").replace(/^\s+/, "");
 }
 
 let API, el, unsub = null, dailyTimer = 0, friendsP = null;
@@ -334,12 +351,18 @@ async function openRoom(cid, preset) {
     '<b><bdi id="ctitle">' + API.esc(title(c)) + "</bdi>" + (c.type === "dm" && API.pdot ? API.pdot((c.members || []).find(u => u !== me)) : "") + "</b>" +
     (group ? '<button class="btn sm" id="clog" type="button">📚 السجل</button>' : "") +
     (isGlobal ? '<a class="btn sm" href="tutor.html">👨‍🏫 لحالك</a>' : (group ? '<button class="btn sm" id="cmem" type="button">👥 ' + (c.members || []).length + "</button>" : "")) + "</div>" +
+    (group ? '<div class="ctrio" id="ctrio" aria-label="فريق الأساتذة الثلاثة">' +
+      '<button type="button" class="ctrio-b" data-cteach="evy"><img src="assets/avatars/a02.webp" alt="">بسّطي يا إيفي</button>' +
+      '<button type="button" class="ctrio-b" data-cteach="issam"><img src="assets/avatars/a01.webp" alt="">تطبيق يا عصام</button>' +
+      '<button type="button" class="ctrio-b" data-cteach="osman"><img src="assets/avatars/a04.webp" alt="">قاعدة الـ LT يا عثمان</button>' +
+      '<button type="button" class="ctrio-b all" data-cteach="trio">🤝 ثلاثتهم سوا</button></div>' : "") +
     '<div id="cpanel" hidden></div>' +
     (group ? '<div id="cpin" class="cpin" hidden></div>' : "") +
     '<div id="carchbar" class="carchbar" hidden></div>' +
     '<ol class="cmsgs" id="cmsgs" aria-live="polite"><li class="small">⏳ …</li></ol>' +
     '<form class="cform" id="cform"><textarea id="ctext" maxlength="500" rows="1" placeholder="اسأل سؤال أو شارك فكرتك بالنقاش…" aria-label="رسالة"></textarea><button class="btn pri" type="submit">ابعت</button></form><p class="small" id="cmsg" aria-live="polite"></p>';
   $("cback").addEventListener("click", e => { e.preventDefault(); go("?list=1"); });
+  if ($("ctrio")) $("ctrio").addEventListener("click", ev => { const bt = ev.target.closest && ev.target.closest("[data-cteach]"); if (bt) askOsman(t.value.trim(), bt.getAttribute("data-cteach")); });
   const box = $("cmsgs"), pinEl = $("cpin"), archEl = $("carchbar"), form = $("cform"), t = $("ctext");
   let msgs = [], osmanTyping = false, osmanBusy = false, dailyChecked = false, selectedDay = null, logOpen = false;
   const msgDay = m => m && m.createdAt ? beirutDay(ms(m.createdAt)) : beirutDay();
@@ -433,10 +456,10 @@ async function openRoom(cid, preset) {
     const listToShow = viewingArchive ? msgs.filter(m => msgDay(m) === selectedDay) : (group ? msgs.filter(m => msgDay(m) === td || !msgs.some(x => msgDay(x) === td)) : msgs);
     const shown = listToShow.length ? listToShow : (viewingArchive ? [] : msgs.slice(-40));
     let h = shown.length ? shown.map(m => {
-      const osm = isOsmanMsg(m), mine = !osm && m.uid === me;
+      const tm = teacherMeta(m), osm = !!tm, mine = !osm && m.uid === me;
       const bodyTxt = osm ? stripOsman(m.text) : m.text;
-      const head = osm ? "<small>🧑‍🏫 الأستاذ عثمان</small>" : (group && !mine ? "<small><bdi>" + API.esc(nameOf(m.uid, m.name)) + "</bdi></small>" : "");
-      return '<li class="cb' + (osm ? " osman" : mine ? " me" : "") + '">' + head +
+      const head = osm ? "<small>" + tm.label + "</small>" : (group && !mine ? "<small><bdi>" + API.esc(nameOf(m.uid, m.name)) + "</bdi></small>" : "");
+      return '<li class="cb' + (osm ? " osman" + (tm.cls ? " " + tm.cls : "") : mine ? " me" : "") + '">' + head +
         '<span class="ct">' + API.esc(bodyTxt) + "</span>" + ((m.uid === me || adm) ? '<button class="cdel" type="button" data-id="' + API.esc(m.id) + '" aria-label="امحي">🗑</button>' : "") + "</li>";
     }).join("") : '<li class="small">ابدا النقاش 👋 اسأل أي سؤال أو اطرح فكرة من دروسك، ورفقاتك والأستاذ عثمان بيردّوا عليك هون.</li>';
     if (osmanTyping && !viewingArchive) h += '<li class="cb osman typing" aria-label="الأستاذ عثمان يكتب"><small>🧑‍🏫 الأستاذ عثمان</small><span class="cosdots" aria-hidden="true"><i></i><i></i><i></i></span></li>';
@@ -538,7 +561,7 @@ async function openRoom(cid, preset) {
     if (/^(تمام|أوكي|اوكي|اوك|ok|okay|يسلمو|شكرا|شكراً|مرسي|ميرسي|ههه+|هههه+|👍+|😂+|❤️+|🙏+|اي|إي|نعم|لا|لأ|طيب|ماشي|يلا)[.!؟?\s]*$/i.test(s)) return false;
     return s.length >= 4;
   }
-  async function askOsman(extraLine) {
+  async function askOsman(extraLine, role) {
     if (osmanBusy) return;
     osmanBusy = true;
     osmanTyping = true;
@@ -549,7 +572,9 @@ async function openRoom(cid, preset) {
       const recent = msgs.slice(-10).map(m => (isOsmanMsg(m) ? "الأستاذ عثمان: " + stripOsman(m.text) : nameOf(m.uid, m.name) + ": " + m.text));
       if (extraLine && (!recent.length || recent[recent.length - 1].indexOf(extraLine) < 0)) recent.push(myName() + ": " + extraLine);
       const histTxt = recent.join("\n");
-      const prompt = "إنت الأستاذ عثمان (مدرّس تمريض ذكي ومهتم وقريب من الطلاب بلبنان) قاعد مع الطلاب بغرفة نقاش جماعية لايف.\n" +
+      const rMode2 = role || "osman";
+      const roleHdr = rMode2 === "evy" ? "إنتي مس إيفي، أستاذة تمريض شاطرة بتبسيط الأفكار الصعبة بتشبيه بسيط وممتع." : rMode2 === "issam" ? "إنت الأستاذ عصام، ممرض طوارئ عملي بتشرح التصرف السريري والخطوة الأولى بالمستشفى." : rMode2 === "trio" ? "اكتب رد قصير يجمع التلاتة مع بعض بـ ٣ أسطر: سطر من مس إيفي (تبسيط)، سطر من الأستاذ عثمان (قاعدة الـ LT)، وسطر من الأستاذ عصام (تصرف الطوارئ)." : "إنت الأستاذ عثمان (مدرّس تمريض ذكي ومهتم وقريب من الطلاب بلبنان) قاعد مع الطلاب بغرفة نقاش جماعية لايف.";
+      const prompt = roleHdr + "\n" +
         "الوضع الدراسي الحالي (استعمله لتساعدهم بذكاء بدون ما تحشر معلومات مالها علاقة):\n" + ctx.text + "\n" +
         (pin ? "موضوع النقاش المثبّت اليوم: " + pin.title + " — " + pin.question + "\n" : "") + "\n" +
         "القواعد الأساسية:\n" +
@@ -567,10 +592,12 @@ async function openRoom(cid, preset) {
       const j = await r.json();
       let reply = j && j.text ? String(j.text).replace(/\*\*?/g, "").trim() : "";
       if (!reply) throw new Error("empty");
-      const maxBody = 492 - OSMAN_PFX.length - 1;
+      const rMode = role || "osman";
+      const pfx = rMode === "evy" ? EVY_PFX : rMode === "issam" ? ISSAM_PFX : OSMAN_PFX;
+      const maxBody = 492 - pfx.length - 1;
       if (reply.length > maxBody) reply = reply.slice(0, maxBody - 1).trim() + "…";
       osmanTyping = false;
-      await postMsg(OSMAN_PFX + "\n" + reply);
+      await postMsg(pfx + "\n" + reply);
     } catch (err) {
       console.warn("nursin: osman group", err);
       osmanTyping = false;

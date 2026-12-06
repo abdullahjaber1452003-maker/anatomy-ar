@@ -611,7 +611,7 @@
     focusMode();
     // 💻 30b laptop layout: only when the screen is ≥ 1024 px (and if a window is widened later); the phone never runs it
     desktop(); d.addEventListener("keydown", dkKey);
-    loadScript("assets/slides.js?v=20261207a"); loadScript("assets/trio.js?v=20261207c");
+    loadScript("assets/slides.js?v=20261207a"); loadScript("assets/trio.js?v=20261207d");
     if (page === "chat.html") setChatBadge(0); else { var cu = 0; try { cu = parseInt(localStorage.getItem(CHAT_UNREAD_K) || "0", 10) || 0; } catch (e) {} if (cu > 0) setChatBadge(cu); }
     try { var mq = w.matchMedia(DKQ), mqf = function () { if (mq.matches) desktop(); }; if (mq.addEventListener) mq.addEventListener("change", mqf); else if (mq.addListener) mq.addListener(mqf); } catch (e) {}
     w.addEventListener("scroll", function () { if (dkOut) dkMark(); }, { passive: true });
