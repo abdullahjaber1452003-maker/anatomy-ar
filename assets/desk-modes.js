@@ -37,7 +37,7 @@
     var lk = d.createElement("link");
     lk.id = "dkm-studio-css";
     lk.rel = "stylesheet";
-    lk.href = "assets/desk-studio.css?v=20261206a";
+    lk.href = "assets/desk-studio.css?v=20261207a";
     (d.head || d.documentElement).appendChild(lk);
   }
 
@@ -153,53 +153,121 @@
     function renderCaseHtml() {
       if (cIdx < 0 || !pool[cIdx]) return '<p class="small">افتح أي درس لتبدأ التحدي السريع.</p>';
       var q = pool[cIdx];
-      return '<p class="small" style="font-weight:700;line-height:1.5;margin:0 0 6px">' + esc(q.q) + "</p>" +
+      return '<p class="small" style="font-weight:800;line-height:1.45;margin:0 0 6px">' + esc(q.q) + "</p>" +
         (q.o || []).slice(0, 3).map(function (opt, idx) {
           return '<button type="button" class="dkw-copt" data-dkwc="' + idx + '">' + esc(opt) + "</button>";
         }).join("") +
         '<p class="small" id="dkw-cfb" style="margin:6px 0 0"></p>';
     }
 
-    var depts = [
-      { href: "cardio.html", icon: "🫀", title: "قسم القلب", sub: "Cardiologie", key: "cardio", cls: "c-blue", col: "#2563eb" },
-      { href: "neuro.html", icon: "🧠", title: "قسم الأعصاب", sub: "Neurologie", key: "neuro", cls: "c-mint", col: "#0d9488" },
-      { href: "hemato.html", icon: "🩸", title: "أمراض الدم", sub: "Hématologie", key: "hemato", cls: "c-rose", col: "#e11d48" },
-      { href: "rea.html", icon: "🚑", title: "قسم الإنعاش", sub: "Réanimation", key: "rea", cls: "c-amber", col: "#d97706" }
+    var trioTopics = (w.NursinTrio && w.NursinTrio.TOPICS) || [
+      {
+        title: "الجلطة (Infarctus) vs الذبحة (Angor)",
+        evy: "بالذبحة الشريان ضيّق وبيرتاح بالراحة؛ بالجلطة الشريان مسكّر بالكامل.",
+        osman: "قاعدة الـ LT: وجع > ٢٠ دقيقة لا يزول بالـ Trinitrine + ارتفاع Troponine.",
+        issam: "طوارئ: ECG خلال ١٠ دقايق + أكسجين إذا SpO₂ < 90% + Aspirine!"
+      },
+      {
+        title: "أنواع الصدمات (Les chocs)",
+        evy: "إما الخزّان فاضي (نزيف)، أو المضخّة تعبانة (قلب)، أو المواسير توسّعت.",
+        osman: "بالامتحان: الصدمة التأقية علاجها الأول Adrénaline بالعضل فوراً.",
+        issam: "بالمستشفى: ضغط 80/50 + نبض 125 = خطين وريد ومحلول Isotonique."
+      },
+      {
+        title: "مضادات التخثر (Héparine vs AVK)",
+        evy: "Héparine سريع بالوريد ومضاده Protamine؛ AVK حبوب ومضاده Vitamine K.",
+        osman: "مراقبة Héparine بالـ TCA، أما الـ AVK فمراقبته بالـ INR (المستهدف 2–3).",
+        issam: "انتبه لعلامات النزيف: لثة عم تنزف، بول أحمر، أو كدمات جديدة."
+      }
     ];
+    var tIdx = 0;
+
+    var traps = [];
+    if (w.TRICKS) {
+      var tks = Object.keys(w.TRICKS);
+      for (var ti = 0; ti < tks.length && traps.length < 18; ti++) {
+        var arr = w.TRICKS[tks[ti]];
+        if (arr && arr[0]) traps.push(arr[0].t + ": " + arr[0].m);
+      }
+    }
+    if (!traps.length) traps.push("ترياق الـ Héparine هو Protamine، أما ترياق الـ AVK فهو Vitamine K!");
+    var trIdx = 0;
+
+    var depts = [
+      { href: "cardio.html", icon: "🫀", title: "القلبية", sub: "Cardio", key: "cardio", cls: "c-rose", col: "#ffffff" },
+      { href: "neuro.html", icon: "🧠", title: "العصبية", sub: "Neuro", key: "neuro", cls: "c-blue", col: "#ffffff" },
+      { href: "hemato.html", icon: "🩸", title: "أمراض الدم", sub: "Hemato", key: "hemato", cls: "c-amber", col: "#ffffff" },
+      { href: "rea.html", icon: "🚑", title: "العناية المركزة", sub: "Rea", key: "rea", cls: "c-mint", col: "#ffffff" }
+    ];
+
+    function renderTrioHtml() {
+      var tp = trioTopics[tIdx % trioTopics.length];
+      return '<div class="dkw-trio-hd"><b>👨‍🏫 فريق الأساتذة الثلاثة لايف — ' + esc(tp.title) + '</b><button type="button" class="btn sm pri" id="dkw-trio-swap">↻ بدّل أسلوب الشرح</button></div>' +
+        '<div class="dkw-trio-body">' +
+          '<div class="dkw-trio-avs">' +
+            '<div class="dkw-tav"><img src="assets/avatars/a04.webp" alt="أ. عثمان"><span>أ. عثمان</span></div>' +
+            '<div class="dkw-tav"><img src="assets/avatars/a01.webp" alt="أ. عصام"><span>أ. عصام</span></div>' +
+            '<div class="dkw-tav"><img src="assets/avatars/a02.webp" alt="أ. إيفي"><span>أ. إيفي</span></div>' +
+          "</div>" +
+          '<div class="dkw-trio-cards">' +
+            '<div class="dkw-tc tc-evy"><b>👩‍🏫 مس إيفي (تبسيط):</b> ' + esc(tp.evy) + "</div>" +
+            '<div class="dkw-tc tc-os"><b>👨‍🏫 أ. عثمان (امتحان):</b> ' + esc(tp.osman) + "</div>" +
+            '<div class="dkw-tc tc-is"><b>🩺 أ. عصام (طوارئ):</b> ' + esc(tp.issam) + "</div>" +
+          "</div>" +
+        "</div>";
+    }
 
     wbox.innerHTML =
       '<div class="dkw-top">' +
-        '<div class="dkw-brand"><h2>🏥 لوحة قيادة المستشفى</h2><small>اختر القسم وابدأ جلسة تركيز سريعة</small></div>' +
+        '<div class="dkw-brand"><h2>🏥 لوحة قيادة المستشفى</h2><small>غرفة الدراسة المتكاملة · فريق الأساتذة الثلاثة معك أول بأول</small></div>' +
         '<div class="dkw-timer-pill">' +
-          '<div><small style="display:block;font-size:11px;opacity:.7;font-weight:700" id="dkw-mode-lbl">⏱️ مؤقّت التركيز</small><div class="dkw-tm-num" id="dkw-tm">' + fmt(sec) + '</div></div>' +
+          '<div><small style="display:block;font-size:11px;opacity:.7;font-weight:700" id="dkw-mode-lbl">🍅 مؤقّت بومودورو</small><div class="dkw-tm-num" id="dkw-tm">' + fmt(sec) + '</div></div>' +
           '<button type="button" class="dkw-play-ring" id="dkw-start" aria-label="ابدأ المؤقت">▶</button>' +
           '<button type="button" class="btn sm" id="dkw-rst">25د</button>' +
           '<button type="button" class="btn sm" id="dkw-brk">☕ 5د</button>' +
         "</div>" +
       "</div>" +
-      '<div class="dkw-grid">' +
-        '<div class="dkw-depts">' +
-          depts.map(function (dp) {
-            var st = subjectStats(dp.key);
-            return '<a class="dkw-dept ' + dp.cls + '" href="' + dp.href + '">' +
-              '<div class="dkw-ring">' + ringSvg(st.pct, dp.col) + "<span>" + dp.icon + "</span></div>" +
-              '<div class="dkw-dinfo"><b>' + dp.title + "</b><small>" + dp.sub + " · " + st.done + "/" + st.tot + " جزء</small>" +
-              '<div class="dkw-bar"><i style="width:' + Math.max(4, st.pct) + "%;background:" + dp.col + '"></i></div></div></a>';
-          }).join("") +
+      '<div class="dkw-bento">' +
+        '<div class="dkw-col-main">' +
+          '<div class="dkw-depts">' +
+            depts.map(function (dp) {
+              var st = subjectStats(dp.key);
+              return '<a class="dkw-dept ' + dp.cls + '" href="' + dp.href + '">' +
+                '<div class="dkw-dinfo"><b>' + dp.title + "</b><small>" + dp.sub + " · " + st.done + "/" + st.tot + " جزء</small></div>" +
+                '<div class="dkw-ring">' + ringSvg(st.pct, dp.col) + "<span>" + st.pct + "%</span></div></a>";
+            }).join("") +
+          "</div>" +
+          '<div class="dkw-trio" id="dkw-trio">' + renderTrioHtml() + "</div>" +
         "</div>" +
-        '<div class="dkw-vitals">' +
-          '<div class="dkw-vhd"><span>🩺 حالة سريرية عالطاير</span><button type="button" class="btn sm" id="dkw-nextc">↻ جديدة</button></div>' +
-          '<div class="dkw-vrow"><span class="small"><b>HR</b> 104 bpm</span><svg width="110" height="22" viewBox="0 0 110 22"><path d="M0 12 L18 12 L24 4 L30 19 L36 12 L58 12 L64 3 L70 19 L76 12 L110 12" fill="none" stroke="#ef4444" stroke-width="2"/></svg><span class="dkw-vbadge warn">Warning</span></div>' +
-          '<div class="dkw-vrow"><span class="small"><b>BP</b> 118/76</span><svg width="110" height="22" viewBox="0 0 110 22"><path d="M0 14 Q18 6, 36 13 T72 11 T110 12" fill="none" stroke="#2563eb" stroke-width="2"/></svg><span class="dkw-vbadge ok">Normal</span></div>' +
-          '<div class="dkw-vrow"><span class="small"><b>SpO₂</b> 98%</span><svg width="110" height="22" viewBox="0 0 110 22"><path d="M0 15 Q20 8, 40 14 T80 10 T110 13" fill="none" stroke="#16a34a" stroke-width="2"/></svg><span class="dkw-vbadge ok">Normal</span></div>' +
-          '<div id="dkw-cbox">' + renderCaseHtml() + "</div>" +
+        '<div class="dkw-col-side">' +
+          '<div class="dkw-vitals">' +
+            '<div class="dkw-vhd"><span>💓 مراقب المؤشرات الحيوية</span><span class="dkw-live">LIVE</span></div>' +
+            '<div class="dkw-ecg"><svg width="100%" height="44" viewBox="0 0 260 44" preserveAspectRatio="none"><path d="M0 24 L36 24 L46 24 L54 10 L62 38 L70 6 L78 34 L86 24 L130 24 L140 12 L148 36 L156 8 L164 32 L172 24 L260 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
+            '<div class="dkw-vrow"><span class="small"><b>HR</b> 98 bpm</span><span class="small"><b>BP</b> 118/76</span><span class="dkw-vbadge ok">SpO₂ 98%</span></div>' +
+          "</div>" +
+          '<div class="dkw-vitals">' +
+            '<div class="dkw-vhd"><span>🩺 الحالة السريرية السريعة</span><button type="button" class="btn sm" id="dkw-nextc">↻ جديدة</button></div>' +
+            '<div id="dkw-cbox">' + renderCaseHtml() + "</div>" +
+          "</div>" +
+          '<div class="dkw-vitals dkw-trap">' +
+            '<div class="dkw-vhd"><span>⚠️ فخاخ امتحان LT</span><span class="dkw-vbadge warn">Warning</span></div>' +
+            '<p class="small" id="dkw-trap-tx" style="margin:0;line-height:1.55;font-weight:700">' + esc(traps[0]) + "</p>" +
+            '<p style="margin:4px 0 0;text-align:end"><button type="button" class="btn sm" id="dkw-trap-nx">الفخ التالي ←</button></p>' +
+          "</div>" +
         "</div>" +
       "</div>" +
-      '<div class="dkw-strat" aria-label="استراتيجيات المذاكرة والامتحان">' +
-        '<a class="dkw-stcard" href="learn.html"><span>🧠</span><div><b>الاستدعاء النشط</b><small>اقرأ فقرة واختبر حالك فوراً</small></div></a>' +
-        '<a class="dkw-stcard" href="quiz.html?t=review"><span>🔁</span><div><b>التكرار المتباعد</b><small>راجع الأسئلة المستحقّة اليوم</small></div></a>' +
-        '<a class="dkw-stcard" href="midterm.html"><span>🎯</span><div><b>فخاخ الامتحان + 25/5</b><small>تدرّب على أسئلة الـ LT الصعبة</small></div></a>' +
-        '<button type="button" class="dkw-stcard" id="dkw-st-slides"><span>🎞️</span><div><b>سلايدات &amp; الورقة البيضا</b><small>حوّل أي درس لسلايدات PDF</small></div></button>' +
+      '<div class="dkw-bottom">' +
+        '<div class="dkw-strat" aria-label="استراتيجيات المذاكرة والامتحان">' +
+          '<a class="dkw-stcard" href="learn.html"><span>🧠</span><div><b>الاسترجاع النشط</b><small>اقرأ فقرة واختبر حالك</small></div></a>' +
+          '<a class="dkw-stcard" href="quiz.html?t=review"><span>🔁</span><div><b>التكرار المتباعد</b><small>راجع الأسئلة المستحقّة</small></div></a>' +
+          '<a class="dkw-stcard" href="midterm.html"><span>🎯</span><div><b>تقنية بومودورو &amp; LT</b><small>تدريب على أسئلة الفصل</small></div></a>' +
+          '<button type="button" class="dkw-stcard" id="dkw-st-slides"><span>🎞️</span><div><b>ملفات PDF &amp; سلايدات</b><small>حوّل أي درس لسلايدات</small></div></button>' +
+        "</div>" +
+        '<div class="dkw-pathmini">' +
+          '<b>🧭 المسار اليومي</b>' +
+          '<div class="dkw-steps"><a href="#path" class="on">1</a><i></i><a href="learn.html">2</a><i></i><a href="quiz.html?t=review">3</a><i></i><a href="midterm.html">4</a></div>' +
+          '<a class="btn sm pri" href="#path">افتح المسار ↓</a>' +
+        "</div>" +
       "</div>";
 
     main.insertBefore(wbox, hz);
@@ -219,7 +287,7 @@
     });
     d.getElementById("dkw-rst").addEventListener("click", function () {
       clearInterval(timerId); timerId = null; isBreak = false; sec = 25 * 60;
-      lbl.textContent = "⏱️ مؤقّت التركيز"; tmEl.textContent = fmt(sec); stBtn.textContent = "▶";
+      lbl.textContent = "🍅 مؤقّت بومودورو"; tmEl.textContent = fmt(sec); stBtn.textContent = "▶";
     });
     d.getElementById("dkw-brk").addEventListener("click", function () {
       clearInterval(timerId); timerId = null; isBreak = true; sec = 5 * 60;
@@ -245,6 +313,22 @@
       cIdx = (cIdx + 1) % pool.length;
       cbox.innerHTML = renderCaseHtml();
     });
+
+    var trioEl = d.getElementById("dkw-trio");
+    trioEl.addEventListener("click", function (e) {
+      if (e.target && e.target.id === "dkw-trio-swap") {
+        tIdx = (tIdx + 1) % trioTopics.length;
+        trioEl.innerHTML = renderTrioHtml();
+      }
+    });
+
+    var trapNx = d.getElementById("dkw-trap-nx");
+    if (trapNx) trapNx.addEventListener("click", function () {
+      trIdx = (trIdx + 1) % traps.length;
+      var tx = d.getElementById("dkw-trap-tx");
+      if (tx) tx.textContent = traps[trIdx];
+    });
+
     var stSl = d.getElementById("dkw-st-slides");
     if (stSl) stSl.addEventListener("click", function () { openSlidesSmart(); });
   }
