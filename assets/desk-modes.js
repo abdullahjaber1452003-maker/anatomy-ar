@@ -37,7 +37,7 @@
     var lk = d.createElement("link");
     lk.id = "dkm-studio-css";
     lk.rel = "stylesheet";
-    lk.href = "assets/desk-studio.css?v=20261207a";
+    lk.href = "assets/desk-studio.css?v=20261208a";
     (d.head || d.documentElement).appendChild(lk);
   }
 
@@ -160,26 +160,13 @@
         '<p class="small" id="dkw-cfb" style="margin:6px 0 0"></p>';
     }
 
-    var trioTopics = (w.NursinTrio && w.NursinTrio.TOPICS) || [
-      {
-        title: "الجلطة (Infarctus) vs الذبحة (Angor)",
-        evy: "بالذبحة الشريان ضيّق وبيرتاح بالراحة؛ بالجلطة الشريان مسكّر بالكامل.",
-        osman: "قاعدة الـ LT: وجع > ٢٠ دقيقة لا يزول بالـ Trinitrine + ارتفاع Troponine.",
-        issam: "طوارئ: ECG خلال ١٠ دقايق + أكسجين إذا SpO₂ < 90% + Aspirine!"
-      },
-      {
-        title: "أنواع الصدمات (Les chocs)",
-        evy: "إما الخزّان فاضي (نزيف)، أو المضخّة تعبانة (قلب)، أو المواسير توسّعت.",
-        osman: "بالامتحان: الصدمة التأقية علاجها الأول Adrénaline بالعضل فوراً.",
-        issam: "بالمستشفى: ضغط 80/50 + نبض 125 = خطين وريد ومحلول Isotonique."
-      },
-      {
-        title: "مضادات التخثر (Héparine vs AVK)",
-        evy: "Héparine سريع بالوريد ومضاده Protamine؛ AVK حبوب ومضاده Vitamine K.",
-        osman: "مراقبة Héparine بالـ TCA، أما الـ AVK فمراقبته بالـ INR (المستهدف 2–3).",
-        issam: "انتبه لعلامات النزيف: لثة عم تنزف، بول أحمر، أو كدمات جديدة."
-      }
-    ];
+    function getTrioTopics() {
+      return (w.NursinTrioChat && w.NursinTrioChat.TOPICS) || [
+        { key: "cardio", title: "الذبحة الصدرية (Angor) والجلطة (Infarctus)", sub: "أمراض القلب", href: "cardio.html#infarctus", explain: { evy: ["بالذبحة الشريان متضيّق مؤقتاً ويرتاح بالراحة؛ بالجلطة تسكّر تماماً (> 20 دقيقة)."], osman: ["بالجلطة يرتفع Troponine ويظهر Sus-décalage ST على ECG."], issam: ["ECG خلال 10 دقايق + O₂ إذا SpO₂ < 90% + Aspirine."] }, qs: [] },
+        { key: "pharma", title: "مضادات التخثّر (Héparine vs AVK)", sub: "علم الأدوية", href: "pharma.html#g-coag", explain: { evy: ["Héparine سريعة بالوريد (ترياقها Protamine)؛ AVK حبوب (ترياقها Vitamine K)."], osman: ["مراقبة Héparine بالـ TCA · مراقبة AVK بالـ INR (2–3)."], issam: ["راقب علامات النزيف وامنع الحقن العضلية IM."] }, qs: [] },
+        { key: "rea", title: "أنواع الصدمات (Les chocs)", sub: "العناية المركزة", href: "rea.html#r4", explain: { evy: ["هبوط ضغط + تسارع نبض + قلة بول."], osman: ["بالصدمة التأقية العلاج الأول Adrénaline IM فوراً."], issam: ["خطين وريد 16G/18G + NaCl 0.9% + مراقبة Diurèse."] }, qs: [] }
+      ];
+    }
     var tIdx = 0;
 
     var traps = [];
@@ -201,18 +188,19 @@
     ];
 
     function renderTrioHtml() {
-      var tp = trioTopics[tIdx % trioTopics.length];
-      return '<div class="dkw-trio-hd"><b>👨‍🏫 فريق الأساتذة الثلاثة لايف — ' + esc(tp.title) + '</b><button type="button" class="btn sm pri" id="dkw-trio-swap">↻ بدّل أسلوب الشرح</button></div>' +
+      var list = getTrioTopics();
+      var tp = list[tIdx % list.length];
+      return '<div class="dkw-trio-hd"><b>👨‍🏫 فريق الأساتذة الثلاثة لايف — ' + esc(tp.title) + '</b><span class="small" style="opacity:.78">اضغط على أي أستاذ للشرح والمناقشة</span></div>' +
         '<div class="dkw-trio-body">' +
-          '<div class="dkw-trio-avs">' +
-            '<div class="dkw-tav"><img src="assets/avatars/a04.webp" alt="أ. عثمان"><span>أ. عثمان</span></div>' +
-            '<div class="dkw-tav"><img src="assets/avatars/a01.webp" alt="أ. عصام"><span>أ. عصام</span></div>' +
-            '<div class="dkw-tav"><img src="assets/avatars/a02.webp" alt="أ. إيفي"><span>أ. إيفي</span></div>' +
+          '<div class="dkw-trio-tpills">' +
+            list.map(function (item, idx) {
+              return '<button type="button" class="dkw-tpill' + (idx === (tIdx % list.length) ? " on" : "") + '" data-dktp="' + idx + '">' + esc(item.title.split("(")[0].trim()) + "</button>";
+            }).join("") +
           "</div>" +
-          '<div class="dkw-trio-cards">' +
-            '<div class="dkw-tc tc-evy"><b>👩‍🏫 مس إيفي (تبسيط):</b> ' + esc(tp.evy) + "</div>" +
-            '<div class="dkw-tc tc-os"><b>👨‍🏫 أ. عثمان (امتحان):</b> ' + esc(tp.osman) + "</div>" +
-            '<div class="dkw-tc tc-is"><b>🩺 أ. عصام (طوارئ):</b> ' + esc(tp.issam) + "</div>" +
+          '<div class="dkw-trio-avs">' +
+            '<button type="button" class="dkw-tav" data-dktch="osman"><img src="assets/avatars/a04.webp" alt="أ. عثمان"><span>أ. عثمان</span><small>خبير الـ LT</small><em>💬 شوف الشرح</em></button>' +
+            '<button type="button" class="dkw-tav" data-dktch="issam"><img src="assets/avatars/a01.webp" alt="أ. عصام"><span>أ. عصام</span><small>الطوارئ والمستشفى</small><em>💬 شوف الشرح</em></button>' +
+            '<button type="button" class="dkw-tav" data-dktch="evy"><img src="assets/avatars/a02.webp" alt="أ. إيفي"><span>أ. إيفي</span><small>التبسيط والحفظ</small><em>💬 شوف الشرح</em></button>' +
           "</div>" +
         "</div>";
     }
@@ -317,9 +305,19 @@
 
     var trioEl = d.getElementById("dkw-trio");
     trioEl.addEventListener("click", function (e) {
-      if (e.target && e.target.id === "dkw-trio-swap") {
-        tIdx = (tIdx + 1) % trioTopics.length;
+      var tpBtn = e.target.closest && e.target.closest("[data-dktp]");
+      if (tpBtn) {
+        tIdx = +tpBtn.getAttribute("data-dktp");
         trioEl.innerHTML = renderTrioHtml();
+        return;
+      }
+      var tchBtn = e.target.closest && e.target.closest("[data-dktch]");
+      if (tchBtn) {
+        var list = getTrioTopics();
+        var tp = list[tIdx % list.length];
+        if (w.NursinTrioChat && w.NursinTrioChat.openModal) {
+          w.NursinTrioChat.openModal(tchBtn.getAttribute("data-dktch"), tp);
+        }
       }
     });
 

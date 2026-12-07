@@ -1,56 +1,116 @@
 /* 👨‍🏫 فريق الأساتذة الثلاثة (عثمان + عصام + مس إيفي) — assets/trio.js
-   ALL Mobile Home Tabs under Trio Hero open directly underneath on the SAME page:
-   • 🧭 مسار اليوم (path)
-   • 🏫 المعهد والإتقان (tools)
-   • 📊 بطاقات التقدّم (prog)
-   • 🏥 لايف (live — interactive clinical case right here)
-   • 🎯 امتحان LT (lt — LT exam trap & practice right here)
-   • ⚡ كويز (quiz — instant quiz right here)
-   • 📚 المواد (subs — all subjects grid right here)
-   ES5 compatible. */
+   Matches the approved Mobile & Desktop Glass Designs. ES5 compatible. */
 (function (w, d) {
   "use strict";
   if (w.NursinTrio) return;
 
+  var WORKER = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev/";
   var TAB_K = "nursin_trio_tab_v1";
   var TEACHERS = [
-    { id: "osman", name: "عثمان", full: "الأستاذ عثمان", role: "خبير الـ LT والأساس العلمي", av: "assets/avatars/a04.webp", cls: "c-os", pill: "فخ الامتحان" },
-    { id: "issam", name: "عصام", full: "الأستاذ عصام", role: "ممرض الطوارئ والمستشفى", av: "assets/avatars/a01.webp", cls: "c-is", pill: "قصة مريض" },
-    { id: "evy", name: "مس إيفي", full: "مس إيفي", role: "تبسيط الفكرة وحِيَل الحفظ", av: "assets/avatars/a02.webp", cls: "c-evy", pill: "تشبيه بسيط" }
+    { id: "evy",   name: "أ. إيفي",  full: "مس إيفي",     role: "تبسيط الفكرة وحِيَل الحفظ", av: "assets/avatars/a02.webp", color: "#0d9488", placeholder: "اكتب سؤالك لأ. إيفي…",   chips: [{ k: "simplify", label: "✨ بسّطيلي أكتر" }, { k: "case", label: "🩺 مثال سريري" }, { k: "quiz", label: "🎯 اسألني سؤال" }] },
+    { id: "issam", name: "أ. عصام",  full: "الأستاذ عصام", role: "ممرض الطوارئ والمستشفى",    av: "assets/avatars/a01.webp", color: "#059669", placeholder: "اسأل أ. عصام عن الطوارئ…", chips: [{ k: "case", label: "🚑 سيناريو طوارئ" }, { k: "simplify", label: "🩺 أول إجراء" }, { k: "quiz", label: "🎯 اختبرني" }] },
+    { id: "osman", name: "أ. عثمان", full: "الأستاذ عثمان",role: "خبير الـ LT والأساس العلمي", av: "assets/avatars/a04.webp", color: "#0284c7", placeholder: "اسأل أ. عثمان عن الـ LT…",  chips: [{ k: "trap", label: "⚠️ فخ الـ LT" }, { k: "simplify", label: "✨ لخّصلي الفكرة" }, { k: "quiz", label: "🎯 سؤال LT" }] }
   ];
+  var TMAP = { evy: TEACHERS[0], issam: TEACHERS[1], osman: TEACHERS[2] };
 
   var TOPICS = [
     {
-      title: "الجلطة (Infarctus) vs الذبحة (Angor)",
+      key: "cardio",
+      title: "الذبحة الصدرية (Angor) والجلطة (Infarctus)",
+      sub: "أمراض القلب · Cardiologie",
       href: "cardio.html#infarctus",
-      evy: "تخيّل الشريان متل نبريج مي: بالذبحة انعصر شوي وبيمشي الحال بالراحة، بالجلطة تسكّر عالآخر.",
-      osman: "قاعدة الـ LT: بالجلطة وجع > ٢٠ دقيقة لا يزول بالـ Trinitrine + ارتفاع Troponine وتغيّر ECG.",
-      issam: "إجراء الطوارئ: تخطيط ECG خلال ١٠ دقايق، أكسجين إذا SpO₂ < 90%، و Aspirine فوراً!",
-      q: { q: "مريض عندو وجع صدر مستمر ٤٠ دقيقة وما ارتاح بالـ Trinitrine، شو التشخيص الأقرب؟", o: ["ذبحة مستقرة", "جلطة قلبية", "التهاب معدة", "ربو"], a: 1 }
+      explain: {
+        evy: [
+          "الفرق الأساسي بين الذبحة (Angor) والجلطة (Infarctus) هو بدرجة انسداد الشريان التاجي:",
+          "بالذبحة: الشريان متضيّق مؤقتاً — الوجع بيطلع مع المجهود وبيرتاح بالراحة أو Trinitrine تحت اللسان خلال 5–10 دقايق.",
+          "بالجلطة: الشريان تسكّر تماماً بخثرة — الوجع شديد (> 20–30 دقيقة)، لا يزول بالراحة ولا بالـ Trinitrine، مع تعرّق بارد وغثيان.",
+          "سرّ الحفظ: ذبحة = إنذار مؤقّت يزول بالراحة · جلطة = نخر عضلة قلبية + ارتفاع Troponine."
+        ],
+        osman: [
+          "مقارنة الـ LT بين Angor و Infarctus:",
+          "المدّة والاستجابة: Angor أقل من 15 دقيقة ويستجيب للـ Trinitrine · IDM أكثر من 20–30 دقيقة ومقاوم للـ Trinitrine.",
+          "الفحوصات: بالجلطة يرتفع Troponine (أدق علامة) + يظهر على ECG ارتفاع قطعة ST (Sus-décalage ST).",
+          "فخ الامتحان: مريض سكري أو مسن ممكن تجيه جلطة بدون وجع صدر واضح (Infarctus silencieux) مع ضيق نفس أو هبوط ضغط."
+        ],
+        issam: [
+          "بأول 10 دقايق لوصول مريض وجع صدر عالطوارئ:",
+          "1️⃣ تخطيط قلب ECG فوراً (≤ 10 دقايق) + قياس العلامات الحيوية (TA, FC, SpO₂).",
+          "2️⃣ راحة تامة بالتخت، أكسجين إذا SpO₂ < 90%، وفتح خط وريدي.",
+          "3️⃣ تحضير Aspirine + مضاد تخثر وتجهيز المريض للقسطرة (Coronarographie) إذا تأكد STEMI."
+        ]
+      },
+      qs: [
+        { q: "مريض وصل بألم صدري ضاغط منذ 35 دقيقة لم يزُل بعد حبتين Trinitrine، أي فحص يؤكّد نخر عضلة القلب؟", o: ["Troponine I/T", "Amylase sérique", "D-Dimères فقط"], a: 0, x: "الـ Troponine هي العلامة الحيوية الأكثر نوعية لنخر عضلة القلب (IDM)." },
+        { q: "متى نعطي الأوكسجين لمريض الجلطة القلبية حسب التوصيات الحديثة؟", o: ["إذا كانت SpO₂ < 90% أو بوجود ضيق نفس واضح", "لكل مريض حتى لو SpO₂ = 99%", "فقط بعد خروج نتيجة الـ Troponine"], a: 0, x: "إعطاء O₂ عند تشبّع طبيعي ≥ 95% قد يضيّق الأوعية التاجية؛ يُعطى عند SpO₂ < 90%." }
+      ]
     },
     {
-      title: "أنواع الصدمات (Les chocs)",
-      href: "rea.html#r4",
-      evy: "الصدمة يعني الدم مش عم يوصل للأعضاء: إما الخزّان فاضي (نزيف)، أو المضخّة تعبانة (قلب)، أو المواسير توسّعت.",
-      osman: "بالامتحان: الصدمة التأقية (Anaphylactique) علاجها الأول Adrénaline بالعضل فوراً بلا تأخير.",
-      issam: "بالمستشفى: ضغط 80/50 مع جلد بارد ونبض 125 = أول خطوة خطين وريد ومحلول Isotonique!",
-      q: { q: "شو الدواء المنقذ الأول في الصدمة التأقية (Choc anaphylactique)؟", o: ["Lasilix", "Adrénaline IM", "Digoxine", "Héparine"], a: 1 }
-    },
-    {
-      title: "مضادات التخثر (Héparine vs AVK)",
+      key: "pharma",
+      title: "مضادات التخثّر (Héparine vs AVK)",
+      sub: "علم الأدوية · Pharmacologie",
       href: "pharma.html#g-coag",
-      evy: "الـ Héparine سريع بالوريد ومضاده Protamine، والـ AVK حبوب بطيئة ومضاده Vitamine K!",
-      osman: "مراقبة الـ Héparine بالـ TCA، أما الـ AVK فمراقبته بالـ INR (المستهدف غالباً 2–3).",
-      issam: "قبل ما تعطي المريض المميّع انتبه لعلامات النزيف: لثة عم تنزف، بول أحمر، أو كدمات جديدة.",
-      q: { q: "شو الترياق (Antidote) عند نزيف من جرعة زائدة للـ Héparine؟", o: ["Vitamine K", "Sulfate de protamine", "Naloxone", "Atropine"], a: 1 }
+      explain: {
+        evy: [
+          "فرّق بين المميّعين بهالقاعدة السهلة:",
+          "Héparine (إبر): مفعولها فوري وسريع، نراقبها بالـ TCA، وترياقها Sulfate de protamine.",
+          "AVK مثل Sintrom / Warfarine (حبوب): مفعولها بطيء، نراقبها بالـ INR، وترياقها Vitamine K."
+        ],
+        osman: [
+          "قواعد الـ LT في الـ Anticoagulants:",
+          "HNF تُراقَب بالـ TCA (الهدف: 1.5 إلى 2.5 ضعف الشاهد)، مع مراقبة الصفائح خوفاً من TIH.",
+          "AVK تُراقَب بالـ INR (الهدف غالباً بين 2 و 3). ممنوع حقن IM لمريض يأخذ مميّعات."
+        ],
+        issam: [
+          "بالمستشفى قبل إعطاء المميّع:",
+          "1️⃣ افحص TCA أو INR — إذا TCA > 3× أو INR > 4 وقّف الجرعة وبلّغ الطبيب فوراً.",
+          "2️⃣ راقب علامات النزيف: لثة، Hématurie، Méléna، أو كدمات واسعة."
+        ]
+      },
+      qs: [
+        { q: "مريض يعالج بـ Héparine IV ظهرت عنده نتيجة TCA = 3.9 ضعف الشاهد مع نزيف باللثة. ما الإجراء الأول؟", o: ["إيقاف التسريب فوراً وتحضير Sulfate de protamine", "تخفيض السرعة للنصف وإعطاء Vitamine K", "إعطاء حقنة Lovenox بالعضل"], a: 0, x: "تجاوز الـ TCA لـ 3 أضعاف مع نزيف يستدعي إيقاف الـ Héparine وتحضير Sulfate de protamine." }
+      ]
     },
     {
-      title: "مقياس غلاسكو (Score de Glasgow)",
+      key: "rea",
+      title: "أنواع الصدمات (Les chocs) والتصرّف الفوري",
+      sub: "العناية المركزة · Réanimation",
+      href: "rea.html#r4",
+      explain: {
+        evy: [
+          "الصدمة تعني نقص تروية الأعضاء: نقص حجم (نزيف)، قلبية (فشل ضخ)، أو توسّع أوعية (إنتانية/تأقية).",
+          "العلامات المشتركة: هبوط ضغط (TA ↓) + تسارع نبض (FC ↑) + قلّة بول (Oligurie)."
+        ],
+        osman: [
+          "الصدمة التأقية: الدواء المنقذ رقم 1 هو Adrénaline IM في منتصف الفخذ الخارجي فوراً.",
+          "الصدمة القلبية: يُمنع إعطاء سوائل غزيرة لأنها تسبب وذمة رئوية (OAP)."
+        ],
+        issam: [
+          "عند مريض بضغط 75/45 وجلد بارد ونبض 130: خطين وريد 16G/18G + NaCl 0.9% + O₂ + مراقبة Diurèse ≥ 30 ml/h."
+        ]
+      },
+      qs: [
+        { q: "بعد 3 دقائق من بدء تسريب مضاد حيوي وريدي، هبط الضغط إلى 70/40 مع Stridor. ما التدخل الأول؟", o: ["إيقاف التسريب فوراً وحقن Adrénaline IM", "إعطاء Hydrocortisone فقط والانتظار 15 دقيقة", "إعطاء Furosémide IV"], a: 0, x: "في Choc anaphylactique، إيقاف المسبب + Adrénaline IM فوراً هو الإجراء المنقذ للحياة." }
+      ]
+    },
+    {
+      key: "neuro",
+      title: "مقياس غلاسكو (Score de Glasgow) والـ AVC",
+      sub: "الأعصاب · Neurologie",
       href: "neuro.html#glasgow",
-      evy: "احفظ الأرقام بالترتيب 4 – 5 – 6: العين من 4، الكلام من 5، والحركة من 6!",
-      osman: "الرقم الحاسم بالـ LT: علامة 8 أو أقل تعني غيبوبة تستدعي تحضير التنبيب (Intubation).",
-      issam: "بالطوارئ: قيّم العين والكلام قبل ما تضغط عالألم، وانتبه للفرق بين Décortication (3) و Décérébration (2).",
-      q: { q: "من أي علامة على مقياس Glasgow منحضّر المريض للتنبيب؟", o: ["12 أو أقل", "8 أو أقل", "15", "10 فقط"], a: 1 }
+      explain: {
+        evy: [
+          "Glasgow يقيس الوعي من 3 إلى 15: عين (1–4) + كلام (1–5) + حركة (1–6). علامة ≤ 8 = غيبوبة وتحضير التنبيب."
+        ],
+        osman: [
+          "في الـ AVC الحادة: ممنوع إعطاء Aspirine أو مميّع قبل إجراء Scanner cérébral (TDM) للتفريق بين Ischémique و Hémorragique."
+        ],
+        issam: [
+          "قيّم الوعي بالنداء قبل الضغط المؤلم، وافحص الـ Glycémie capillaire والحدقتين (Mydriase unilatérale = خطر HTIC)."
+        ]
+      },
+      qs: [
+        { q: "مريض وصل بضعف نصفي مفاجئ واشتباه AVC. أي فحص يجب إجراؤه قبل إعطاء Aspirine؟", o: ["Scanner cérébral (TDM) بدون حقن مادة ظليلة", "تخطيط عضلات (EMG)", "صورة أشعة للصدر (Rx Thorax)"], a: 0, x: "الـ TDM الدماغي يفرّق بين الجلطة الإقفارية والنزيف؛ إعطاء مميع في حالة نزيف قاتل." }
+      ]
     }
   ];
 
@@ -80,7 +140,7 @@
     var lk = d.createElement("link");
     lk.id = "ntrio-css";
     lk.rel = "stylesheet";
-    lk.href = "assets/trio.css?v=20261207d";
+    lk.href = "assets/trio.css?v=20261208a";
     (d.head || d.documentElement).appendChild(lk);
   }
 
@@ -114,8 +174,205 @@
     "</div>";
   }
 
-  /* ---------------- Mobile Home: ALL 7 Tabs Render Directly Underneath ---------------- */
-  var mobTopicIdx = 0, mobRole = "issam", liveIdx = 0, quizIdx = 0, ltIdx = 0;
+  /* ---------------- Shared Interactive Teacher Chat (Desktop Modal + Mobile Inline Sheet) ---------------- */
+  function isBusyReply(txt) {
+    if (!txt || txt.length < 18) return true;
+    return /في ضغط|حاول لاحقاً|حاول بعد|مشغول|غير متاح|busy|overload/i.test(txt);
+  }
+  function localReply(teacherId, topic, userMsg) {
+    var msg = String(userMsg || "").toLowerCase();
+    var exp = (topic.explain && topic.explain[teacherId]) || topic.explain.evy || [];
+    if (/بسط|بسّط|لخص|لخّص|فهم|كيف/.test(msg)) return exp.slice(0, 3).join("\n");
+    if (/مثال|سرير|طوارئ|حالة|مريض/.test(msg)) return (topic.explain.issam || exp).slice(0, 3).join("\n");
+    if (/فخ|امتحان|lt|سؤال/.test(msg)) return (topic.explain.osman || exp).slice(0, 3).join("\n");
+    return exp.join("\n");
+  }
+  function askWorker(teacherId, topic, userMsg, cb) {
+    if ((w.navigator && w.navigator.onLine === false) || !w.fetch) { cb(localReply(teacherId, topic, userMsg)); return; }
+    var T = TMAP[teacherId] || TEACHERS[0];
+    var sys =
+      "أنت " + T.full + " (" + T.role + ") على منصة nursin.store. " +
+      "اشرح وناقش درس «" + topic.title + "» مع طالب التمريض بالعربي اللبناني الواضح (3–5 سطور، مع المصطلحات الفرنسية). " +
+      "أجب مباشرة ولا تعتذر عن الشرح أو تحيل الطالب لصفحة أخرى.";
+    var done = false;
+    var tm = setTimeout(function () { if (!done) { done = true; cb(localReply(teacherId, topic, userMsg)); } }, 7500);
+    w.fetch(WORKER, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", text: sys + "\nسؤال الطالب: " + userMsg }] })
+    }).then(function (r) { if (!r.ok) throw 1; return r.json(); }).then(function (j) {
+      if (done) return; done = true; clearTimeout(tm);
+      var t = String((j && j.text) || "").replace(/\*\*?/g, "").trim();
+      cb(isBusyReply(t) ? localReply(teacherId, topic, userMsg) : t);
+    }).catch(function () {
+      if (done) return; done = true; clearTimeout(tm);
+      cb(localReply(teacherId, topic, userMsg));
+    });
+  }
+  function pickSmartQuiz(topic) {
+    if (w.QUIZ && w.QUIZ.length) {
+      var matched = w.QUIZ.filter(function (q) {
+        return q && q.t === topic.key && q.o && q.o.length >= 3 && q.q && q.q.length > 28;
+      });
+      if (matched.length) return matched[Math.floor(Math.random() * matched.length)];
+    }
+    var list = topic.qs || [];
+    return list[Math.floor(Math.random() * list.length)] || null;
+  }
+  function injectChatCss() {
+    if (d.getElementById("trio-chat-css")) return;
+    var s = d.createElement("style"); s.id = "trio-chat-css";
+    s.textContent =
+      ".tc-backdrop{position:fixed;inset:0;z-index:95;background:rgba(15,23,42,.36);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:'Cairo',system-ui,sans-serif}" +
+      ".tc-modal{width:100%;max-width:560px;max-height:86vh;display:flex;flex-direction:column;border-radius:26px;background:rgba(255,255,255,.94);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1.5px solid rgba(255,255,255,.98);box-shadow:0 24px 64px rgba(15,23,42,.22);overflow:hidden;color:#0f292e}" +
+      "html[data-theme='night'] .tc-modal{background:rgba(10,32,34,.95);border-color:rgba(94,234,212,.28);color:#ecfeff}" +
+      ".tc-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 15px;border-bottom:1px solid rgba(15,118,110,.12)}" +
+      ".tc-hd-who{display:flex;align-items:center;gap:10px;min-width:0}" +
+      ".tc-hd-who img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2.5px solid #0d9488;flex:none}" +
+      ".tc-hd-who b{display:block;font-size:14.5px;font-weight:900;line-height:1.25}" +
+      ".tc-hd-who small{display:block;font-size:11.5px;color:#0f766e;font-weight:700}" +
+      "html[data-theme='night'] .tc-hd-who small{color:#5eead4}" +
+      ".tc-x{width:32px;height:32px;border-radius:50%;border:0;background:rgba(15,23,42,.06);color:inherit;font-size:15px;cursor:pointer;flex:none}" +
+      ".tc-body{flex:1;overflow-y:auto;padding:12px 15px;display:flex;flex-direction:column;gap:9px}" +
+      ".tc-exp{padding:11px 13px;border-radius:16px;background:rgba(240,253,250,.92);border:1px solid rgba(13,148,136,.16);font-size:13px;line-height:1.68}" +
+      "html[data-theme='night'] .tc-exp{background:rgba(255,255,255,.06);border-color:rgba(94,234,212,.2)}" +
+      ".tc-exp ul{margin:0;padding-inline-start:18px}.tc-exp li{margin:4px 0}" +
+      ".tc-chips{display:flex;gap:6px;flex-wrap:wrap}" +
+      ".tc-chip{padding:6px 11px;border-radius:999px;border:1px solid rgba(13,148,136,.24);background:#fff;color:#0f766e;font:800 11.5px/1.2 'Cairo',sans-serif;cursor:pointer}" +
+      "html[data-theme='night'] .tc-chip{background:rgba(255,255,255,.08);color:#5eead4;border-color:rgba(94,234,212,.28)}" +
+      ".tc-msg{max-width:90%;padding:9px 12px;border-radius:16px;font-size:13px;line-height:1.6;white-space:pre-line}" +
+      ".tc-msg.me{align-self:flex-start;background:linear-gradient(135deg,#0d9488,#0f766e);color:#fff;border-bottom-right-radius:4px}" +
+      ".tc-msg.ai{align-self:flex-end;background:rgba(255,255,255,.95);border:1px solid rgba(13,148,136,.16);color:#0f292e;border-bottom-left-radius:4px}" +
+      "html[data-theme='night'] .tc-msg.ai{background:rgba(255,255,255,.09);color:#ecfeff;border-color:rgba(94,234,212,.2)}" +
+      ".tc-qbox{padding:10px 12px;border-radius:16px;background:rgba(240,253,250,.92);border:1px solid rgba(13,148,136,.22)}" +
+      "html[data-theme='night'] .tc-qbox{background:rgba(6,40,37,.8)}" +
+      ".tc-qopt{display:block;width:100%;text-align:start;padding:8px 10px;margin:4px 0;border-radius:11px;border:1px solid rgba(13,148,136,.22);background:#fff;color:inherit;font:700 12.5px/1.4 'Cairo',sans-serif;cursor:pointer}" +
+      "html[data-theme='night'] .tc-qopt{background:rgba(255,255,255,.07)}" +
+      ".tc-qopt.ok{background:rgba(16,185,129,.22);border-color:#10b981}" +
+      ".tc-qopt.bad{background:rgba(239,68,68,.2);border-color:#ef4444}" +
+      ".tc-foot{display:flex;align-items:center;gap:8px;padding:9px 13px;border-top:1px solid rgba(15,118,110,.12);background:rgba(255,255,255,.78)}" +
+      "html[data-theme='night'] .tc-foot{background:rgba(5,25,26,.85)}" +
+      ".tc-inp{flex:1;padding:9px 13px;border-radius:999px;border:1px solid rgba(13,148,136,.25);background:#fff;color:inherit;font:600 13px/1.2 'Cairo',sans-serif}" +
+      "html[data-theme='night'] .tc-inp{background:rgba(255,255,255,.08)}" +
+      ".tc-send{width:38px;height:38px;border-radius:50%;border:0;background:linear-gradient(135deg,#0d9488,#14b8a6);color:#fff;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex:none}" +
+      ".tc-sheet{border-radius:24px;background:rgba(255,255,255,.92);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1.5px solid rgba(255,255,255,.98);box-shadow:0 18px 46px rgba(15,118,110,.12);overflow:hidden;margin-bottom:12px;font-family:'Cairo',system-ui,sans-serif;color:#0f292e}" +
+      "html[data-theme='night'] .tc-sheet{background:linear-gradient(165deg,rgba(10,56,52,.92),rgba(4,24,23,.95));border-color:rgba(94,234,212,.25);color:#ecfeff}" +
+      ".tc-sheet .tc-body{max-height:330px}";
+    (d.head || d.documentElement).appendChild(s);
+  }
+  function buildInteractiveBody(container, teacherId, topic) {
+    var T = TMAP[teacherId] || TEACHERS[0];
+    var expLines = (topic.explain && topic.explain[teacherId]) || topic.explain.evy || [];
+    var thread = [];
+    function render() {
+      var bodyEl = container.querySelector(".tc-body"); if (!bodyEl) return;
+      var html =
+        '<div class="tc-exp"><ul>' + expLines.map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + "</ul></div>" +
+        '<div class="tc-chips">' +
+          T.chips.map(function (c) { return '<button type="button" class="tc-chip" data-tcchip="' + c.k + '">' + esc(c.label) + "</button>"; }).join("") +
+          (topic.href ? '<a class="tc-chip" href="' + esc(topic.href) + '" style="text-decoration:none">📄 افتح الدرس</a>' : "") +
+        "</div>";
+      thread.forEach(function (item, idx) {
+        if (item.type === "quiz" && item.q) {
+          var q = item.q;
+          html += '<div class="tc-qbox">' +
+            '<p style="margin:0 0 6px;font-weight:800;font-size:13px">🎯 ' + esc(q.q) + "</p>" +
+            (q.o || []).map(function (opt, oi) {
+              var cls = item.picked == null ? "" : (oi === q.a ? " ok" : (oi === item.picked ? " bad" : ""));
+              return '<button type="button" class="tc-qopt' + cls + '" data-tcqo="' + idx + ":" + oi + '"' + (item.picked != null ? " disabled" : "") + ">" + esc(opt) + "</button>";
+            }).join("") +
+            (item.picked != null ? '<p class="small" style="margin:6px 0 0;font-weight:700">' + (item.picked === q.a ? "✅ صح! " : "❌ ") + esc(q.x || "") + "</p>" : "") +
+          "</div>";
+        } else {
+          html += '<div class="tc-msg ' + (item.role === "me" ? "me" : "ai") + '">' + esc(item.text) + "</div>";
+        }
+      });
+      bodyEl.innerHTML = html;
+      bodyEl.scrollTop = bodyEl.scrollHeight;
+    }
+    function sendUserText(txt) {
+      if (!txt) return;
+      thread.push({ role: "me", text: txt });
+      thread.push({ role: "ai", text: "⏳ " + T.name + " عم يكتب…" });
+      render();
+      askWorker(teacherId, topic, txt, function (reply) {
+        thread[thread.length - 1] = { role: "ai", text: reply };
+        render();
+      });
+    }
+    container.addEventListener("click", function (e) {
+      var ch = e.target.closest && e.target.closest("[data-tcchip]");
+      if (ch) {
+        var k = ch.getAttribute("data-tcchip");
+        if (k === "quiz") {
+          var q = pickSmartQuiz(topic);
+          if (q) { thread.push({ type: "quiz", q: q, picked: null }); render(); }
+          return;
+        }
+        var pm = { simplify: "بسّطيلي هالفكرة أكتر بتشبيه عملي سريع", case: "اعطيني مثال سريري واقعي من المستشفى على هالدرس", trap: "شو أهم فخ بيجي بامتحان الـ LT على هالدرس؟" };
+        sendUserText(pm[k] || ch.textContent);
+        return;
+      }
+      var qo = e.target.closest && e.target.closest("[data-tcqo]");
+      if (qo) {
+        var ps = qo.getAttribute("data-tcqo").split(":");
+        var qi = +ps[0], oi = +ps[1];
+        if (thread[qi] && thread[qi].picked == null) { thread[qi].picked = oi; render(); }
+        return;
+      }
+      var sb = e.target.closest && e.target.closest(".tc-send");
+      if (sb) {
+        var inp = container.querySelector(".tc-inp");
+        if (inp && inp.value.trim()) { var v = inp.value.trim(); inp.value = ""; sendUserText(v); }
+      }
+    });
+    var inpEl = container.querySelector(".tc-inp");
+    if (inpEl) inpEl.addEventListener("keydown", function (e) { if (e.key === "Enter" && inpEl.value.trim()) { var v = inpEl.value.trim(); inp.value = ""; sendUserText(v); } });
+    render();
+  }
+  function openModal(teacherId, topic) {
+    injectCss(); injectChatCss();
+    var old = d.getElementById("tc-backdrop"); if (old) old.remove();
+    var T = TMAP[teacherId] || TEACHERS[0], tp = topic || TOPICS[0];
+    var bd = d.createElement("div"); bd.id = "tc-backdrop"; bd.className = "tc-backdrop";
+    bd.innerHTML =
+      '<div class="tc-modal" role="dialog" aria-modal="true" aria-label="شرح ومناقشة مع ' + esc(T.name) + '">' +
+        '<div class="tc-hd">' +
+          '<div class="tc-hd-who"><img src="' + esc(T.av) + '" alt="' + esc(T.name) + '"><div><b>شرح ومناقشة مع ' + esc(T.name) + " — " + esc(tp.title) + "</b><small>" + esc(T.role) + " · " + esc(tp.sub) + "</small></div></div>" +
+          '<button type="button" class="tc-x" aria-label="إغلاق">✕</button>' +
+        "</div>" +
+        '<div class="tc-body"></div>' +
+        '<div class="tc-foot"><input type="text" class="tc-inp" placeholder="' + esc(T.placeholder) + '"><button type="button" class="tc-send" aria-label="إرسال">➤</button></div>' +
+      "</div>";
+    d.body.appendChild(bd);
+    bd.querySelector(".tc-x").addEventListener("click", function () { bd.remove(); });
+    bd.addEventListener("click", function (e) { if (e.target === bd) bd.remove(); });
+    buildInteractiveBody(bd.querySelector(".tc-modal"), teacherId, tp);
+    setTimeout(function () { var inp = bd.querySelector(".tc-inp"); if (inp && inp.focus) try { inp.focus(); } catch (e) {} }, 60);
+  }
+  function mountInlineSheet(hostEl, teacherId, topic, onSwap) {
+    if (!hostEl) return;
+    injectCss(); injectChatCss();
+    var T = TMAP[teacherId] || TEACHERS[0], tp = topic || TOPICS[0];
+    hostEl.innerHTML =
+      '<div class="tc-sheet">' +
+        '<div class="tc-hd">' +
+          '<div class="tc-hd-who"><img src="' + esc(T.av) + '" alt="' + esc(T.name) + '"><div><b>شرح ' + esc(T.name) + " — " + esc(tp.title) + "</b><small>" + esc(tp.sub) + "</small></div></div>" +
+          (onSwap ? '<button type="button" class="tc-chip" id="tc-mob-swap">↻ درس تاني</button>' : "") +
+        "</div>" +
+        '<div class="tc-body"></div>' +
+        '<div class="tc-foot"><input type="text" class="tc-inp" placeholder="' + esc(T.placeholder) + '"><button type="button" class="tc-send" aria-label="إرسال">➤</button></div>' +
+      "</div>";
+    if (onSwap) {
+      var sw = d.getElementById("tc-mob-swap");
+      if (sw) sw.addEventListener("click", onSwap);
+    }
+    buildInteractiveBody(hostEl.querySelector(".tc-sheet"), teacherId, tp);
+  }
+  w.NursinTrioChat = { TEACHERS: TEACHERS, TOPICS: TOPICS, openModal: openModal, mountInlineSheet: mountInlineSheet };
+
+  /* ---------------- Mobile Home: Teacher Pills + Center Frosted Sheet + In-Page Tabs ---------------- */
+  var mobTopicIdx = 0, mobRole = "evy", liveIdx = 0, quizIdx = 0, ltIdx = 0;
 
   function pickPool(kind) {
     if (kind === "live" && w.LINKQ && w.LINKQ.length) return w.LINKQ;
@@ -154,6 +411,14 @@
     d.body.classList.toggle("trio-tab-path", activeTab === "path");
 
     var tp = TOPICS[mobTopicIdx % TOPICS.length];
+    var pillsBar =
+      '<div class="trio-tpills-row" role="tablist" aria-label="اختر الأستاذ">' +
+        TEACHERS.map(function (t) {
+          return '<button type="button" class="trio-tpill' + (mobRole === t.id ? " on" : "") + '" data-tmem="' + t.id + '" role="tab" aria-selected="' + (mobRole === t.id) + '">' +
+            '<img src="' + t.av + '" alt="' + esc(t.name) + '"><span>' + esc(t.name) + "</span></button>";
+        }).join("") +
+      "</div>";
+
     var qstrip =
       '<div class="trio-qstrip" role="tablist" aria-label="أقسام الرئيسية">' +
         '<button type="button" class="trio-qp' + (activeTab === "path" ? " on" : "") + '" data-ttab="path" role="tab" aria-selected="' + (activeTab === "path") + '">🧭 مسار اليوم</button>' +
@@ -215,66 +480,13 @@
       "</div>";
     }
 
-    if (isNight()) {
-      var q = tp.q;
-      var readyPct = Math.min(98, Math.max(35, Math.round((subPct("cardio") + subPct("neuro") + subPct("rea") + subPct("pharma")) / 4) || 72));
-      box.innerHTML = topBarHtml() +
-        '<section class="trio-hero" aria-label="جلسة تدريس حيّة">' +
-          '<h2 class="trio-hero-hd">جلسة تدريس حيّة</h2>' +
-          '<div class="trio-row3">' +
-            TEACHERS.map(function (t) {
-              return '<button type="button" class="trio-mem' + (mobRole === t.id ? " on" : "") + '" data-tmem="' + t.id + '" style="background:rgba(255,255,255,.06)">' +
-                '<img class="trio-av" src="' + t.av + '" alt="' + esc(t.name) + '"><b style="color:#ecfeff">' + esc(t.name) + "</b></button>";
-            }).join("") +
-          "</div>" +
-          '<p style="margin:0 0 6px;font-size:14px;font-weight:900;color:#5eead4">' + esc(tp.title) + "</p>" +
-          '<div class="trio-dark-3">' +
-            '<div class="trio-dc c-evy"><div class="trio-dc-hd"><img src="assets/avatars/a02.webp" alt=""><span>مس إيفي</span></div>' + esc(tp.evy) + "</div>" +
-            '<div class="trio-dc c-os"><div class="trio-dc-hd"><img src="assets/avatars/a04.webp" alt=""><span>عثمان</span></div>' + esc(tp.osman) + "</div>" +
-            '<div class="trio-dc c-is"><div class="trio-dc-hd"><img src="assets/avatars/a01.webp" alt=""><span>عصام</span></div>' + esc(tp.issam) + "</div>" +
-          "</div>" +
-          '<button type="button" class="trio-swap" id="trio-swap-btn">اشرحولي بطريقة تانية ↻</button>' +
-          '<div class="trio-mq">' +
-            '<p class="trio-mq-q">' + esc(q.q) + "</p>" +
-            '<div class="trio-mq-opts">' +
-              q.o.map(function (opt, idx) {
-                return '<button type="button" class="trio-mq-opt" data-tmq="' + idx + '">' + esc(opt) + "</button>";
-              }).join("") +
-            "</div>" +
-          "</div>" +
-          '<a class="trio-cta" href="' + esc(tp.href) + '">افتح الدرس كامل ←</a>' +
-        "</section>" +
-        '<div class="trio-gauge">' +
-          '<div style="display:flex;align-items:center;gap:10px">' +
-            '<div class="trio-sc-ring">' + ringSvg(readyPct, "#2dd4bf") + '<span style="color:#5eead4">' + readyPct + "%</span></div>" +
-            '<div><b>مقياس الجاهزية اليومي</b><small>تقدّمك مع الفريق الثلاثي</small></div>' +
-          "</div>" +
-          '<a class="btn sm" href="quiz.html?t=review" style="background:rgba(45,212,191,.18);color:#5eead4;border:1px solid rgba(94,234,212,.3)">راجع هلّق</a>' +
-        "</div>" + qstrip + panelHtml;
-    } else {
-      var activeMsg = mobRole === "evy" ? tp.evy : mobRole === "osman" ? tp.osman : tp.issam;
-      box.innerHTML = topBarHtml() +
-        '<section class="trio-hero" aria-label="فريق الأساتذة الثلاثة">' +
-          '<h2 class="trio-hero-hd">فريق الأساتذة الثلاثة</h2>' +
-          '<div class="trio-bubble">جاهز تدرس «' + esc(tp.title) + "» بـ ٣ طرق سهلة؟</div>" +
-          '<div class="trio-row3">' +
-            TEACHERS.map(function (t) {
-              return '<button type="button" class="trio-mem' + (mobRole === t.id ? " on" : "") + '" data-tmem="' + t.id + '">' +
-                '<img class="trio-av" src="' + t.av + '" alt="' + esc(t.name) + '"><b>' + esc(t.name) + "</b><small>" + esc(t.role) + "</small></button>";
-            }).join("") +
-          "</div>" +
-          '<div class="trio-pills">' +
-            '<button type="button" class="trio-pill' + (mobRole === "evy" ? " on" : "") + '" data-tmem="evy">✍️ تشبيه بسيط</button>' +
-            '<button type="button" class="trio-pill' + (mobRole === "issam" ? " on" : "") + '" data-tmem="issam">👨‍⚕️ قصة مريض</button>' +
-            '<button type="button" class="trio-pill' + (mobRole === "osman" ? " on" : "") + '" data-tmem="osman">👏 فخ الامتحان</button>' +
-          "</div>" +
-          '<div class="trio-preview">' + esc(activeMsg) + "</div>" +
-          '<div style="display:flex;gap:8px">' +
-            '<a class="trio-cta" style="flex:1" href="' + esc(tp.href) + '">ابدأ الشرح الآن ←</a>' +
-            '<button type="button" class="trio-pill" id="trio-swap-btn" style="padding:0 14px;border-radius:999px">↻ تاني</button>' +
-          "</div>" +
-        "</section>" + qstrip + panelHtml;
-    }
+    box.innerHTML = topBarHtml() + pillsBar + '<div id="trio-sheet-host"></div>' + qstrip + panelHtml;
+
+    mountInlineSheet(d.getElementById("trio-sheet-host"), mobRole, tp, function () {
+      mobTopicIdx = (mobTopicIdx + 1) % TOPICS.length;
+      renderMobileHome();
+    });
+
     if (activeTab === "daily") {
       var db = d.getElementById("trio-daily-box");
       if (db) {
@@ -293,7 +505,6 @@
       if (m) { mobRole = m.getAttribute("data-tmem"); renderMobileHome(); return; }
       var tb = e.target.closest && e.target.closest("[data-ttab]");
       if (tb) { setTab(tb.getAttribute("data-ttab")); renderMobileHome(); return; }
-      if (e.target && e.target.id === "trio-swap-btn") { mobTopicIdx = (mobTopicIdx + 1) % TOPICS.length; renderMobileHome(); return; }
       var qnx = e.target.closest && e.target.closest("[data-qnext]");
       if (qnx) {
         var kd = qnx.getAttribute("data-qnext");
@@ -312,17 +523,6 @@
         }
         var fb = d.getElementById("trio-qfb");
         if (fb) fb.textContent = (pk === ans ? "✅ صح! " : "❌ ") + exp;
-        return;
-      }
-      var qBtn = e.target.closest && e.target.closest("[data-tmq]");
-      if (qBtn) {
-        var pk2 = +qBtn.getAttribute("data-tmq"), cor = tp.q.a;
-        var all = box.querySelectorAll("[data-tmq]");
-        for (var j = 0; j < all.length; j++) {
-          all[j].disabled = true;
-          if (j === cor) all[j].classList.add("ok");
-          else if (j === pk2) all[j].classList.add("bad");
-        }
       }
     };
   }
@@ -348,34 +548,35 @@
       var tr = (w.TRICKS && lid && w.TRICKS[lid] && w.TRICKS[lid][0]) ? w.TRICKS[lid][0] : null;
       var firstP = body.querySelector("p,li");
       var simp = tr ? (tr.t + ": " + tr.m) : (firstP ? String(firstP.textContent || "").trim().slice(0, 170) : "ركّز على الفكرة الأساسية واربطها بالمصطلح الفرنسي.");
-      var msgs = {
-        evy: "👩‍🏫 مس إيفي (التبسيط): الفكرة الأساسية بدرس «" + title.slice(0, 45) + "» — " + simp,
-        osman: "👨‍🏫 الأستاذ عثمان (للامتحان): احفظ المصطلحات الفرنسية المفتاحية والجدول السريري بهالفقرة لأنها بتيجي بأسئلة الـ LT.",
-        issam: "🩺 الأستاذ عصام (بالمستشفى): اسأل حالك دايماً: شو أول علامة خطر بشوفها عند المريض، وشو التصرف التمريضي الأول؟"
+      var lessonTopic = {
+        key: (lid.split(":")[0] || "cardio"),
+        title: title.slice(0, 55),
+        sub: d.title || "دروس تمريض",
+        explain: {
+          evy: [simp, "اضغط على أي زر تحت لتبسيطها أكتر أو أخذ مثال سريري أو سؤال LT على هالدرس."],
+          osman: ["التركيز بالامتحان: احفظ المصطلحات الفرنسية المفتاحية والجدول السريري بهالفقرة.", simp],
+          issam: ["التصرّف التمريضي: حدّد أوّل علامة خطر عند المريض وأوّل إجراء منقذ للحياة.", simp]
+        },
+        qs: TOPICS[0].qs
       };
 
       var bar = d.createElement("div");
       bar.className = "trio-les-bar";
       bar.innerHTML =
-        '<div class="trio-les-top"><b style="font-size:12.5px">👨‍🏫 فريق الأساتذة الثلاثة معك بهالدرس:</b>' +
+        '<div class="trio-les-top"><b style="font-size:12.5px">👨‍🏫 اختر أستاذاً للشرح والمناقشة:</b>' +
         '<div class="trio-les-avs">' +
-          '<button type="button" class="trio-les-btn on" data-tl="evy"><img src="assets/avatars/a02.webp" alt="">مس إيفي</button>' +
-          '<button type="button" class="trio-les-btn" data-tl="osman"><img src="assets/avatars/a04.webp" alt="">عثمان</button>' +
-          '<button type="button" class="trio-les-btn" data-tl="issam"><img src="assets/avatars/a01.webp" alt="">عصام</button>' +
-        "</div></div>" +
-        '<p class="trio-les-msg">' + esc(msgs.evy) + "</p>";
+          '<button type="button" class="trio-les-btn" data-tl="evy"><img src="assets/avatars/a02.webp" alt="">أ. إيفي</button>' +
+          '<button type="button" class="trio-les-btn" data-tl="osman"><img src="assets/avatars/a04.webp" alt="">أ. عثمان</button>' +
+          '<button type="button" class="trio-les-btn" data-tl="issam"><img src="assets/avatars/a01.webp" alt="">أ. عصام</button>' +
+        "</div></div>";
 
-      (function (bEl, mObj) {
+      (function (bEl, tpObj) {
         bEl.addEventListener("click", function (ev) {
           var bt = ev.target.closest && ev.target.closest("[data-tl]");
           if (!bt) return;
-          var k = bt.getAttribute("data-tl");
-          var all = bEl.querySelectorAll("[data-tl]");
-          for (var j = 0; j < all.length; j++) all[j].classList.toggle("on", all[j] === bt);
-          var msgEl = bEl.querySelector(".trio-les-msg");
-          if (msgEl) msgEl.textContent = mObj[k] || mObj.evy;
+          openModal(bt.getAttribute("data-tl"), tpObj);
         });
-      })(bar, msgs);
+      })(bar, lessonTopic);
 
       body.insertBefore(bar, body.firstChild);
     }
