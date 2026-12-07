@@ -510,7 +510,7 @@
   function locked() { var c = String(d.documentElement.className); if (c.indexOf("gl-out") < 0) return false; try { var m = JSON.parse(w.sessionStorage.getItem("nursin_adunlock_v1") || "{}") || {}; return !(+m[X.href.split("#")[0]] > Date.now()); } catch (e) { return true; } }
   function lockHtml() { return head() + '<div class="lnend"><p>🔒 ' + T("وضع التعلّم بس للي عندن حساب — سجّل دخول بغوغل (ببلاش) وبيفتحلك.", "Le mode apprentissage demande un compte (gratuit).") + '</p><p><a class="btn pri" href="' + esc(X.href) + '" target="_top">📄 ' + T("افتح الدرس", "Ouvrir la leçon") + "</a></p></div>"; }
   /* learn.html with no lesson: organized smart Learn Hub (Osman's plan, Mastery Mode, weak lessons, in-progress, all subjects) */
-  var hubTab = "plan", hubSubj = "all";
+  var hubTab = (/[?&]mode=daily\b|#daily\b/.test(w.location.search + w.location.hash) ? "daily" : "plan"), hubSubj = "all";
   function hubCss() {
     if (d.getElementById("lnhubcss")) return;
     var s = d.createElement("style"); s.id = "lnhubcss";
@@ -665,6 +665,7 @@
       if (gx) h += '<a class="lnhub-item" href="' + esc(hrefFor(gx.href)) + '" style="margin-bottom:10px;border-color:rgba(15,118,110,.45);background:rgba(15,118,110,.07)"><span><b>▶ ' + T("كمّل من وين وقفت: ", "Continuer : ") + esc(D.lab(gx)) + '</b><small>' + esc(D.sbTxt(gx.s)) + '</small></span><span class="lnhub-pill">كمّل ←</span></a>';
     }
     var tabs = [
+      { id: "daily",   label: "🎭 تحدّي اليوم" },
       { id: "plan",    label: "🎯 خطة عثمان (" + D.plan.length + ")" },
       { id: "mastery", label: "🏆 وضع الإتقان (" + D.mastered.length + "/" + D.tot + ")" },
       { id: "weak",    label: "💪 نقاط ضعفي (" + D.weak.length + ")" },
@@ -674,7 +675,9 @@
     h += '<div class="lnhub-tabs" role="tablist">';
     tabs.forEach(function (tb) { h += '<button type="button" class="lnhub-tab' + (hubTab === tb.id ? ' on' : '') + '" data-hubtab="' + tb.id + '">' + esc(tb.label) + '</button>'; });
     h += '</div>';
-    if (hubTab === "plan") {
+    if (hubTab === "daily") {
+      h += '<div id="lndaily-box"></div>';
+    } else if (hubTab === "plan") {
       if (D.plan.length) {
         h += '<div class="lnhub-list">';
         D.plan.forEach(function (it) {
@@ -742,6 +745,9 @@
   function drawHub() {
     if (!root) return;
     root.innerHTML = pickHtml();
+    if (hubTab === "daily" && w.NursinDailyStrat) {
+      w.NursinDailyStrat.render(d.getElementById("lndaily-box"));
+    }
     var btns = root.querySelectorAll("[data-hubtab]");
     for (var i = 0; i < btns.length; i++) {
       btns[i].addEventListener("click", function () {

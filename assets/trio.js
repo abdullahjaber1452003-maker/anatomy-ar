@@ -171,6 +171,7 @@
         '<div class="trio-sechd"><span>أدوات المعهد والإتقان</span></div>' +
         '<div class="trio-tools">' +
           '<a class="trio-tool" href="classes.html"><span>🏫</span><b>معهد الزهراء لايف</b><small>قاعة الزهراء + ادرس لايف</small></a>' +
+          '<a class="trio-tool" href="learn.html?mode=daily"><span>🎭</span><b>تحدّي اليوم التفاعلي</b><small>القاضي · الطوارئ · الغلطة القاتلة</small></a>' +
           '<a class="trio-tool" href="learn.html"><span>📖</span><b>التعلّم والإتقان</b><small>فقرة فقرة + إتقان</small></a>' +
           '<a class="trio-tool" href="midterm.html"><span>🎯</span><b>خطة الامتحان / 20 ودورات LT</b><small>أرشيف وحلول</small></a>' +
           '<a class="trio-tool" href="games.html#live"><span>🏥</span><b>المستشفى لايف</b><small>حالة اليوم السريرية</small></a>' +
