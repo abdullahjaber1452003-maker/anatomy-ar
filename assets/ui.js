@@ -571,7 +571,7 @@
   function desktop() {
     sideNav(); lessonList();
     [900, 2500, 5000].forEach(function (t) { setTimeout(lessonList, t); });
-    if (dkWide()) loadScript("assets/desk-modes.js?v=20261207a");
+    if (dkWide()) loadScript("assets/desk-modes.js?v=20261208a");
   }
   w.NursinDesk = { wide: dkWide, side: sideNav, lessons: lessonList, opts: dkOpts, key: dkKey };
   function syncSubjects() {

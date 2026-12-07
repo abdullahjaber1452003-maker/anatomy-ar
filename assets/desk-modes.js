@@ -258,6 +258,7 @@
       "</div>" +
       '<div class="dkw-bottom">' +
         '<div class="dkw-strat" aria-label="استراتيجيات المذاكرة والامتحان">' +
+          '<a class="dkw-stcard" href="learn.html?mode=daily"><span>🎭</span><div><b>تحدّي اليوم التفاعلي</b><small>القاضي · الطوارئ · الغلطة القاتلة</small></div></a>' +
           '<a class="dkw-stcard" href="learn.html"><span>🧠</span><div><b>الاسترجاع النشط</b><small>اقرأ فقرة واختبر حالك</small></div></a>' +
           '<a class="dkw-stcard" href="quiz.html?t=review"><span>🔁</span><div><b>التكرار المتباعد</b><small>راجع الأسئلة المستحقّة</small></div></a>' +
           '<a class="dkw-stcard" href="midterm.html"><span>🎯</span><div><b>تقنية بومودورو &amp; LT</b><small>تدريب على أسئلة الفصل</small></div></a>' +

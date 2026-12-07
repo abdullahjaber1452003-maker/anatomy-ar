@@ -68,7 +68,7 @@
   function pageName() {
     try { return (location.pathname.split("/").pop() || "index.html").toLowerCase() || "index.html"; } catch (e) { return "index.html"; }
   }
-  var VALID_TABS = { path: 1, tools: 1, prog: 1, live: 1, lt: 1, quiz: 1, subs: 1 };
+  var VALID_TABS = { path: 1, daily: 1, tools: 1, prog: 1, live: 1, lt: 1, quiz: 1, subs: 1 };
   function getTab() {
     try { var v = w.localStorage.getItem(TAB_K); return VALID_TABS[v] ? v : "path"; } catch (e) { return "path"; }
   }
@@ -157,6 +157,7 @@
     var qstrip =
       '<div class="trio-qstrip" role="tablist" aria-label="أقسام الرئيسية">' +
         '<button type="button" class="trio-qp' + (activeTab === "path" ? " on" : "") + '" data-ttab="path" role="tab" aria-selected="' + (activeTab === "path") + '">🧭 مسار اليوم</button>' +
+        '<button type="button" class="trio-qp' + (activeTab === "daily" ? " on" : "") + '" data-ttab="daily" role="tab" aria-selected="' + (activeTab === "daily") + '">🎭 تحدّي اليوم</button>' +
         '<button type="button" class="trio-qp' + (activeTab === "tools" ? " on" : "") + '" data-ttab="tools" role="tab" aria-selected="' + (activeTab === "tools") + '">🏫 المعهد والإتقان</button>' +
         '<button type="button" class="trio-qp' + (activeTab === "prog" ? " on" : "") + '" data-ttab="prog" role="tab" aria-selected="' + (activeTab === "prog") + '">📊 بطاقات التقدّم</button>' +
         '<button type="button" class="trio-qp' + (activeTab === "live" ? " on" : "") + '" data-ttab="live" role="tab" aria-selected="' + (activeTab === "live") + '">🏥 لايف</button>' +
@@ -166,7 +167,9 @@
       "</div>";
 
     var panelHtml = "";
-    if (activeTab === "tools") {
+    if (activeTab === "daily") {
+      panelHtml = '<div class="trio-sechd"><span>🎭 تحدّي اليوم التفاعلي</span><a class="btn sm" href="learn.html?mode=daily">فتح بصفحة التعلّم ←</a></div><div id="trio-daily-box"><p class="small">⏳ عم حضّرلك تحدّي اليوم…</p></div>';
+    } else if (activeTab === "tools") {
       panelHtml =
         '<div class="trio-sechd"><span>أدوات المعهد والإتقان</span></div>' +
         '<div class="trio-tools">' +
@@ -271,6 +274,18 @@
             '<button type="button" class="trio-pill" id="trio-swap-btn" style="padding:0 14px;border-radius:999px">↻ تاني</button>' +
           "</div>" +
         "</section>" + qstrip + panelHtml;
+    }
+    if (activeTab === "daily") {
+      var db = d.getElementById("trio-daily-box");
+      if (db) {
+        if (w.NursinDailyStrat) w.NursinDailyStrat.render(db);
+        else {
+          var ds = d.createElement("script");
+          ds.src = "assets/learn-daily.js?v=20261208a";
+          ds.onload = function () { if (w.NursinDailyStrat && d.getElementById("trio-daily-box")) w.NursinDailyStrat.render(d.getElementById("trio-daily-box")); };
+          (d.head || d.body || d.documentElement).appendChild(ds);
+        }
+      }
     }
 
     box.onclick = function (e) {
