@@ -567,32 +567,35 @@ async function openRoom(cid, preset) {
     osmanTyping = true;
     paint();
     try {
-      const ctx = await loadStudyContext();
       const pin = activeTopicFor(null);
-      const recent = msgs.slice(-10).map(m => (isOsmanMsg(m) ? "الأستاذ عثمان: " + stripOsman(m.text) : nameOf(m.uid, m.name) + ": " + m.text));
+      const recent = msgs.slice(-10).map(m => (isOsmanMsg(m) ? stripOsman(m.text) : nameOf(m.uid, m.name) + ": " + m.text));
       if (extraLine && (!recent.length || recent[recent.length - 1].indexOf(extraLine) < 0)) recent.push(myName() + ": " + extraLine);
       const histTxt = recent.join("\n");
-      const rMode2 = role || "trio";
-      const roleHdr = rMode2 === "evy" ? "إنتي مس إيفي، أستاذة تمريض شاطرة بتبسيط الأفكار الصعبة بتشبيه بسيط وممتع." : rMode2 === "issam" ? "إنت الأستاذ عصام، ممرض طوارئ عملي بتشرح التصرف السريري والخطوة الأولى بالمستشفى." : rMode2 === "trio" ? "اكتب رد قصير يجمع التلاتة مع بعض بـ ٣ أسطر: سطر من مس إيفي (تبسيط)، سطر من الأستاذ عثمان (قاعدة الـ LT)، وسطر من الأستاذ عصام (تصرف الطوارئ)." : "إنت الأستاذ عثمان (مدرّس تمريض ذكي ومهتم وقريب من الطلاب بلبنان) قاعد مع الطلاب بغرفة نقاش جماعية لايف.";
+      const rMode = role || "trio";
+      const roleHdr = rMode === "evy"
+        ? "إنتي مس إيفي، أستاذة تمريض بتبسّط المعلومة فوراً بتشبيه واضح."
+        : rMode === "issam"
+        ? "إنت الأستاذ عصام، ممرض طوارئ بتشرح التصرف السريري والخطوة العملية."
+        : rMode === "trio"
+        ? "إنتو فريق الأساتذة التلاتة (مس إيفي + الأستاذ عثمان + الأستاذ عصام) قاعدين مع الطالب بنفس الجلسة."
+        : "إنت الأستاذ عثمان، خبير التمريض والـ LT.";
       const prompt = roleHdr + "\n" +
-        "الوضع الدراسي الحالي (استعمله لتساعدهم بذكاء بدون ما تحشر معلومات مالها علاقة):\n" + ctx.text + "\n" +
-        (pin ? "موضوع النقاش المثبّت اليوم: " + pin.title + " — " + pin.question + "\n" : "") + "\n" +
-        "القواعد الأساسية:\n" +
-        "1) جاوب على قد سؤال الطالب أو فكرته بالظبط وناقشه فيها بهدوء وودّ — أبداً ما تبهدل، ما تنتقد، وما تعطي محاضرة طويلة.\n" +
-        "2) إذا سأل الطالب شو يدرس أو طلب مراجعة أو حكى عن امتحان/وظيفة/درس بعتته المدرّسة، عطِ الأولوية للامتحان الأقرب ودروسه المحدّدة (أو الدروس الجديدة)، وساعده عملياً دغري.\n" +
-        "3) إذا في طلاب تانيين شاركوا فوق، اربط الكلام بأسمائهم بشكل طبيعي وخلّي الباب مفتوح لأي طالب تاني يكمّل النقاش.\n" +
-        "4) احكي بالعربي اللبناني الدافئ مع المصطلحات الفرنسية، بلا نجوم (**)، ومختصر وواضح (جملتين لتلاتة، أقصى حد 380 حرف).\n\n" +
+        (pin ? "موضوع النقاش الحالي: " + pin.title + " — " + pin.question + "\n" : "") + "\n" +
+        "قواعد التدريس الصارمة:\n" +
+        "1) ممنوع تماماً تقول للطالب «روح ادرس درس كذا» أو تعطيه محاضرة أو تقول له «في شي معلّق»! اشرح الفكرة مباشرة هون بأبسط طريقة.\n" +
+        "2) إذا الطالب جاوب صح: باركله بكلمة قصيرة، زيد معلومة عملية وحدة على نفس النسق، واسأله سؤال ثاني تكميلي على نفس الموضوع.\n" +
+        "3) إذا الطالب غلط أو قال «ما بعرف / ما فهمت»: أعطه الجواب الصح فوراً مع تبسيط سريع وتشبيه واضح، ثم اسأله سؤال أسهل للتأكيد.\n" +
+        "4) خلّي الرد قصير وممتع (3 أسطر قصار بالكتير، تحت 260 حرف، بلا نجوم ** وبلا حشو) وبالعربي اللبناني مع المصطلحات الفرنسية.\n\n" +
         "آخر رسائل النقاش:\n" + histTxt;
       const r = await fetch(OSMAN_API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: [{ role: "user", text: prompt }], context: window.Osman && window.Osman.persona ? window.Osman.persona() : "" })
+        body: JSON.stringify({ messages: [{ role: "user", text: prompt }], context: "" })
       });
       if (!r.ok) throw new Error("http " + r.status);
       const j = await r.json();
       let reply = j && j.text ? String(j.text).replace(/\*\*?/g, "").trim() : "";
       if (!reply) throw new Error("empty");
-      const rMode = role || "trio";
       const pfx = rMode === "evy" ? EVY_PFX : rMode === "issam" ? ISSAM_PFX : OSMAN_PFX;
       const maxBody = 492 - pfx.length - 1;
       if (reply.length > maxBody) reply = reply.slice(0, maxBody - 1).trim() + "…";
