@@ -32,6 +32,10 @@
     return (w.location && w.location.pathname ? w.location.pathname.split("/").pop() : "") || "index.html";
   }
 
+  function isAdminPage() {
+    return /^admin(?:\.html)?$/i.test(pageName());
+  }
+
   function logError(msg, src, line, col) {
     var list = readJson(ERR_KEY, []);
     if (!Array.isArray(list)) list = [];
@@ -69,7 +73,7 @@
     logError(msg, "promise", 0, 0);
   });
 
-  w.addEventListener("load", function () {
+  function recordPerfAndBoot() {
     setTimeout(function () {
       try {
         var nav = w.performance && w.performance.getEntriesByType ? w.performance.getEntriesByType("navigation")[0] : null;
@@ -94,9 +98,18 @@
           });
         }
       } catch (e) {}
-      if (pageName() === "admin.html") renderAdmin();
-    }, 300);
-  });
+      if (isAdminPage()) renderAdmin();
+    }, 150);
+  }
+
+  if (d.readyState === "complete") {
+    recordPerfAndBoot();
+  } else {
+    w.addEventListener("load", recordPerfAndBoot);
+    if (d.readyState === "interactive" && isAdminPage()) {
+      setTimeout(renderAdmin, 50);
+    }
+  }
 
   function storageKB() {
     var total = 0;
@@ -156,8 +169,10 @@
     if (!box) {
       box = d.createElement("section");
       box.id = "nursin-mon-box";
-      box.style.cssText = "margin:18px 0;padding:16px;border:1px solid #cbd5e1;border-radius:14px;background:var(--card,#fff)";
-      main.appendChild(box);
+      box.style.cssText = "margin:14px 0;padding:16px;border:1px solid #cbd5e1;border-radius:14px;background:var(--card,#fff)";
+      var appEl = d.getElementById("admin-app");
+      if (appEl && appEl.parentNode === main) main.insertBefore(box, appEl);
+      else main.appendChild(box);
     }
 
     var errs = readJson(ERR_KEY, []);
