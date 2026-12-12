@@ -1,27 +1,28 @@
 /* assets/link-game.css — Clinical Link Game (Full-Screen Mac Keyboard+Mouse & Phone Touch) */
 body.nursin-game-fs {
-  overflow: hidden !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  background: #061215 !important;
+  padding: 0 !important;
+  margin: 0 !important;
 }
 body.nursin-game-fs > *:not(#garea) {
   display: none !important;
 }
 #garea.pg-fs {
-  position: fixed !important;
-  inset: 0 !important;
+  position: relative !important;
   z-index: 2147483647 !important;
   width: 100% !important;
   max-width: none !important;
-  height: 100dvh !important;
-  max-height: 100dvh !important;
+  min-height: 100dvh !important;
+  height: auto !important;
+  max-height: none !important;
   margin: 0 !important;
   padding: 16px 24px !important;
   border-radius: 0 !important;
   border: 0 !important;
   background: #061215 !important;
-  overflow-y: auto !important;
-  -webkit-overflow-scrolling: touch !important;
-  overscroll-behavior: contain !important;
-  touch-action: pan-y !important;
+  overflow: visible !important;
   box-sizing: border-box !important;
   display: block !important;
 }

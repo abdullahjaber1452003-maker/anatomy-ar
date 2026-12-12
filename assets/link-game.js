@@ -157,8 +157,8 @@
     } catch (e) { return false; }
   }
 
-  function enterFs(area){if(!area._home){var sp=d.createElement("span");sp.id="garea-home";if(area.parentNode)area.parentNode.insertBefore(sp,area);area._home=sp;}d.body.appendChild(area);area.hidden=false;area.classList.add("pg-fs");d.body.classList.add("nursin-game-fs");area.style.cssText="position:fixed!important;inset:0!important;z-index:2147483647!important;width:100%!important;max-width:none!important;margin:0!important;border-radius:0!important;border:0!important;background:#061215!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;box-sizing:border-box!important;display:block!important;";area.scrollTop=0;}
-  function exitFs(area){area.classList.remove("pg-fs");d.body.classList.remove("nursin-game-fs");area.style.cssText="";if(area._home&&area._home.parentNode)area._home.parentNode.insertBefore(area,area._home);}
+  function enterFs(area){if(!area._home){var sp=d.createElement("span");sp.id="garea-home";if(area.parentNode)area.parentNode.insertBefore(sp,area);area._home=sp;}area._prevY=w.scrollY||0;d.body.appendChild(area);area.hidden=false;area.classList.add("pg-fs");d.body.classList.add("nursin-game-fs");area.style.cssText="position:relative!important;z-index:2147483647!important;width:100%!important;max-width:none!important;min-height:100dvh!important;margin:0!important;border-radius:0!important;border:0!important;background:#061215!important;overflow:visible!important;box-sizing:border-box!important;display:block!important;";w.scrollTo(0,0);}
+  function exitFs(area){area.classList.remove("pg-fs");d.body.classList.remove("nursin-game-fs");area.style.cssText="";if(area._home&&area._home.parentNode)area._home.parentNode.insertBefore(area,area._home);if(area._prevY)w.scrollTo(0,area._prevY);}
   function getBest() {
     try {
       var b = JSON.parse(w.localStorage.getItem(BEST_K) || "null") || {};
@@ -225,7 +225,7 @@
     }
 
     function render() {
-      var prevScroll = area.scrollTop;
+      var prevY = w.scrollY || 0;
       var target = rounds[ri];
       var labels = ["1. الأعراض", "2. التشخيص", "3. الدواء / التدخّل", "4. الرعاية التمريضية"];
       var allPicked = picks[0] >= 0 && picks[1] >= 0 && picks[2] >= 0 && picks[3] >= 0;
@@ -277,7 +277,7 @@
           '<div id="lg-fb"></div>' +
         "</div>";
 
-      area.scrollTop = prevScroll;
+      w.scrollTo(0, prevY);
       setTimeout(drawLines, 20);
     }
 
