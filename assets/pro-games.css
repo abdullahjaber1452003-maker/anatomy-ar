@@ -266,6 +266,8 @@
 }
 
 @media (max-width: 780px) {
+  .pg-wrap { padding: 12px; }
+  .tr-arena { height: 210px; }
   .tr-lanes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dt-grid { grid-template-columns: 1fr; }
   .sr-grid { grid-template-columns: 1fr; }

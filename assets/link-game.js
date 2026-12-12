@@ -157,7 +157,7 @@
     } catch (e) { return false; }
   }
 
-  function enterFs(area){if(!area._home){var sp=d.createElement("span");sp.id="garea-home";if(area.parentNode)area.parentNode.insertBefore(sp,area);area._home=sp;}d.body.appendChild(area);area.hidden=false;area.classList.add("pg-fs");d.body.classList.add("nursin-game-fs");area.style.cssText="position:fixed!important;inset:0!important;z-index:2147483647!important;width:100vw!important;max-width:none!important;height:100vh!important;margin:0!important;padding:18px 28px!important;border-radius:0!important;border:0!important;background:#061215!important;overflow-y:auto!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;";}
+  function enterFs(area){if(!area._home){var sp=d.createElement("span");sp.id="garea-home";if(area.parentNode)area.parentNode.insertBefore(sp,area);area._home=sp;}d.body.appendChild(area);area.hidden=false;area.classList.add("pg-fs");d.body.classList.add("nursin-game-fs");area.style.cssText="position:fixed!important;inset:0!important;z-index:2147483647!important;width:100%!important;max-width:none!important;margin:0!important;border-radius:0!important;border:0!important;background:#061215!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;box-sizing:border-box!important;display:block!important;";area.scrollTop=0;}
   function exitFs(area){area.classList.remove("pg-fs");d.body.classList.remove("nursin-game-fs");area.style.cssText="";if(area._home&&area._home.parentNode)area._home.parentNode.insertBefore(area,area._home);}
   function getBest() {
     try {
@@ -225,6 +225,7 @@
     }
 
     function render() {
+      var prevScroll = area.scrollTop;
       var target = rounds[ri];
       var labels = ["1. الأعراض", "2. التشخيص", "3. الدواء / التدخّل", "4. الرعاية التمريضية"];
       var allPicked = picks[0] >= 0 && picks[1] >= 0 && picks[2] >= 0 && picks[3] >= 0;
@@ -276,6 +277,7 @@
           '<div id="lg-fb"></div>' +
         "</div>";
 
+      area.scrollTop = prevScroll;
       setTimeout(drawLines, 20);
     }
 
@@ -361,7 +363,7 @@
       var ag = d.getElementById("lg-again");
       if (ag) ag.onclick = openLinkGame;
       var bk = area.querySelector("[data-back]");
-      if (bk) bk.addEventListener("click", exitFs);
+      if (bk) bk.addEventListener("click", function () { doExitFs(); area.hidden = true; area.innerHTML = ""; });
       var cardBest = d.querySelector('[data-linkgame] .gbest');
       if (cardBest) cardBest.textContent = "أحسن نتيجة: " + getBest();
     }
@@ -416,7 +418,6 @@
     d.addEventListener("keydown", onKey);
     buildRound();
     render();
-    area.scrollIntoView({ block: "start", behavior: "smooth" });
 
     clearInterval(timer);
     timer = setInterval(function () {

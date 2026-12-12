@@ -185,7 +185,7 @@
       return nw;
     } catch (e) { return false; }
   }
-  function enterFs(area){if(!area._home){var sp=d.createElement("span");sp.id="garea-home";if(area.parentNode)area.parentNode.insertBefore(sp,area);area._home=sp;}d.body.appendChild(area);area.hidden=false;area.classList.add("pg-fs");d.body.classList.add("nursin-game-fs");area.style.cssText="position:fixed!important;inset:0!important;z-index:2147483647!important;width:100vw!important;max-width:none!important;height:100vh!important;margin:0!important;padding:18px 28px!important;border-radius:0!important;border:0!important;background:#061215!important;overflow-y:auto!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;";}
+  function enterFs(area){if(!area._home){var sp=d.createElement("span");sp.id="garea-home";if(area.parentNode)area.parentNode.insertBefore(sp,area);area._home=sp;}d.body.appendChild(area);area.hidden=false;area.classList.add("pg-fs");d.body.classList.add("nursin-game-fs");area.style.cssText="position:fixed!important;inset:0!important;z-index:2147483647!important;width:100%!important;max-width:none!important;margin:0!important;border-radius:0!important;border:0!important;background:#061215!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch!important;box-sizing:border-box!important;display:block!important;";area.scrollTop=0;}
   function exitFs(area){area.classList.remove("pg-fs");d.body.classList.remove("nursin-game-fs");area.style.cssText="";if(area._home&&area._home.parentNode)area._home.parentNode.insertBefore(area,area._home);}
   function getBest(key) {
     try {
@@ -218,7 +218,7 @@
     }
     var ag = d.getElementById("pg-again");
     if (ag) ag.onclick = replayFn;
-    var bk = area.querySelector("[data-back]"); if (bk) bk.addEventListener("click", function () { exitFs(area); });
+    var bk = area.querySelector("[data-back]"); if (bk) bk.addEventListener("click", function () { exitFs(area); area.hidden = true; area.innerHTML = ""; });
     var cb = d.querySelector('[data-progame="' + key + '"] .gbest');
     if (cb) cb.textContent = "أحسن نتيجة: " + getBest(key);
   }
@@ -318,8 +318,10 @@
       if (!paused) {
         y += speed * (dt / 16);
         var card = d.getElementById("tr-card");
+        var ar = d.getElementById("tr-arena");
+        var lim = ar ? Math.max(120, ar.clientHeight - 85) : 200;
         if (card) card.style.top = y + "px";
-        if (y >= 200) pickLane(-1);
+        if (y >= lim) pickLane(-1);
       }
       raf = w.requestAnimationFrame ? w.requestAnimationFrame(tick) : setTimeout(tick, 30);
     }
@@ -362,6 +364,7 @@
     var idx = 0, score = 0, sel = -1, locked = false, learned = [], keyBound = null;
 
     function render() {
+      var prevScroll = area.scrollTop;
       var c = cases[idx];
       area.innerHTML =
         '<div class="pg-wrap">' +
@@ -388,6 +391,7 @@
           "</div>" +
           '<div id="dt-fb"></div>' +
         "</div>";
+      area.scrollTop = prevScroll;
     }
 
     function submit() {
@@ -480,6 +484,7 @@
     }
 
     function render() {
+      var prevScroll = area.scrollTop;
       var c = cases[idx];
       var step = c.needDose ? (c.maxDose <= 2 ? 0.05 : 5) : 1;
       area.innerHTML =
@@ -520,6 +525,7 @@
           '<div id="sr-fb"></div>' +
         "</div>";
 
+      area.scrollTop = prevScroll;
       var rng = d.getElementById("sr-rng");
       if (rng) {
         rng.oninput = function () {
