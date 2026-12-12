@@ -185,8 +185,8 @@
       return nw;
     } catch (e) { return false; }
   }
-  function enterFs(area){if(!area._home){var sp=d.createElement("span");sp.id="garea-home";if(area.parentNode)area.parentNode.insertBefore(sp,area);area._home=sp;}d.body.appendChild(area);area.hidden=false;area.classList.add("pg-fs");d.body.classList.add("nursin-game-fs");}
-  function exitFs(area){area.classList.remove("pg-fs");d.body.classList.remove("nursin-game-fs");if(area._home&&area._home.parentNode)area._home.parentNode.insertBefore(area,area._home);}
+  function enterFs(area){if(!area._home){var sp=d.createElement("span");sp.id="garea-home";if(area.parentNode)area.parentNode.insertBefore(sp,area);area._home=sp;}d.body.appendChild(area);area.hidden=false;area.classList.add("pg-fs");d.body.classList.add("nursin-game-fs");area.style.cssText="position:fixed!important;inset:0!important;z-index:2147483647!important;width:100vw!important;max-width:none!important;height:100vh!important;margin:0!important;padding:18px 28px!important;border-radius:0!important;border:0!important;background:#061215!important;overflow-y:auto!important;box-sizing:border-box!important;display:flex!important;flex-direction:column!important;";}
+  function exitFs(area){area.classList.remove("pg-fs");d.body.classList.remove("nursin-game-fs");area.style.cssText="";if(area._home&&area._home.parentNode)area._home.parentNode.insertBefore(area,area._home);}
   function getBest(key) {
     try {
       var b = JSON.parse(w.localStorage.getItem(BEST_K) || "null") || {};
