@@ -271,6 +271,7 @@
           '<a class="dkw-stcard" href="quiz.html?t=review"><span>🔁</span><div><b>التكرار المتباعد</b><small>راجع الأسئلة المستحقّة</small></div></a>' +
           '<a class="dkw-stcard" href="midterm.html"><span>🎯</span><div><b>تقنية بومودورو &amp; LT</b><small>تدريب على أسئلة الفصل</small></div></a>' +
           '<a class="dkw-stcard" href="learn.html?mode=weekly"><span>📅</span><div><b>دورة الأسبوع (LT)</b><small>15 سؤال رسمي + أخطائي</small></div></a>' +
+          '<a class="dkw-stcard" href="learn.html?mode=smart"><span>🧠</span><div><b>المختبر الذكي</b><small>تحليل · مصادر · استيراد</small></div></a>' +
         "</div>" +
         '<div class="dkw-pathmini">' +
           '<b>🧭 المسار اليومي</b>' +

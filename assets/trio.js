@@ -7,9 +7,9 @@
   var WORKER = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev/";
   var TAB_K = "nursin_trio_tab_v1";
   var TEACHERS = [
-    { id: "evy",   name: "أ. إيفي",  full: "مس إيفي",     role: "تبسيط الفكرة بعمق وحِيَل الحفظ", av: "assets/avatars/a02.webp", color: "#0d9488", placeholder: "ناقش أ. إيفي واسألها عن أي تفصيل…",   chips: [{ k: "deep", label: "🧠 اشرحيلي بتعمّق" }, { k: "simplify", label: "✨ بسّطيلي بتشبيه" }, { k: "case", label: "🩺 مثال سريري" }, { k: "quiz", label: "🎯 اسألني سؤال" }] },
-    { id: "issam", name: "أ. عصام",  full: "الأستاذ عصام", role: "ممرض الطوارئ والمستشفى",           av: "assets/avatars/a01.webp", color: "#059669", placeholder: "اسأل أ. عصام عن التصرّف بالمستشفى…", chips: [{ k: "deep", label: "🏥 البروتوكول الكامل" }, { k: "case", label: "🚑 سيناريو طوارئ" }, { k: "simplify", label: "🩺 أول إجراء" }, { k: "quiz", label: "🎯 اختبرني" }] },
-    { id: "osman", name: "أ. عثمان", full: "الأستاذ عثمان",role: "خبير الـ LT والأساس العلمي",        av: "assets/avatars/a04.webp", color: "#0284c7", placeholder: "اسأل أ. عثمان عن أسئلة الـ LT…",     chips: [{ k: "deep", label: "📘 شرح علمي شامل" }, { k: "trap", label: "⚠️ فخاخ الـ LT" }, { k: "simplify", label: "✨ لخّصلي الفكرة" }, { k: "quiz", label: "🎯 سؤال LT" }] }
+    { id: "evy",   name: "أ. إيفي",  full: "مس إيفي",     role: "تبسيط الفكرة بعمق وحِيَل الحفظ", av: "assets/avatars/a02.webp", color: "#0d9488", placeholder: "ناقش أ. إيفي واسألها عن أي تفصيل…",   chips: [{ k: "deep", label: "🧠 اشرحيلي بتعمّق" }, { k: "simplify", label: "✨ بسّطيلي بتشبيه" }, { k: "case", label: "🩺 مثال سريري" }, { k: "quiz", label: "🎯 اسألني سؤال" }, { k: "coteach", label: "🤝 مداخلة أستاذ تاني" }] },
+    { id: "issam", name: "أ. عصام",  full: "الأستاذ عصام", role: "ممرض الطوارئ والمستشفى",           av: "assets/avatars/a01.webp", color: "#059669", placeholder: "اسأل أ. عصام عن التصرّف بالمستشفى…", chips: [{ k: "deep", label: "🏥 البروتوكول الكامل" }, { k: "case", label: "🚑 سيناريو طوارئ" }, { k: "simplify", label: "🩺 أول إجراء" }, { k: "quiz", label: "🎯 اختبرني" }, { k: "coteach", label: "🤝 مداخلة أستاذ تاني" }] },
+    { id: "osman", name: "أ. عثمان", full: "الأستاذ عثمان",role: "خبير الـ LT والأساس العلمي",        av: "assets/avatars/a04.webp", color: "#0284c7", placeholder: "اسأل أ. عثمان عن أسئلة الـ LT…",     chips: [{ k: "deep", label: "📘 شرح علمي شامل" }, { k: "trap", label: "⚠️ فخاخ الـ LT" }, { k: "simplify", label: "✨ لخّصلي الفكرة" }, { k: "quiz", label: "🎯 سؤال LT" }, { k: "coteach", label: "🤝 مداخلة أستاذ تاني" }] }
   ];
   var TMAP = { evy: TEACHERS[0], issam: TEACHERS[1], osman: TEACHERS[2] };
 
@@ -146,7 +146,7 @@
     var lk = d.createElement("link");
     lk.id = "ntrio-css";
     lk.rel = "stylesheet";
-    lk.href = "assets/trio.css?v=20261212c";
+    lk.href = "assets/trio.css?v=20261212d";
     (d.head || d.documentElement).appendChild(lk);
   }
 
@@ -181,54 +181,89 @@
   }
 
   /* ---------------- Shared Interactive Teacher Chat (Desktop Modal + Mobile Inline Sheet) ---------------- */
+  function fmtChat(s) {
+    var safe = esc(String(s == null ? "" : s));
+    safe = safe.replace(/\*\*([^*]+)\*\*/g, "<b>$1</b>");
+    return safe;
+  }
   function isBusyReply(txt) {
     if (!txt || txt.length < 18) return true;
-    return /في ضغط|حاول لاحقاً|حاول بعد|مشغول|غير متاح|busy|overload/i.test(txt);
+    if (txt.length < 180 && /في ضغط|حاول لاحقاً|حاول بعد|مشغول حالياً|غير متاح حالياً|service busy|rate limit|overload/i.test(txt)) return true;
+    return false;
   }
   function localReply(teacherId, topic, userMsg) {
     var msg = String(userMsg || "").toLowerCase();
     var exp = (topic.explain && topic.explain[teacherId]) || topic.explain.evy || [];
-    if (/بسط|بسّط|لخص|لخّص|فهم|كيف/.test(msg)) return exp.slice(0, 3).join("\n");
-    if (/مثال|سرير|طوارئ|حالة|مريض/.test(msg)) return (topic.explain.issam || exp).slice(0, 3).join("\n");
-    if (/فخ|امتحان|lt|سؤال/.test(msg)) return (topic.explain.osman || exp).slice(0, 3).join("\n");
+    if (/بسط|بسّط|لخص|لخّص/.test(msg)) return exp.slice(0, 3).join("\n");
+    if (/مثال|طوارئ|حالة|مريض/.test(msg) || (/سرير/.test(msg) && msg.indexOf("التطبيق السريري") < 0)) return (topic.explain.issam || exp).slice(0, 3).join("\n");
+    if (/فخ|lt/.test(msg)) return (topic.explain.osman || exp).slice(0, 3).join("\n");
     return exp.join("\n");
   }
   function askWorker(teacherId, topic, userMsg, threadHistory, cb) {
     if (typeof threadHistory === "function") { cb = threadHistory; threadHistory = []; }
-    if ((w.navigator && w.navigator.onLine === false) || !w.fetch) { cb(localReply(teacherId, topic, userMsg)); return; }
+    if ((w.navigator && w.navigator.onLine === false) || !w.fetch) { cb(localReply(teacherId, topic, userMsg), false); return; }
     var T = TMAP[teacherId] || TEACHERS[0];
     var roleStyle = teacherId === "evy"
       ? "أسلوبك: اشرح الفيزيولوجيا المرضية ببساطة (ليش هيك بيصير؟)، قدّم تشبيهاً عملياً ذكياً، فرّق بين المفاهيم المتشابهة، وأعطِ حيلة حفظ للامتحان."
       : teacherId === "issam"
       ? "أسلوبك: اشرح التصرّف السريري بالمستشفى خطوة بخطوة: التقييم الأولي وعلامات الخطر (ABCDE)، أول تدخّل تمريضي منقذ، المراقبة (Surveillance) والأدوية، وأهم ممنوعات."
       : "أسلوبك: اشرح بمنهجية امتحان الـ LT اللبناني الرسمي: المصطلحات الفرنسية المفتاحية بالحرف مع معناها، القيم الطبيعية والحدود الحرجة، وفخاخ أسئلة الدورات الرسمية.";
-    var lessonCtx = topic.rawText ? ("\nنص الفقرة/الدرس المرجعي:\n" + String(topic.rawText).slice(0, 1600)) : "";
+    var lessonCtx = topic.rawText ? ("\nنص الفقرة/الدرس المرجعي:\n" + String(topic.rawText).slice(0, 2200)) : "";
     var sys =
       "أنت " + T.full + " (" + T.role + ") على منصة nursin.store للتمريض في لبنان.\n" +
       "الموضوع الحالي: «" + topic.title + "» (" + (topic.sub || "") + ").\n" +
       roleStyle + "\n" +
-      "قدّم شرحاً غنياً، متعمّقاً، ومرتّباً بنقاط واضحة بالعربي اللبناني السلس مع المصطلحات الطبية الفرنسية مع معناها. لا تختصر بشكل سطحي، ولا تعتذر أو تحيل الطالب لصفحة أخرى." +
+      "قدّم شرحاً غنياً، متعمّقاً، ومرتّباً بعناوين ونقاط واضحة بالعربي اللبناني السلس مع المصطلحات الطبية الفرنسية مع معناها. لا تختصر بشكل سطحي، ولا تعتذر أو تحيل الطالب لصفحة أخرى." +
       lessonCtx;
     var msgs = [];
     var hist = (threadHistory || []).filter(function (m) { return m && (m.role === "me" || m.role === "ai") && m.text && m.text.indexOf("⏳") !== 0; }).slice(-6);
     for (var hi = 0; hi < hist.length; hi++) {
-      msgs.push({ role: hist[hi].role === "me" ? "user" : "model", text: hist[hi].text });
+      msgs.push({ role: hist[hi].role === "me" ? "user" : "assistant", text: hist[hi].text });
     }
     msgs.push({ role: "user", text: userMsg });
     var done = false;
-    var tm = setTimeout(function () { if (!done) { done = true; cb(localReply(teacherId, topic, userMsg)); } }, 16000);
+    var tm = setTimeout(function () { if (!done) { done = true; cb(localReply(teacherId, topic, userMsg), false); } }, 45000);
     w.fetch(WORKER, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: msgs, context: sys })
     }).then(function (r) { if (!r.ok) throw 1; return r.json(); }).then(function (j) {
       if (done) return; done = true; clearTimeout(tm);
-      var t = String((j && j.text) || "").replace(/\*\*?/g, "").trim();
-      cb(isBusyReply(t) ? localReply(teacherId, topic, userMsg) : t);
+      var t = String((j && j.text) || "").trim();
+      if (isBusyReply(t)) cb(localReply(teacherId, topic, userMsg), false);
+      else cb(t, true);
     }).catch(function () {
       if (done) return; done = true; clearTimeout(tm);
-      cb(localReply(teacherId, topic, userMsg));
+      cb(localReply(teacherId, topic, userMsg), false);
     });
+  }
+  function askCoTeacher(mainId, topic, lastReply, cb) {
+    if ((w.navigator && w.navigator.onLine === false) || !w.fetch) { cb(null); return; }
+    var coMap = { evy: "issam", issam: "osman", osman: "evy" };
+    var coId = coMap[mainId] || "osman";
+    var M = TMAP[mainId] || TEACHERS[0], C = TMAP[coId] || TEACHERS[2];
+    var coAngle = coId === "issam"
+      ? "تدخّل بنقطة سريرية منقذة بالمستشفى أو علامة خطر عالطوارئ تتعلق بكلام " + M.name
+      : coId === "osman"
+      ? "تدخّل بفخ امتحان LT رسمي أو مصطلح فرنسي دقيق يكمّل كلام " + M.name
+      : "تدخّل بتشبيه سريع أو حيلة حفظ ذكية تثبّت كلام " + M.name;
+    var sys =
+      "أنت " + C.full + " (" + C.role + ") تشارك " + M.full + " في تدريس طالب تمريض في لبنان حول «" + topic.title + "».\n" +
+      coAngle + " بأسلوب قصير وحاد الذكاء (2 إلى 4 أسطر فقط) واختم بسؤال ذكي واحد يتحدّى الطالب.";
+    var done = false;
+    var tm = setTimeout(function () { if (!done) { done = true; cb(null); } }, 24000);
+    w.fetch(WORKER, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        messages: [{ role: "user", text: "قال " + M.name + ":\n" + String(lastReply || "").slice(0, 700) + "\n\nأضف مداخلتك السريعة كأستاذ مشارك:" }],
+        context: sys
+      })
+    }).then(function (r) { if (!r.ok) throw 1; return r.json(); }).then(function (j) {
+      if (done) return; done = true; clearTimeout(tm);
+      var t = String((j && j.text) || "").trim();
+      cb(isBusyReply(t) ? null : { teacherId: coId, text: t });
+    }).catch(function () { if (!done) { done = true; cb(null); } });
   }
   function pickSmartQuiz(topic) {
     if (w.QUIZ && w.QUIZ.length) {
@@ -285,6 +320,7 @@
     var T = TMAP[teacherId] || TEACHERS[0];
     var expLines = (topic.explain && topic.explain[teacherId]) || topic.explain.evy || [];
     var thread = [];
+    var aiTurns = 0;
     function render() {
       var bodyEl = container.querySelector(".tc-body"); if (!bodyEl) return;
       var html =
@@ -304,24 +340,45 @@
             }).join("") +
             (item.picked != null ? '<p class="small" style="margin:6px 0 0;font-weight:700">' + (item.picked === q.a ? "✅ صح! " : "❌ ") + esc(q.x || "") + "</p>" : "") +
           "</div>";
+        } else if (item.role === "me") {
+          html += '<div class="tc-msg me">' + esc(item.text) + "</div>";
         } else {
-          html += '<div class="tc-msg ' + (item.role === "me" ? "me" : "ai") + '">' + esc(item.text) + "</div>";
+          var who = TMAP[item.tid || teacherId] || T;
+          html += '<div class="tc-msg ai' + (item.co ? " is-co" : "") + '">' +
+            '<div class="tc-mwho"><img src="' + esc(who.av) + '" alt=""><b>' + esc(who.name) + "</b>" +
+            (item.co ? '<span class="tc-cobadge">مداخلة</span><button type="button" class="tc-cosw" data-tcswitch="' + esc(who.id) + '">كمّل مع ' + esc(who.name) + " ↗</button>" : "") +
+            "</div>" +
+            '<div class="tc-mtxt">' + fmtChat(item.text) + "</div></div>";
         }
       });
       bodyEl.innerHTML = html;
       bodyEl.scrollTop = bodyEl.scrollHeight;
     }
-    function sendUserText(txt) {
+    function sendUserText(txt, forceDeep) {
       if (!txt) return;
       thread.push({ role: "me", text: txt });
-      thread.push({ role: "ai", text: "⏳ " + T.name + " عم يكتب…" });
+      thread.push({ role: "ai", tid: teacherId, text: "⏳ " + T.name + " عم يكتب…" });
       render();
-      askWorker(teacherId, topic, txt, thread, function (reply) {
-        thread[thread.length - 1] = { role: "ai", text: reply };
+      askWorker(teacherId, topic, txt, thread, function (reply, fromAI) {
+        thread[thread.length - 1] = { role: "ai", tid: teacherId, text: reply };
+        aiTurns++;
         render();
+        if (fromAI && (forceDeep || aiTurns % 2 === 1)) {
+          askCoTeacher(teacherId, topic, reply, function (co) {
+            if (co && co.text) {
+              thread.push({ role: "ai", tid: co.teacherId, co: true, text: co.text });
+              render();
+            }
+          });
+        }
       });
     }
     container.addEventListener("click", function (e) {
+      var sw = e.target.closest && e.target.closest("[data-tcswitch]");
+      if (sw) {
+        openModal(sw.getAttribute("data-tcswitch"), topic);
+        return;
+      }
       var ch = e.target.closest && e.target.closest("[data-tcchip]");
       if (ch) {
         var k = ch.getAttribute("data-tcchip");
@@ -330,8 +387,17 @@
           if (q) { thread.push({ type: "quiz", q: q, picked: null }); render(); }
           return;
         }
+        if (k === "coteach") {
+          var lastAi = "";
+          for (var ti = thread.length - 1; ti >= 0; ti--) { if (thread[ti].role === "ai" && !thread[ti].co && thread[ti].text.indexOf("⏳") !== 0) { lastAi = thread[ti].text; break; } }
+          if (!lastAi) lastAi = expLines.join(" ");
+          askCoTeacher(teacherId, topic, lastAi, function (co) {
+            if (co && co.text) { thread.push({ role: "ai", tid: co.teacherId, co: true, text: co.text }); render(); }
+          });
+          return;
+        }
         var pm = { deep: "اشرحيلي هالدرس بتعمّق وبشكل شامل مع ربط الفكرة بالامتحان والتطبيق السريري", simplify: "بسّطيلي هالفكرة أكتر بتشبيه عملي سريع", case: "اعطيني مثال سريري واقعي من المستشفى على هالدرس", trap: "شو أهم فخ بيجي بامتحان الـ LT على هالدرس؟" };
-        sendUserText(pm[k] || ch.textContent);
+        sendUserText(pm[k] || ch.textContent, k === "deep");
         return;
       }
       var qo = e.target.closest && e.target.closest("[data-tcqo]");
@@ -461,6 +527,7 @@
       '<div class="trio-mob-subacts">' +
         '<a class="trio-msact" href="classes.html">🏫 معهد الزهراء لايف</a>' +
         '<a class="trio-msact" href="games.html#live">🏥 غرفة الطوارئ</a>' +
+        '<a class="trio-msact" href="learn.html?mode=smart">🧠 المختبر الذكي</a>' +
       '</div>';
 
     var quickDrawerHtml = "";
@@ -580,14 +647,18 @@
         if (pg) lid = pg + ":" + det.id.replace(/-p\d+$/, "");
       }
 
+      var cloneBody = body.cloneNode(true);
+      var junk = cloneBody.querySelectorAll(".nbtn,.ntbar,.hlbar,.trio-les-bar,.lqz,.pqz,.partq,.adx,.ad-slot,.quickcheat,.dkmm-wrap,button,script,style");
+      for (var ji = 0; ji < junk.length; ji++) if (junk[ji].parentNode) junk[ji].parentNode.removeChild(junk[ji]);
+      var cleanTxt = String(cloneBody.textContent || "").replace(/\s+/g, " ").trim();
       var tr = (w.TRICKS && lid && w.TRICKS[lid] && w.TRICKS[lid][0]) ? w.TRICKS[lid][0] : null;
-      var firstP = body.querySelector("p,li");
+      var firstP = cloneBody.querySelector("p,li");
       var simp = tr ? (tr.t + ": " + tr.m) : (firstP ? String(firstP.textContent || "").trim().slice(0, 170) : "ركّز على الفكرة الأساسية واربطها بالمصطلح الفرنسي.");
       var lessonTopic = {
         key: (lid.split(":")[0] || "cardio"),
         title: title.slice(0, 55),
         sub: d.title || "دروس تمريض",
-        rawText: String(body.textContent || "").replace(/\s+/g, " ").trim().slice(0, 1600),
+        rawText: cleanTxt.slice(0, 2200),
         explain: {
           evy: [simp, "اضغط على أي زر تحت لتبسيطها أكتر أو أخذ مثال سريري أو سؤال LT على هالدرس."],
           osman: ["التركيز بالامتحان: احفظ المصطلحات الفرنسية المفتاحية والجدول السريري بهالفقرة.", simp],
