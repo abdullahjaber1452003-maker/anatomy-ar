@@ -107,11 +107,15 @@
     return out;
   }
 
+  var WRONG_CL_K = "nursin_weekly_cleared_v1";
   function recordWrong(item, ok) {
     var map = lsGet(WRONG_K, {});
     var key = item.qid || String(hash(item.q));
     if (ok) {
       if (map[key]) { delete map[key]; lsSet(WRONG_K, map); }
+      var cl = lsGet(WRONG_CL_K, {});
+      cl[key] = Date.now();
+      lsSet(WRONG_CL_K, cl);
     } else {
       map[key] = {
         qid: key,

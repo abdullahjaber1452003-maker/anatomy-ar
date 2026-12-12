@@ -468,9 +468,12 @@
      ③ keyboard: 1/2/3/4 or a/b/c/d choose a quiz answer, Enter goes to the next question / sends a one-line answer, Ctrl/⌘+Enter sends a written answer. */
   var DKQ = "(min-width:1024px)", dkSide = null, dkOut = null;
   function dkWide() { try { return !!(w.matchMedia && w.matchMedia(DKQ).matches); } catch (e) { return false; } }
-  var DKMAIN = [["index.html", "🏠", "الرئيسية", "Accueil"], ["reels.html", "🎬", "Reels", "Reels"], ["chat.html", "💬", "تعالوا نتناقش", "On discute"], ["tutor.html", "👨‍🏫", "الأستاذ عثمان", "Prof. Osman"], ["mindmap.html", "🗺️", "الخرائط الذهنية", "Cartes mentales"], ["discuss.html", "💬", "نقاش", "Discussion"],
+  var DKMAIN = [["index.html", "🏠", "الرئيسية", "Accueil"], ["reels.html", "🎬", "Reels", "Reels"], ["learn.html", "📖", "التعلّم والإتقان", "Apprentissage"],
+    ["learn.html?mode=smart", "🧠", "المختبر الذكي", "Labo intelligent"], ["learn.html?mode=daily", "🎭", "تحدّي اليوم", "Défi du jour"], ["learn.html?mode=weekly", "📅", "دورة الأسبوع LT", "Session hebdo"],
+    ["lt-exams.html", "📜", "دورات شهادة LT", "Annales LT"], ["exam-prep.html", "📝", "خطة الامتحان /20", "Plan /20"],
+    ["chat.html", "💬", "تعالوا نتناقش", "On discute"], ["tutor.html", "👨‍🏫", "الأستاذ عثمان", "Prof. Osman"], ["mindmap.html", "🗺️", "الخرائط الذهنية", "Cartes mentales"], ["discuss.html", "💬", "نقاش", "Discussion"],
     ["quiz.html", "⚡", "كويز", "Quiz"], ["quiz.html?t=review", "🔁", "مراجعة اليوم", "Révision"], ["midterm.html", "🎯", "امتحان الفصل", "Examen"],
-    ["games.html", "🎮", "الألعاب", "Jeux"], ["games.html#live", "🔴", "حالة لايف", "Cas en direct"], ["notes.html", "📒", "ملاحظاتي", "Mes notes"], ["friends.html", "👥", "أصحابي", "Amis"]];
+    ["classes.html", "🏫", "معهد الزهراء لايف", "Classe en direct"], ["games.html", "🎮", "الألعاب", "Jeux"], ["games.html#live", "🔴", "حالة لايف", "Cas en direct"], ["notes.html", "📒", "ملاحظاتي", "Mes notes"], ["friends.html", "👥", "أصحابي", "Amis"]];
   /* 🎬 30t (Abdullah, Nov 8 2026 2:27 PM: «ليش ما موجود كمان لل pc لل mac؟»): «🎬 Reels» in the side navigation right after الرئيسية,
      as in the phone bar (it lights on reels.html); the subjects list under «📚 المواد» stays. */
   function dkItem(it) {
@@ -571,7 +574,7 @@
   function desktop() {
     sideNav(); lessonList();
     [900, 2500, 5000].forEach(function (t) { setTimeout(lessonList, t); });
-    if (dkWide()) loadScript("assets/desk-modes.js?v=20261212d");
+    if (dkWide()) loadScript("assets/desk-modes.js?v=20261212e");
   }
   w.NursinDesk = { wide: dkWide, side: sideNav, lessons: lessonList, opts: dkOpts, key: dkKey };
   function syncSubjects() {
@@ -611,7 +614,7 @@
     focusMode();
     // 💻 30b laptop layout: only when the screen is ≥ 1024 px (and if a window is widened later); the phone never runs it
     desktop(); d.addEventListener("keydown", dkKey);
-    loadScript("assets/slides.js?v=20261207e"); loadScript("assets/trio.js?v=20261212d");
+    loadScript("assets/slides.js?v=20261207e"); loadScript("assets/trio.js?v=20261212e");
     if (page === "chat.html") setChatBadge(0); else { var cu = 0; try { cu = parseInt(localStorage.getItem(CHAT_UNREAD_K) || "0", 10) || 0; } catch (e) {} if (cu > 0) setChatBadge(cu); }
     try { var mq = w.matchMedia(DKQ), mqf = function () { if (mq.matches) desktop(); }; if (mq.addEventListener) mq.addEventListener("change", mqf); else if (mq.addListener) mq.addListener(mqf); } catch (e) {}
     w.addEventListener("scroll", function () { if (dkOut) dkMark(); }, { passive: true });

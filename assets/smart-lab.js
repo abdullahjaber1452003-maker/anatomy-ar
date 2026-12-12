@@ -16,6 +16,7 @@
   var impBusy = false;
   var impStatus = "";
   var impAnswerState = {};
+  var lastHost = null;
 
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -241,6 +242,7 @@
         var list0 = lsGet(IMP_K, []);
         list0.unshift(item);
         lsSet(IMP_K, list0.slice(0, 20));
+        try { d.dispatchEvent(new CustomEvent("nursin:import-update")); } catch (e) {}
         impBusy = false;
         impStatus = "✅ تم استيراد «" + item.title + "» بنجاح!";
         render(host);
@@ -275,6 +277,7 @@
       var list = lsGet(IMP_K, []);
       list.unshift(savedItem);
       lsSet(IMP_K, list.slice(0, 20));
+      try { d.dispatchEvent(new CustomEvent("nursin:import-update")); } catch (e) {}
       impBusy = false;
       impStatus = "✅ تم حفظ «" + savedItem.title + "» بملفاتك المستوردة (" + (savedItem.qs ? savedItem.qs.length : 0) + " أسئلة)!";
       render(host);
@@ -283,6 +286,7 @@
 
   function render(host) {
     if (!host) return;
+    lastHost = host;
     injectCss();
     var html = '<div class="sl-wrap">';
     html += '<div class="sl-tabs">' +
@@ -395,6 +399,7 @@
         var list2 = lsGet(IMP_K, []);
         list2.splice(+del.getAttribute("data-sldel"), 1);
         lsSet(IMP_K, list2);
+        try { d.dispatchEvent(new CustomEvent("nursin:import-update")); } catch (e) {}
         render(host);
         return;
       }
@@ -439,4 +444,7 @@
   }
 
   w.NursinSmartLab = { render: render };
+  d.addEventListener("nursin:sync", function () {
+    if (lastHost && d.body && d.body.contains(lastHost)) render(lastHost);
+  });
 })(window, document);

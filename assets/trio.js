@@ -146,7 +146,7 @@
     var lk = d.createElement("link");
     lk.id = "ntrio-css";
     lk.rel = "stylesheet";
-    lk.href = "assets/trio.css?v=20261212d";
+    lk.href = "assets/trio.css?v=20261212e";
     (d.head || d.documentElement).appendChild(lk);
   }
 
@@ -459,7 +459,7 @@
   w.NursinTrioChat = { TEACHERS: TEACHERS, TOPICS: TOPICS, openModal: openModal, mountInlineSheet: mountInlineSheet };
 
   /* ---------------- Mobile Home: 1-Tap Dashboard (Matches Approved iPhone Design, keeps hznav intact) ---------------- */
-  var mobTopicIdx = 0, quickOpen = false, liveIdx = 0, quizIdx = 0, ltIdx = 0, qKind = "quiz";
+  var mobTopicIdx = 0, mobTrapIdx = 0, quickOpen = false, liveIdx = 0, quizIdx = 0, ltIdx = 0, qKind = "quiz";
 
   function pickPool(kind) {
     if (kind === "live" && w.LINKQ && w.LINKQ.length) return w.LINKQ;
@@ -525,9 +525,12 @@
         '<a class="trio-mact c-rose" href="learn.html"><span>📖</span><div><b>التعلّم والإتقان</b><small>فقرة فقرة + قفل</small></div></a>' +
       '</div>' +
       '<div class="trio-mob-subacts">' +
-        '<a class="trio-msact" href="classes.html">🏫 معهد الزهراء لايف</a>' +
-        '<a class="trio-msact" href="games.html#live">🏥 غرفة الطوارئ</a>' +
+        '<a class="trio-msact" href="classes.html">🏫 معهد الزهراء</a>' +
+        '<a class="trio-msact" href="games.html#live">🏥 الطوارئ</a>' +
         '<a class="trio-msact" href="learn.html?mode=smart">🧠 المختبر الذكي</a>' +
+        '<a class="trio-msact" href="lt-exams.html">📜 دورات LT</a>' +
+        '<a class="trio-msact" href="exam-prep.html">📅 خطة /20</a>' +
+        '<a class="trio-msact" href="midterm.html">🎯 كل الدورات</a>' +
       '</div>';
 
     var quickDrawerHtml = "";
@@ -582,7 +585,22 @@
         return '<a class="trio-subchip" href="' + esc(s.page || (k + ".html")) + '"><span>' + (s.e || "📘") + '</span><div><b>' + esc(s.ar || k) + '</b><small>' + p + '%</small></div></a>';
       }).join("") + '</div>' : "");
 
-    box.innerHTML = topBarHtml() + mobHeroHtml + actionsHtml + quickDrawerHtml + '<div id="trio-weekly-card" style="margin-bottom:12px"></div>' + trioStripHtml + subsHtml;
+    var traps = [];
+    if (w.TRICKS) {
+      var tks = Object.keys(w.TRICKS);
+      for (var ti = 0; ti < tks.length && traps.length < 18; ti++) {
+        var arr = w.TRICKS[tks[ti]];
+        if (arr && arr[0]) traps.push(arr[0].t + ": " + arr[0].m);
+      }
+    }
+    if (!traps.length) traps.push("ترياق الـ Héparine هو Protamine، أما ترياق الـ AVK فهو Vitamine K!");
+    var trapHtml =
+      '<div class="trio-mob-trap">' +
+        '<div class="trio-sechd" style="margin:0 0 6px"><span>⚠️ فخاخ امتحان LT</span><button type="button" class="btn sm" id="trio-trap-nx">التالي ←</button></div>' +
+        '<p class="small" id="trio-trap-tx" style="margin:0;line-height:1.55;font-weight:700">' + esc(traps[mobTrapIdx % traps.length]) + '</p>' +
+      '</div>';
+
+    box.innerHTML = topBarHtml() + mobHeroHtml + actionsHtml + quickDrawerHtml + '<div id="trio-weekly-card" style="margin-bottom:12px"></div>' + trioStripHtml + trapHtml + subsHtml;
 
     function withWeekly(cb) {
       if (w.NursinWeeklyExam) { cb(); return; }
@@ -591,7 +609,7 @@
       if (w.__wkLoading) return;
       w.__wkLoading = true;
       var ws = d.createElement("script");
-      ws.src = "assets/weekly-exam.js?v=20261212c";
+      ws.src = "assets/weekly-exam.js?v=20261212e";
       ws.onload = function () { w.__wkLoading = false; var q = w.__wkQ || []; w.__wkQ = []; q.forEach(function (fn) { try { fn(); } catch (e) {} }); };
       ws.onerror = function () { w.__wkLoading = false; };
       (d.head || d.body || d.documentElement).appendChild(ws);
@@ -599,6 +617,13 @@
     withWeekly(function () { var wc = d.getElementById("trio-weekly-card"); if (wc && w.NursinWeeklyExam) w.NursinWeeklyExam.renderCard(wc); });
 
     box.onclick = function (e) {
+      var tnx = e.target.closest && e.target.closest("#trio-trap-nx");
+      if (tnx) {
+        mobTrapIdx = (mobTrapIdx + 1) % traps.length;
+        var ttx = d.getElementById("trio-trap-tx");
+        if (ttx) ttx.textContent = traps[mobTrapIdx];
+        return;
+      }
       var ma = e.target.closest && e.target.closest("[data-mact='quick']");
       if (ma) { quickOpen = !quickOpen; renderMobileHome(); return; }
       var mt = e.target.closest && e.target.closest("[data-mtpic]");
@@ -702,6 +727,7 @@
     try {
       new MutationObserver(function () { renderMobileHome(); }).observe(d.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     } catch (e) {}
+    d.addEventListener("nursin:sync", function () { renderMobileHome(); });
   }
 
   w.NursinTrio = { TEACHERS: TEACHERS, TOPICS: TOPICS, boot: boot, renderMobile: renderMobileHome };

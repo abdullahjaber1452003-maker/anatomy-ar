@@ -37,7 +37,7 @@
     var lk = d.createElement("link");
     lk.id = "dkm-studio-css";
     lk.rel = "stylesheet";
-    lk.href = "assets/desk-studio.css?v=20261212c";
+    lk.href = "assets/desk-studio.css?v=20261212e";
     (d.head || d.documentElement).appendChild(lk);
   }
 
@@ -147,13 +147,28 @@
       return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
     }
 
-    var pool = (w.LINKQ && w.LINKQ.length ? w.LINKQ : (w.QUIZ || []).slice(0, 40));
-    var cIdx = pool.length ? Math.floor(Math.random() * pool.length) : -1;
+    var livePool = (w.LINKQ && w.LINKQ.length) ? w.LINKQ : (w.QUIZ || []).slice(0, 40);
+    var quizPool = (w.QUIZ && w.QUIZ.length) ? w.QUIZ : livePool;
+    var cKind = "quiz";
+    var cQuizIdx = quizPool.length ? Math.floor(Math.random() * quizPool.length) : -1;
+    var cLtIdx = quizPool.length ? Math.floor(Math.random() * quizPool.length) : -1;
+    var cLiveIdx = livePool.length ? Math.floor(Math.random() * livePool.length) : -1;
+
+    function curQObj() {
+      if (cKind === "live") return (cLiveIdx >= 0 && livePool[cLiveIdx]) ? livePool[cLiveIdx] : null;
+      if (cKind === "lt") return (cLtIdx >= 0 && quizPool[cLtIdx]) ? quizPool[cLtIdx] : null;
+      return (cQuizIdx >= 0 && quizPool[cQuizIdx]) ? quizPool[cQuizIdx] : null;
+    }
 
     function renderCaseHtml() {
-      if (cIdx < 0 || !pool[cIdx]) return '<p class="small">افتح أي درس لتبدأ التحدي السريع.</p>';
-      var q = pool[cIdx];
-      return '<p class="small" style="font-weight:800;line-height:1.45;margin:0 0 6px">' + esc(q.q) + "</p>" +
+      var tabsHtml = '<div class="dkw-qtabs">' +
+        '<button type="button" class="dkw-qtab' + (cKind === "quiz" ? " on" : "") + '" data-dkctab="quiz">⚡ كويز فوري</button>' +
+        '<button type="button" class="dkw-qtab' + (cKind === "lt" ? " on" : "") + '" data-dkctab="lt">🎯 سؤال LT</button>' +
+        '<button type="button" class="dkw-qtab' + (cKind === "live" ? " on" : "") + '" data-dkctab="live">🏥 حالة لايف</button>' +
+      '</div>';
+      var q = curQObj();
+      if (!q) return tabsHtml + '<p class="small">افتح أي درس لتبدأ التحدي السريع.</p>';
+      return tabsHtml + '<p class="small" style="font-weight:800;line-height:1.45;margin:0 0 6px">' + esc(q.q) + "</p>" +
         (q.o || []).slice(0, 3).map(function (opt, idx) {
           return '<button type="button" class="dkw-copt" data-dkwc="' + idx + '">' + esc(opt) + "</button>";
         }).join("") +
@@ -164,7 +179,8 @@
       return (w.NursinTrioChat && w.NursinTrioChat.TOPICS) || [
         { key: "cardio", title: "الذبحة الصدرية (Angor) والجلطة (Infarctus)", sub: "أمراض القلب", href: "cardio.html#infarctus", explain: { evy: ["بالذبحة الشريان متضيّق مؤقتاً ويرتاح بالراحة؛ بالجلطة تسكّر تماماً (> 20 دقيقة)."], osman: ["بالجلطة يرتفع Troponine ويظهر Sus-décalage ST على ECG."], issam: ["ECG خلال 10 دقايق + O₂ إذا SpO₂ < 90% + Aspirine."] }, qs: [] },
         { key: "pharma", title: "مضادات التخثّر (Héparine vs AVK)", sub: "علم الأدوية", href: "pharma.html#g-coag", explain: { evy: ["Héparine سريعة بالوريد (ترياقها Protamine)؛ AVK حبوب (ترياقها Vitamine K)."], osman: ["مراقبة Héparine بالـ TCA · مراقبة AVK بالـ INR (2–3)."], issam: ["راقب علامات النزيف وامنع الحقن العضلية IM."] }, qs: [] },
-        { key: "rea", title: "أنواع الصدمات (Les chocs)", sub: "العناية المركزة", href: "rea.html#r4", explain: { evy: ["هبوط ضغط + تسارع نبض + قلة بول."], osman: ["بالصدمة التأقية العلاج الأول Adrénaline IM فوراً."], issam: ["خطين وريد 16G/18G + NaCl 0.9% + مراقبة Diurèse."] }, qs: [] }
+        { key: "rea", title: "أنواع الصدمات (Les chocs)", sub: "العناية المركزة", href: "rea.html#r4", explain: { evy: ["هبوط ضغط + تسارع نبض + قلة بول."], osman: ["بالصدمة التأقية العلاج الأول Adrénaline IM فوراً."], issam: ["خطين وريد 16G/18G + NaCl 0.9% + مراقبة Diurèse."] }, qs: [] },
+        { key: "neuro", title: "مقياس غلاسكو (Score de Glasgow) والـ AVC", sub: "الأعصاب", href: "neuro.html#glasgow", explain: { evy: ["Glasgow يقيس الوعي من 3 إلى 15: عين (1-4) + كلام (1-5) + حركة (1-6)."], osman: ["ممنوع إعطاء Aspirine قبل Scanner cérébral للتفريق بين Ischémique و Hémorragique."], issam: ["قيّم الوعي بالنداء قبل الضغط المؤلم وافحص Glycémie والحدقتين."] }, qs: [] }
       ];
     }
     var tIdx = 0;
@@ -227,9 +243,26 @@
       }).join("");
       return chips ? '<div class="dkw-allsubs" aria-label="باقي المواد">' + chips + '</div>' : "";
     }
+    function readyPctVal() {
+      var L = w.NursinLessons;
+      if (!L || !L.parts || !L.parts.length) return 0;
+      var rm = L.readMap ? L.readMap() : {};
+      var done = 0;
+      for (var i = 0; i < L.parts.length; i++) if (L.isRead(L.parts[i], rm)) done++;
+      return Math.round((done / L.parts.length) * 100);
+    }
+    function streakVal() {
+      try { return (w.NursinStreak && w.NursinStreak.get) ? (w.NursinStreak.get().count || 0) : 0; } catch (e) { return 0; }
+    }
     wbox.innerHTML =
       '<div class="dkw-top">' +
         '<div class="dkw-brand"><h2>🏥 لوحة قيادة المستشفى</h2><small>غرفة الدراسة المتكاملة · فريق الأساتذة الثلاثة معك أول بأول</small></div>' +
+        '<div class="dkw-top-acts">' +
+          '<a class="dkw-pill" id="dkw-ready-pill" href="exam-prep.html">📊 جاهزيتك ' + readyPctVal() + '%</a>' +
+          '<a class="dkw-pill" id="dkw-streak-pill" href="me.html">🔥 السلسلة ' + streakVal() + '</a>' +
+          '<button type="button" class="dkw-pill" data-hz="search">🔍 بحث</button>' +
+          '<button type="button" class="dkw-pill" data-hz="bell">🔔 إعلانات</button>' +
+        '</div>' +
         '<div class="dkw-timer-pill">' +
           '<div><small style="display:block;font-size:11px;opacity:.7;font-weight:700" id="dkw-mode-lbl">🍅 مؤقّت بومودورو</small><div class="dkw-tm-num" id="dkw-tm">' + fmt(sec) + '</div></div>' +
           '<button type="button" class="dkw-play-ring" id="dkw-start" aria-label="ابدأ المؤقت">▶</button>' +
@@ -237,7 +270,17 @@
           '<button type="button" class="btn sm" id="dkw-brk">☕ 5د</button>' +
         "</div>" +
       "</div>" +
-      resumeCardHtml() +
+      '<div class="dkw-quickstrip" aria-label="اختصارات سريعة">' +
+        '<a class="dkw-qchip" href="learn.html?mode=weekly">📅 دورة الأسبوع LT</a>' +
+        '<a class="dkw-qchip" href="learn.html?mode=daily">🎭 تحدّي اليوم</a>' +
+        '<a class="dkw-qchip" href="learn.html">📖 التعلّم والإتقان</a>' +
+        '<a class="dkw-qchip" href="learn.html?mode=smart">🧠 المختبر الذكي</a>' +
+        '<a class="dkw-qchip" href="lt-exams.html">📜 دورات شهادة LT</a>' +
+        '<a class="dkw-qchip" href="exam-prep.html">🗓️ خطة الامتحان /20</a>' +
+        '<a class="dkw-qchip" href="classes.html">🏫 معهد الزهراء لايف</a>' +
+        '<a class="dkw-qchip" href="games.html#live">🏥 غرفة الطوارئ</a>' +
+      '</div>' +
+      '<div id="dkw-resume-slot">' + resumeCardHtml() + '</div>' +
       '<div class="dkw-bento">' +
         '<div class="dkw-col-main">' +
           '<div class="dkw-depts">' +
@@ -306,9 +349,16 @@
 
     var cbox = d.getElementById("dkw-cbox");
     cbox.addEventListener("click", function (e) {
+      var tb = e.target.closest && e.target.closest("[data-dkctab]");
+      if (tb) {
+        cKind = tb.getAttribute("data-dkctab") || "quiz";
+        cbox.innerHTML = renderCaseHtml();
+        return;
+      }
       var b = e.target.closest && e.target.closest("[data-dkwc]");
-      if (!b || cIdx < 0) return;
-      var q = pool[cIdx], pick = +b.getAttribute("data-dkwc");
+      var q = curQObj();
+      if (!b || !q) return;
+      var pick = +b.getAttribute("data-dkwc");
       var btns = cbox.querySelectorAll("[data-dkwc]");
       for (var i = 0; i < btns.length; i++) {
         btns[i].disabled = true;
@@ -319,8 +369,9 @@
       if (fb) fb.textContent = (pick === q.a ? "✅ صح! " : "❌ ") + (q.x || "");
     });
     d.getElementById("dkw-nextc").addEventListener("click", function () {
-      if (!pool.length) return;
-      cIdx = (cIdx + 1) % pool.length;
+      if (cKind === "live" && livePool.length) cLiveIdx = (cLiveIdx + 1) % livePool.length;
+      else if (cKind === "lt" && quizPool.length) cLtIdx = (cLtIdx + 1) % quizPool.length;
+      else if (quizPool.length) cQuizIdx = (cQuizIdx + 1) % quizPool.length;
       cbox.innerHTML = renderCaseHtml();
     });
 
@@ -349,9 +400,22 @@
       if (tx) tx.textContent = traps[trIdx];
     });
 
+    function refreshWard() {
+      var rs = d.getElementById("dkw-resume-slot");
+      if (rs) rs.innerHTML = resumeCardHtml();
+      var rp = d.getElementById("dkw-ready-pill");
+      if (rp) rp.textContent = "📊 جاهزيتك " + readyPctVal() + "%";
+      var sp = d.getElementById("dkw-streak-pill");
+      if (sp) sp.textContent = "🔥 السلسلة " + streakVal();
+      var wc = d.getElementById("dkw-weekly-card");
+      if (wc && w.NursinWeeklyExam) w.NursinWeeklyExam.renderCard(wc);
+    }
+    d.addEventListener("nursin:sync", refreshWard);
+    d.addEventListener("nursin:me", refreshWard);
+
     var wkHost = d.getElementById("dkw-weekly-card");
     if (wkHost) {
-      ensureScript("assets/weekly-exam.js?v=20261212c", function () { return !!w.NursinWeeklyExam; }, function () {
+      ensureScript("assets/weekly-exam.js?v=20261212e", function () { return !!w.NursinWeeklyExam; }, function () {
         if (w.NursinWeeklyExam && d.getElementById("dkw-weekly-card")) w.NursinWeeklyExam.renderCard(d.getElementById("dkw-weekly-card"));
       });
     }
@@ -502,8 +566,13 @@
         body.innerHTML = '<div class="dks-gcard"><p class="small" style="margin:0 0 8px;font-weight:800">📝 ملاحظاتك السريعة لهالمادة (بتنحفظ تلقائياً):</p>' +
           '<textarea class="dks-ta" id="dks-ta" placeholder="اكتب ملاحظة، رقم، أو تذكير...">' + esc(saved) + "</textarea></div>";
         var ta = d.getElementById("dks-ta");
+        var noteTimer = null;
         if (ta) ta.addEventListener("input", function () {
           try { w.localStorage.setItem(nk, ta.value); } catch (e) {}
+          if (noteTimer) clearTimeout(noteTimer);
+          noteTimer = setTimeout(function () {
+            if (w.NursinSync && w.NursinSync.push) w.NursinSync.push();
+          }, 900);
         });
       }
     }

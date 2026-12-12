@@ -231,3 +231,6 @@ html[data-theme="night"] .tc-mtxt b{color:#5eead4}
 html[data-theme="night"] .tc-mtxt h4{color:#f0fdfa}
 .tc-mtxt ul{margin:4px 0 6px;padding-inline-start:18px}
 .tc-mtxt li{margin:3px 0}
+.trio-mob-trap{padding:12px 14px;border-radius:18px;background:rgba(255,251,235,.92);border:1.5px solid rgba(245,158,11,.35);border-inline-start:4px solid #f59e0b;box-shadow:0 8px 22px rgba(245,158,11,.08);margin-bottom:14px;font-family:"Cairo",system-ui,sans-serif}
+html[data-theme="night"] .trio-mob-trap{background:rgba(120,53,15,.28);border-color:rgba(251,191,36,.32);color:#fef3c7}
+@media (min-width:1024px){#trio-mob-root{display:none!important}}
