@@ -37,7 +37,7 @@
     var lk = d.createElement("link");
     lk.id = "dkm-studio-css";
     lk.rel = "stylesheet";
-    lk.href = "assets/desk-studio.css?v=20261212a";
+    lk.href = "assets/desk-studio.css?v=20261212c";
     (d.head || d.documentElement).appendChild(lk);
   }
 
@@ -216,6 +216,17 @@
       }
       return "<a class=\"dkw-resume\" href=\"learn.html?mode=daily\"><div><b>🎯 ابدأ جلسة اليوم التفاعلية</b><small>تحدّي اليوم + درس فقرة فقرة + دورة الأسبوع</small></div><span class=\"dkw-resume-pill\">ابدأ الآن ←</span></a>";
     }
+    function allSubsHtml() {
+      var SB = (w.NLESSONS && w.NLESSONS.subjects) || {};
+      var keys = Object.keys(SB);
+      if (!keys.length) return "";
+      var skip = { cardio: 1, neuro: 1, hemato: 1, rea: 1 };
+      var chips = keys.filter(function (k) { return !skip[k]; }).map(function (k) {
+        var s = SB[k], st = subjectStats(k);
+        return '<a class="dkw-subchip" href="' + esc(s.page || s.href || (k + ".html")) + '"><span>' + (s.e || "📘") + '</span><div><b>' + esc(s.ar || k) + '</b><small>' + esc(s.fr || "") + " · " + st.pct + '%</small></div></a>';
+      }).join("");
+      return chips ? '<div class="dkw-allsubs" aria-label="باقي المواد">' + chips + '</div>' : "";
+    }
     wbox.innerHTML =
       '<div class="dkw-top">' +
         '<div class="dkw-brand"><h2>🏥 لوحة قيادة المستشفى</h2><small>غرفة الدراسة المتكاملة · فريق الأساتذة الثلاثة معك أول بأول</small></div>' +
@@ -237,6 +248,7 @@
                 '<div class="dkw-ring">' + ringSvg(st.pct, dp.col) + "<span>" + st.pct + "%</span></div></a>";
             }).join("") +
           "</div>" +
+          allSubsHtml() +
           '<div class="dkw-trio" id="dkw-trio">' + renderTrioHtml() + "</div>" +
         "</div>" +
         '<div class="dkw-col-side">' +
@@ -338,7 +350,7 @@
 
     var wkHost = d.getElementById("dkw-weekly-card");
     if (wkHost) {
-      ensureScript("assets/weekly-exam.js?v=20261212b", function () { return !!w.NursinWeeklyExam; }, function () {
+      ensureScript("assets/weekly-exam.js?v=20261212c", function () { return !!w.NursinWeeklyExam; }, function () {
         if (w.NursinWeeklyExam && d.getElementById("dkw-weekly-card")) w.NursinWeeklyExam.renderCard(d.getElementById("dkw-weekly-card"));
       });
     }

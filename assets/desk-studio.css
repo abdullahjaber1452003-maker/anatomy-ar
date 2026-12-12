@@ -1,9 +1,9 @@
 /* 💻 Desktop & iMac Visual Studio Overhaul (assets/desk-studio.css)
    Active ONLY on >= 1024px so mobile/tablet stays 100% untouched.
-   Implements the 3 Apple Liquid Glass desktop experiences:
-   1. Split-Screen Clinical Studio (pastel glass backdrop, pill headings, stacked Quiz + Osman Tutor cards)
-   2. Ward Command Center (floating 25:00 timer pill, 2x2 colorful SVG-ring department cards, Vital-Signs SVG waveform case card)
-   3. Dark OLED Glass + Visual Mind-Map + Waveform Podcast Bar */
+   Implements the Apple Liquid Glass desktop & iMac layout:
+   1. Responsive wide expansion on laptops, iMacs (1440px+), and ultra-wide displays (1760px+)
+   2. Ward Command Center on index.html (Pomodoro pill, Resume banner, 2x2 colorful SVG-ring cards, all subjects strip, 3-Teacher Live Panel, Weekly LT Exam, Quick Case, LT Traps)
+   3. Split-Screen Clinical Studio on lesson pages + Dark OLED Glass + Visual Mind-Map + Waveform Podcast Bar */
 @media (min-width: 1024px) {
   html.uion body.ui {
     background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 48%, #ccfbf1 100%) fixed !important;
@@ -14,6 +14,19 @@
       radial-gradient(circle at 18% 14%, rgba(14, 165, 233, 0.16), transparent 40%),
       radial-gradient(circle at 84% 82%, rgba(16, 185, 129, 0.14), transparent 40%),
       #070b14 !important;
+  }
+  /* Expand container width smoothly on iMac & large monitors */
+  html.uion body.ui main#main.wrap,
+  html.uion body.ui .topbar .wrap,
+  html.uion body.ui .foot .wrap {
+    max-width: min(1480px, calc(100vw - 276px)) !important;
+  }
+  @media (min-width: 1680px) {
+    html.uion body.ui main#main.wrap,
+    html.uion body.ui .topbar .wrap,
+    html.uion body.ui .foot .wrap {
+      max-width: min(1760px, calc(100vw - 284px)) !important;
+    }
   }
 
   /* Frosted Glass Sidebar */
@@ -455,8 +468,11 @@
   /* Study & Exam Strategies strip + tighter Home spacing */
   .dkw-strat {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 12px;
+  }
+  @media (max-width: 1320px) {
+    .dkw-strat { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
   .dkw-stcard {
     display: flex;
@@ -485,10 +501,39 @@
     border-color: rgba(94, 234, 212, 0.2);
   }
   body.home.hz .hz { row-gap: 14px !important; }
-}
+
+  /* All-subjects quick grid on Desktop & iMac */
+  .dkw-allsubs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(156px, 1fr));
+    gap: 10px;
+  }
+  .dkw-subchip {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.84);
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.94);
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.05);
+    text-decoration: none;
+    color: var(--hzink);
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .dkw-subchip:hover { transform: translateY(-2px); border-color: #0d9488; }
+  .dkw-subchip span { font-size: 20px; flex: none; }
+  .dkw-subchip b { display: block; font-size: 12.5px; font-weight: 900; line-height: 1.25; }
+  .dkw-subchip small { display: block; font-size: 11px; opacity: 0.72; }
+  html[data-theme="night"] .dkw-subchip {
+    background: rgba(15, 23, 42, 0.82);
+    border-color: rgba(94, 234, 212, 0.2);
+  }
 
   /* ============ Bento Ward Dashboard + 3-Teacher Live Panel (Design 3) ============ */
-  .dkw-bento{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,0.95fr);gap:16px;align-items:stretch}
+  .dkw-bento{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(320px,0.95fr);gap:16px;align-items:stretch}
+  @media (min-width:1520px){.dkw-bento{grid-template-columns:minmax(0,1.7fr) minmax(380px,1fr);gap:20px}}
   .dkw-col-main{display:flex;flex-direction:column;gap:14px}
   .dkw-col-side{display:flex;flex-direction:column;gap:12px}
   .dkw-dept{justify-content:space-between;color:#fff!important;border:0!important}

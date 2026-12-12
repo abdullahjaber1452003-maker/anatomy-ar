@@ -151,6 +151,48 @@
   .trio-gauge b{display:block;font-size:14px;font-weight:900;color:#ecfeff}
   .trio-gauge small{font-size:11px;color:#99f6e4;opacity:.8}
 
+  /* Mobile 1-Tap Dashboard (Matches Approved iPhone Mockup) */
+  .trio-mob-hero{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 15px;margin:2px 0 12px;border-radius:22px;background:linear-gradient(135deg,#0d9488,#0f766e);color:#fff;text-decoration:none;box-shadow:0 14px 32px rgba(13,148,136,.26);font-family:"Cairo",system-ui,sans-serif}
+  .trio-mob-hero small{display:block;font-size:11.5px;font-weight:800;opacity:.92}
+  .trio-mob-hero b{display:block;font-size:15.5px;font-weight:900;line-height:1.3;margin:2px 0}
+  .trio-mob-hero span{display:block;font-size:11.5px;opacity:.88;line-height:1.35}
+  .trio-mob-hero-cta{flex:none;padding:8px 14px;border-radius:999px;background:#fff;color:#0f766e;font:900 12.5px/1.2 "Cairo",sans-serif;white-space:nowrap}
+  html[data-theme="night"] .trio-mob-hero{background:linear-gradient(135deg,#0f766e,#115e59);border:1px solid rgba(94,234,212,.3)}
+
+  .trio-mob-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-bottom:8px;font-family:"Cairo",system-ui,sans-serif}
+  .trio-mact{display:flex;align-items:center;gap:10px;padding:12px 11px;border-radius:18px;border:1.5px solid rgba(255,255,255,.96);background:rgba(255,255,255,.9);box-shadow:0 8px 22px rgba(15,23,42,.06);text-decoration:none;color:#0f292e;text-align:start;cursor:pointer;font-family:inherit}
+  .trio-mact span{font-size:22px;line-height:1;flex:none}
+  .trio-mact b{display:block;font-size:13px;font-weight:900;line-height:1.25}
+  .trio-mact small{display:block;font-size:10.5px;color:#64748b;margin-top:2px}
+  .trio-mact.c-teal{border-color:rgba(13,148,136,.28);background:linear-gradient(145deg,rgba(240,253,250,.96),rgba(255,255,255,.92))}
+  .trio-mact.c-amber{border-color:rgba(245,158,11,.28);background:linear-gradient(145deg,rgba(255,251,235,.96),rgba(255,255,255,.92))}
+  .trio-mact.c-blue{border-color:rgba(2,132,199,.28);background:linear-gradient(145deg,rgba(240,249,255,.96),rgba(255,255,255,.92))}
+  .trio-mact.c-blue.on{background:linear-gradient(135deg,#0284c7,#0ea5e9);color:#fff;border-color:transparent}
+  .trio-mact.c-blue.on small{color:rgba(255,255,255,.88)}
+  .trio-mact.c-rose{border-color:rgba(236,72,153,.26);background:linear-gradient(145deg,rgba(253,242,248,.96),rgba(255,255,255,.92))}
+  html[data-theme="night"] .trio-mact{background:rgba(6,40,37,.86);border-color:rgba(94,234,212,.22);color:#ecfeff}
+  html[data-theme="night"] .trio-mact small{color:#99f6e4;opacity:.82}
+
+  .trio-mob-subacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+  .trio-msact{display:flex;align-items:center;justify-content:center;gap:6px;padding:9px 10px;border-radius:14px;background:rgba(255,255,255,.82);border:1px solid rgba(13,148,136,.2);text-decoration:none;color:#0f292e;font:800 12px/1.2 "Cairo",sans-serif}
+  html[data-theme="night"] .trio-msact{background:rgba(6,40,37,.78);border-color:rgba(94,234,212,.22);color:#ecfeff}
+
+  .trio-mob-trio{padding:12px;border-radius:22px;background:rgba(255,255,255,.9);border:1.5px solid rgba(255,255,255,.98);box-shadow:0 12px 28px rgba(15,118,110,.08);margin-bottom:14px}
+  html[data-theme="night"] .trio-mob-trio{background:rgba(6,40,37,.86);border-color:rgba(94,234,212,.24)}
+  .trio-mob-tpills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px}
+  .trio-tpill-sm{padding:5px 10px;border-radius:999px;border:1px solid rgba(13,148,136,.22);background:#fff;color:#0f292e;font:800 11px/1.2 "Cairo",sans-serif;cursor:pointer}
+  .trio-tpill-sm.on{background:#0d9488;color:#fff;border-color:#0d9488}
+  html[data-theme="night"] .trio-tpill-sm{background:rgba(255,255,255,.07);color:#ecfeff;border-color:rgba(94,234,212,.24)}
+  html[data-theme="night"] .trio-tpill-sm.on{background:#14b8a6;color:#042f2e;border-color:#14b8a6}
+
+  .trio-allsubs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:14px}
+  .trio-subchip{display:flex;align-items:center;gap:8px;padding:9px 10px;border-radius:14px;background:rgba(255,255,255,.86);border:1px solid rgba(15,118,110,.14);text-decoration:none;color:#0f292e;font-family:"Cairo",sans-serif}
+  .trio-subchip span{font-size:18px;flex:none}
+  .trio-subchip b{display:block;font-size:12px;font-weight:900;line-height:1.2}
+  .trio-subchip small{display:block;font-size:10.5px;color:#0f766e;font-weight:700}
+  html[data-theme="night"] .trio-subchip{background:rgba(6,40,37,.78);border-color:rgba(94,234,212,.2);color:#ecfeff}
+  html[data-theme="night"] .trio-subchip small{color:#5eead4}
+
   /* chat.html mobile polish */
   body.ui #chat-app .chead{border-radius:18px;padding:8px 10px;background:rgba(255,255,255,.88);backdrop-filter:blur(14px);border:1px solid rgba(13,148,136,.16);gap:6px;flex-wrap:wrap}
   body.ui #chat-app .cmsgs{max-height:calc(100vh - 340px);min-height:240px;padding:10px}
