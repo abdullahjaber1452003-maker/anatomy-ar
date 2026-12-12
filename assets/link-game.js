@@ -157,6 +157,8 @@
     } catch (e) { return false; }
   }
 
+  function enterFs(area){if(!area._home){var sp=d.createElement("span");sp.id="garea-home";if(area.parentNode)area.parentNode.insertBefore(sp,area);area._home=sp;}d.body.appendChild(area);area.hidden=false;area.classList.add("pg-fs");d.body.classList.add("nursin-game-fs");}
+  function exitFs(area){area.classList.remove("pg-fs");d.body.classList.remove("nursin-game-fs");if(area._home&&area._home.parentNode)area._home.parentNode.insertBefore(area,area._home);}
   function getBest() {
     try {
       var b = JSON.parse(w.localStorage.getItem(BEST_K) || "null") || {};
@@ -167,7 +169,7 @@
   function openLinkGame() {
     var area = d.getElementById("garea");
     if (!area) return;
-    area.hidden = false; area.classList.add("pg-fs"); d.body.classList.add("nursin-game-fs");
+    enterFs(area);
 
     var weak = readWeak();
     var pool = CHAINS.slice().sort(function (a, b) {
@@ -337,7 +339,7 @@
       }
     }
 
-    function exitFs() { area.classList.remove("pg-fs"); d.body.classList.remove("nursin-game-fs"); }
+    function doExitFs() { exitFs(area); }
     function finishGame() {
       clearInterval(timer);
       d.removeEventListener("keydown", onKey);
@@ -382,7 +384,7 @@
         activeCol = Math.max(0, activeCol - 1);
         render();
       } else if (k === "Escape") {
-        e.preventDefault(); clearInterval(timer); d.removeEventListener("keydown", onKey); exitFs(); area.hidden = true; area.innerHTML = "";
+        e.preventDefault(); clearInterval(timer); d.removeEventListener("keydown", onKey); doExitFs(); area.hidden = true; area.innerHTML = "";
       } else if (k === " " || k === "Enter") {
         if (picks[0] >= 0 && picks[1] >= 0 && picks[2] >= 0 && picks[3] >= 0) {
           e.preventDefault();
@@ -407,7 +409,7 @@
       if (e.target.id === "lg-exit") {
         clearInterval(timer);
         d.removeEventListener("keydown", onKey);
-        area.hidden = true; area.classList.remove("pg-fs"); d.body.classList.remove("nursin-game-fs"); area.innerHTML = "";
+        doExitFs(); area.hidden = true; area.innerHTML = "";
       }
     };
 
