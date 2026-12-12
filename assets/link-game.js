@@ -167,7 +167,7 @@
   function openLinkGame() {
     var area = d.getElementById("garea");
     if (!area) return;
-    area.hidden = false;
+    area.hidden = false; area.classList.add("pg-fs"); d.body.classList.add("nursin-game-fs");
 
     var weak = readWeak();
     var pool = CHAINS.slice().sort(function (a, b) {
@@ -260,8 +260,8 @@
             '<span style="font-size:12px;color:#fde68a">78 bpm</span>' +
           "</div>" +
           '<div class="lg-hintbar">' +
-            '<span>🖱️ بالماوس/اللمس: اختار بطاقة من كل عمود لتربط السلسلة</span>' +
-            '<span>⌨️ بالكيبورد: أرقام <code>1-3</code> للاختيار · الأسهم <code>← →</code> للعمود · <code>Space</code> للتحقق</span>' +
+            '<span>🎯 <b>المهمة:</b> اربط الـ ٤ حلقات لنفس المريض (أعراض ← تشخيص ← دوا ← رعاية)</span>' +
+            '<span>⌨️ كيبورد: <kbd>1-3</kbd> اختيار (وينتقل تلقائياً) · <kbd>← →</kbd> تنقل · <kbd>Space</kbd> تحقق · <kbd>Esc</kbd> خروج</span>' +
           "</div>" +
           '<div class="lg-board" id="lg-board">' +
             '<svg class="lg-svg" id="lg-svg"></svg>' +
@@ -337,6 +337,7 @@
       }
     }
 
+    function exitFs() { area.classList.remove("pg-fs"); d.body.classList.remove("nursin-game-fs"); }
     function finishGame() {
       clearInterval(timer);
       d.removeEventListener("keydown", onKey);
@@ -357,6 +358,8 @@
       }
       var ag = d.getElementById("lg-again");
       if (ag) ag.onclick = openLinkGame;
+      var bk = area.querySelector("[data-back]");
+      if (bk) bk.addEventListener("click", exitFs);
       var cardBest = d.querySelector('[data-linkgame] .gbest');
       if (cardBest) cardBest.textContent = "أحسن نتيجة: " + getBest();
     }
@@ -378,6 +381,8 @@
         e.preventDefault();
         activeCol = Math.max(0, activeCol - 1);
         render();
+      } else if (k === "Escape") {
+        e.preventDefault(); clearInterval(timer); d.removeEventListener("keydown", onKey); exitFs(); area.hidden = true; area.innerHTML = "";
       } else if (k === " " || k === "Enter") {
         if (picks[0] >= 0 && picks[1] >= 0 && picks[2] >= 0 && picks[3] >= 0) {
           e.preventDefault();
@@ -402,8 +407,7 @@
       if (e.target.id === "lg-exit") {
         clearInterval(timer);
         d.removeEventListener("keydown", onKey);
-        area.hidden = true;
-        area.innerHTML = "";
+        area.hidden = true; area.classList.remove("pg-fs"); d.body.classList.remove("nursin-game-fs"); area.innerHTML = "";
       }
     };
 

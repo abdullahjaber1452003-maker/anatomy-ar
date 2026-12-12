@@ -216,6 +216,7 @@
     }
     var ag = d.getElementById("pg-again");
     if (ag) ag.onclick = replayFn;
+    var bk = area.querySelector("[data-back]"); if (bk) bk.addEventListener("click", function () { area.classList.remove("pg-fs"); d.body.classList.remove("nursin-game-fs"); });
     var cb = d.querySelector('[data-progame="' + key + '"] .gbest');
     if (cb) cb.textContent = "أحسن نتيجة: " + getBest(key);
   }
@@ -226,7 +227,7 @@
   function startTriage() {
     var area = d.getElementById("garea");
     if (!area) return;
-    area.hidden = false;
+    area.hidden = false; area.classList.add("pg-fs"); d.body.classList.add("nursin-game-fs");
 
     var weak = readWeak();
     var deck = TRIAGE_ITEMS.slice().sort(function (a, b) { return (weak[b.id] | 0) - (weak[a.id] | 0); });
@@ -335,7 +336,7 @@
     area.onclick = function (e) {
       var b = e.target.closest && e.target.closest("[data-lane]");
       if (b) return pickLane(+b.getAttribute("data-lane"));
-      if (e.target.id === "pg-exit") { cleanup(); area.hidden = true; area.innerHTML = ""; }
+      if (e.target.id === "pg-exit") { cleanup(); area.hidden = true; area.classList.remove("pg-fs"); d.body.classList.remove("nursin-game-fs"); area.innerHTML = ""; }
     };
 
     d.addEventListener("keydown", keyBound);
@@ -350,7 +351,7 @@
   function startDetective() {
     var area = d.getElementById("garea");
     if (!area) return;
-    area.hidden = false;
+    area.hidden = false; area.classList.add("pg-fs"); d.body.classList.add("nursin-game-fs");
 
     var weak = readWeak();
     var cases = DETECTIVE_CASES.slice().sort(function (a, b) { return (weak[b.id] | 0) - (weak[a.id] | 0); });
@@ -450,7 +451,7 @@
         return;
       }
       if (e.target.id === "dt-go") return submit();
-      if (e.target.id === "pg-exit") { cleanup(); area.hidden = true; area.innerHTML = ""; }
+      if (e.target.id === "pg-exit") { cleanup(); area.hidden = true; area.classList.remove("pg-fs"); d.body.classList.remove("nursin-game-fs"); area.innerHTML = ""; }
     };
 
     d.addEventListener("keydown", keyBound);
@@ -464,7 +465,7 @@
   function startShockRoom() {
     var area = d.getElementById("garea");
     if (!area) return;
-    area.hidden = false;
+    area.hidden = false; area.classList.add("pg-fs"); d.body.classList.add("nursin-game-fs");
 
     var cases = shuffle(SHOCK_CASES);
     var idx = 0, score = 0, pick = 0, dose = 0, locked = false, learned = [], keyBound = null;
@@ -602,7 +603,7 @@
       var b = e.target.closest && e.target.closest("[data-sr]");
       if (b && !locked) { pick = +b.getAttribute("data-sr"); render(); return; }
       if (e.target.id === "sr-fire") return fire();
-      if (e.target.id === "pg-exit") { cleanup(); area.hidden = true; area.innerHTML = ""; }
+      if (e.target.id === "pg-exit") { cleanup(); area.hidden = true; area.classList.remove("pg-fs"); d.body.classList.remove("nursin-game-fs"); area.innerHTML = ""; }
     };
 
     d.addEventListener("keydown", keyBound);
