@@ -27,10 +27,11 @@ body.nursin-game-fs > *:not(#garea) {
 }
 #garea.pg-fs .lg-wrap,
 #garea.pg-fs .pg-wrap {
-  max-width: 1280px;
+  max-width: none;
   width: 100%;
-  margin: 0 auto;
+  margin: 0;
   overflow: visible;
+  box-sizing: border-box;
 }
 @media (min-width: 821px) {
   #garea.pg-fs .lg-wrap,
@@ -40,6 +41,19 @@ body.nursin-game-fs > *:not(#garea) {
     flex-direction: column;
     justify-content: space-between;
   }
+}
+@media (min-width: 1024px) {
+  #garea.pg-fs .lg-wrap { padding: 24px 28px; }
+  #garea.pg-fs .lg-title { font-size: 22px; }
+  #garea.pg-fs .lg-stats { font-size: 15px; gap: 10px; }
+  #garea.pg-fs .lg-pill { padding: 6px 14px; }
+  #garea.pg-fs .lg-ecg { height: 46px; }
+  #garea.pg-fs .lg-hintbar { font-size: 14px; }
+  #garea.pg-fs .lg-board { gap: 18px; flex: 1; }
+  #garea.pg-fs .lg-col { padding: 14px 12px; gap: 12px; justify-content: space-between; }
+  #garea.pg-fs .lg-col-h { font-size: 16px; padding-bottom: 8px; }
+  #garea.pg-fs .lg-card { padding: 15px 14px; font-size: 16px; line-height: 1.5; flex: 1; align-items: center; }
+  #garea.pg-fs .lg-btn { padding: 13px 22px; font-size: 16px; }
 }
 .lg-wrap {
   background: linear-gradient(160deg, #0b181b 0%, #0f2629 100%);
