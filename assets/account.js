@@ -228,4 +228,6 @@
   (function(){var s=document.createElement('script');s.src='assets/codein.js'+(v?'?'+v:'');s.async=true;(document.head||document.documentElement).appendChild(s);})();
   // 🔄 Cross-device cloud sync for learn mode, weekly LT exam, smart lab imports & studio notes
   (function(){var s=document.createElement('script');s.src='assets/sync.js'+(v?'?'+v:'');s.async=true;(document.head||document.documentElement).appendChild(s);})();
+  // 🩺 Live JS error & performance monitor across all pages
+  (function(){var s=document.createElement('script');s.src='assets/monitor.js'+(v?'?'+v:'');s.async=true;(document.head||document.documentElement).appendChild(s);})();
 })(typeof window!=='undefined'?window:this);
