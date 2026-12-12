@@ -92,7 +92,7 @@
     var weak = lsGet("nursin_weak_v1", {});
     var wkWrong = lsGet("nursin_weekly_wrong_v1", {});
     var parts = (w.NursinLessons && w.NursinLessons.parts) || [];
-    var SB = (w.NLESSONS && w.NLESSONS.subjects) || {};
+    var SB = (w.NursinLessons && w.NursinLessons.subjects) || (w.NLESSONS && w.NLESSONS.subjects) || {};
     var mastered = 0, started = 0;
     var subStats = {};
     for (var i = 0; i < parts.length; i++) {
