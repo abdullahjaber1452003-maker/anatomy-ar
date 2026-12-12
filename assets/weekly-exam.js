@@ -54,7 +54,7 @@
       return;
     }
     var sc = d.createElement("script");
-    sc.src = "assets/lt-exams-quiz.js?v=20261212a";
+    sc.src = "assets/lt-exams-quiz.js?v=20261212b";
     sc.setAttribute("data-ltbank", "1");
     sc.onload = function () { cb(w.LT_EXAMS_QUIZ || null); };
     sc.onerror = function () { cb(null); };

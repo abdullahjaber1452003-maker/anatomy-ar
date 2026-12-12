@@ -338,7 +338,7 @@
 
     var wkHost = d.getElementById("dkw-weekly-card");
     if (wkHost) {
-      ensureScript("assets/weekly-exam.js?v=20261212a", function () { return !!w.NursinWeeklyExam; }, function () {
+      ensureScript("assets/weekly-exam.js?v=20261212b", function () { return !!w.NursinWeeklyExam; }, function () {
         if (w.NursinWeeklyExam && d.getElementById("dkw-weekly-card")) w.NursinWeeklyExam.renderCard(d.getElementById("dkw-weekly-card"));
       });
     }
