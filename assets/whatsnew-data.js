@@ -5,6 +5,7 @@
    New lessons don't need a line here: a lesson with added: 'YYYY-MM-DD' in assets/lessons.js gets a «جديد» badge for 7 days by itself.
    Brand-new students start with every entry already seen (no flood on the first visit). No ads in this card. */
 window.NURSIN_WHATSNEW = [
+  { id: "32b", date: "2026-12-12", text: "✨ جديد: المختبر الذكي (استيراد وتلخيص الدروس) + أساتذة أذكياء بيشرحوا سوا + مزامنة تلقائية بين التليفون والماك", link: "learn.html?mode=smart" },
   { id: "32a", date: "2026-11-29", text: "🩸 مادة جديدة: أمراض الدم (4 دروس + 20 سؤال) + 4 دروس إنعاش (ACR، الفرز، Swan-Ganz، Cardioversion) + إكمال الصحة الوقائية (الجزء ٢ و٣) وتفاصيل القانون", link: "hemato.html" },
   { id: "31h", date: "2026-11-16", text: "🛡️ مادة جديدة: الصحة الوقائية (الجزء الأول) — ٣ دروس + ١٥ سؤال كويز", link: "preventive.html" },
   { id: "31g", date: "2026-11-08", text: "💬 حسين صار أذكى: بيجاوب أسئلتك، وإذا قلتلو ما بعرف بيشرحلك، وما عاد يبعتك على درس تاني عالفاضي، والفويس صار يسمع أحسن", link: "discuss.html" },
