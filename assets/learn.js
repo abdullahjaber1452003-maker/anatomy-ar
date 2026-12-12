@@ -708,7 +708,8 @@
     if (hubTab === "daily") {
       h += '<div id="lndaily-box"></div>';
     } else if (hubTab === "weekly") {
-      h += '<div id="lnweekly-box"><p class="small">⏳ عم حضّرلك دورة الأسبوع…</p></div>';
+      h += '<div class="lnhub-subtabs" id="lnwk-modes"><button type="button" class="lnhub-sub on" data-wkmode="week">📅 دورة الأسبوع</button><button type="button" class="lnhub-sub" data-wkmode="wrong">🎯 أخطائي بالدورة</button></div>' +
+        '<div class="wk-card" id="lnweekly-box"><p class="small">⏳ عم حضّرلك دورة الأسبوع…</p></div>';
     } else if (hubTab === "plan") {
       if (D.plan.length) {
         h += '<div class="lnhub-list">';
@@ -782,12 +783,28 @@
     }
     if (hubTab === "weekly") {
       var wb = d.getElementById("lnweekly-box");
+      var wkMode = "week";
+      function mountWeeklyHub() {
+        if (!wb || !w.NursinWeeklyExam) return;
+        var st0 = w.NursinWeeklyExam.getStatus();
+        var wrBtn = root.querySelector('[data-wkmode="wrong"]');
+        if (wrBtn) wrBtn.textContent = "🎯 أخطائي بالدورة (" + st0.wrongCount + ")";
+        w.NursinWeeklyExam.renderInline(wb, wkMode);
+      }
+      var wms = root.querySelectorAll("[data-wkmode]");
+      for (var wi = 0; wi < wms.length; wi++) {
+        wms[wi].addEventListener("click", function () {
+          wkMode = this.getAttribute("data-wkmode") || "week";
+          for (var wj = 0; wj < wms.length; wj++) wms[wj].classList.toggle("on", wms[wj] === this);
+          mountWeeklyHub();
+        });
+      }
       if (wb) {
-        if (w.NursinWeeklyExam) w.NursinWeeklyExam.renderInline(wb);
+        if (w.NursinWeeklyExam) mountWeeklyHub();
         else {
           var ws = d.createElement("script");
           ws.src = "assets/weekly-exam.js?v=20261212c";
-          ws.onload = function () { if (w.NursinWeeklyExam && d.getElementById("lnweekly-box")) w.NursinWeeklyExam.renderInline(d.getElementById("lnweekly-box")); };
+          ws.onload = mountWeeklyHub;
           (d.head || d.body || d.documentElement).appendChild(ws);
         }
       }

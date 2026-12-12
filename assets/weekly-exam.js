@@ -125,6 +125,7 @@
       };
       lsSet(WRONG_K, map);
     }
+    try { d.dispatchEvent(new CustomEvent("nursin:weekly-update")); } catch (e) {}
   }
 
   function isOkPick(q, k) {
@@ -210,7 +211,7 @@
 
       var allSt = lsGet(EXAM_K, {});
       var st = !isWrong ? (allSt[wk] || { idx: 0, ans: {}, done: false, score: 0, total: items.length }) : { idx: 0, ans: {}, done: false, score: 0, total: items.length };
-      var curIdx = Math.max(0, Math.min(items.length - 1, st.idx | 0));
+      var curIdx = (!isWrong && st.done) ? items.length : Math.max(0, Math.min(items.length - 1, st.idx | 0));
       var mPick = [];
 
       function saveWeek() {
@@ -336,27 +337,34 @@
   function renderCard(hostEl) {
     if (!hostEl) return;
     injectCss();
-    var st = getStatus();
-    var pct = Math.round((st.answered / Math.max(1, st.total)) * 100);
-    var badge = st.done
-      ? '<span class="wk-badge ok">✅ خلّصت (' + st.score + "/" + st.total + ")</span>"
-      : st.answered > 0
-      ? '<span class="wk-badge">' + st.answered + "/" + st.total + " سؤال</span>"
-      : '<span class="wk-badge warn">' + st.total + " سؤال LT</span>";
-    hostEl.innerHTML =
-      '<div class="wk-card">' +
-        '<div class="wk-hd"><b>📅 دورة الأسبوع الرسمية</b>' + badge + "</div>" +
-        '<p class="small" style="margin:0;opacity:.85">أسئلة دورات LT لبنانية مختارة لهالأسبوع (' + esc(st.weekId) + ") مع شرح طبي فوري.</p>" +
-        '<div class="wk-bar"><i style="width:' + Math.max(4, pct) + '%"></i></div>' +
-        '<div class="wk-acts">' +
-          '<button type="button" class="wk-btn pri" data-wkgo="week">' + (st.done ? "🔁 مراجعة دورة الأسبوع" : st.answered ? "▶ كمّل الدورة" : "🚀 ابدأ دورة الأسبوع") + "</button>" +
-          (st.wrongCount ? '<button type="button" class="wk-btn" data-wkgo="wrong">🎯 أخطائي (' + st.wrongCount + ")</button>" : '<a class="wk-btn" href="midterm.html" style="text-decoration:none">📂 كل الدورات</a>') +
-        "</div>" +
-      "</div>";
+    function paintCard() {
+      var st = getStatus();
+      var pct = Math.round((st.answered / Math.max(1, st.total)) * 100);
+      var badge = st.done
+        ? '<span class="wk-badge ok">✅ خلّصت (' + st.score + "/" + st.total + ")</span>"
+        : st.answered > 0
+        ? '<span class="wk-badge">' + st.answered + "/" + st.total + " سؤال</span>"
+        : '<span class="wk-badge warn">' + st.total + " سؤال LT</span>";
+      hostEl.innerHTML =
+        '<div class="wk-card">' +
+          '<div class="wk-hd"><b>📅 دورة الأسبوع الرسمية</b>' + badge + "</div>" +
+          '<p class="small" style="margin:0;opacity:.85">أسئلة دورات LT لبنانية مختارة لهالأسبوع (' + esc(st.weekId) + ") مع شرح طبي فوري.</p>" +
+          '<div class="wk-bar"><i style="width:' + Math.max(4, pct) + '%"></i></div>' +
+          '<div class="wk-acts">' +
+            '<button type="button" class="wk-btn pri" data-wkgo="week">' + (st.done ? "🔁 مراجعة دورة الأسبوع" : st.answered ? "▶ كمّل الدورة" : "🚀 ابدأ دورة الأسبوع") + "</button>" +
+            (st.wrongCount ? '<button type="button" class="wk-btn" data-wkgo="wrong">🎯 أخطائي (' + st.wrongCount + ")</button>" : '<a class="wk-btn" href="midterm.html" style="text-decoration:none">📂 كل الدورات</a>') +
+          "</div>" +
+        "</div>";
+    }
+    paintCard();
     hostEl.onclick = function (e) {
       var b = e.target.closest && e.target.closest("[data-wkgo]");
       if (b) openModal(b.getAttribute("data-wkgo"));
     };
+    if (!hostEl.getAttribute("data-wklistened")) {
+      hostEl.setAttribute("data-wklistened", "1");
+      d.addEventListener("nursin:weekly-update", function () { if (d.body.contains(hostEl)) paintCard(); });
+    }
   }
 
   w.NursinWeeklyExam = {

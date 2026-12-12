@@ -501,6 +501,11 @@
     border-color: rgba(94, 234, 212, 0.2);
   }
   body.home.hz .hz { row-gap: 14px !important; }
+  body.home.hz .hztop,
+  body.home.hz .hzlivew,
+  body.home.hz .hzsugw,
+  body.home.hz .hzsubw { display: none !important; }
+  body.home.hz .hz > .hzpath { grid-column: 1 / -1 !important; }
 
   /* All-subjects quick grid on Desktop & iMac */
   .dkw-allsubs {

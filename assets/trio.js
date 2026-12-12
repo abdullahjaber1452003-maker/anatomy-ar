@@ -622,7 +622,12 @@
     injectCss();
     renderMobileHome();
     attachToLessons();
-    [800, 2200].forEach(function (t) { setTimeout(function () { if (!d.getElementById("trio-mob-root")) renderMobileHome(); attachToLessons(); }, t); });
+    [800, 2200].forEach(function (t) {
+      setTimeout(function () {
+        if (!d.getElementById("trio-mob-root") || (w.NLESSONS && !d.querySelector(".trio-allsubs"))) renderMobileHome();
+        attachToLessons();
+      }, t);
+    });
     try {
       new MutationObserver(function () { renderMobileHome(); }).observe(d.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     } catch (e) {}
