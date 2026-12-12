@@ -36,3 +36,20 @@ html.nzemb body.lnpage main{padding-top:6px}
 
 #ln-app{padding-bottom:96px}
 .qcard.lnq{overflow:visible;margin-bottom:24px}
+.lnzubda{margin:0 0 12px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,rgba(13,148,136,.09),rgba(14,165,233,.06));border:1px solid rgba(13,148,136,.24)}
+.lnzubda-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 6px;font-size:13.5px;font-weight:900;color:#0f766e}
+.lnzubda ul{margin:0;padding-inline-start:18px;font-size:14px;line-height:1.65}
+.lnzubda li{margin:3px 0}
+.lntrio{margin:12px 0 4px;padding:10px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.lntrio b{font-size:13px;color:var(--ink)}
+.lntrio-avs{display:flex;gap:6px;flex-wrap:wrap}
+.lntrio-btn{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;border:1px solid rgba(13,148,136,.28);background:rgba(13,148,136,.08);color:var(--ink);font:700 12.5px/1.2 "Cairo",sans-serif;cursor:pointer}
+.lntrio-btn:hover{border-color:#0d9488;background:rgba(13,148,136,.16)}
+.lntrio-btn img{width:24px;height:24px;border-radius:50%;object-fit:cover}
+.lncomp{margin:14px 0;text-align:start;background:rgba(15,118,110,.05);border:1px solid rgba(15,118,110,.2);border-radius:14px;padding:12px}
+.lncomp h4{margin:0 0 8px;font-size:14.5px;color:#0f766e}
+.lncomp table{width:100%;border-collapse:collapse;font-size:13px;display:block;overflow-x:auto}
+.lncomp th,.lncomp td{border:1px solid var(--line);padding:6px 8px;vertical-align:top}
+.lncomp th{background:rgba(15,118,110,.1);font-weight:800}
+html[data-theme="night"] .lnzubda{background:rgba(15,118,110,.16);border-color:rgba(94,234,212,.25)}
+html[data-theme="night"] .lnzubda-hd,html[data-theme="night"] .lncomp h4{color:#5eead4}

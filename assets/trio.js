@@ -128,7 +128,7 @@
   function pageName() {
     try { return (location.pathname.split("/").pop() || "index.html").toLowerCase() || "index.html"; } catch (e) { return "index.html"; }
   }
-  var VALID_TABS = { path: 1, daily: 1, tools: 1, prog: 1, live: 1, lt: 1, quiz: 1, subs: 1 };
+  var VALID_TABS = { path: 1, daily: 1, weekly: 1, tools: 1, prog: 1, live: 1, lt: 1, quiz: 1, subs: 1 };
   function getTab() {
     try { var v = w.localStorage.getItem(TAB_K); return VALID_TABS[v] ? v : "path"; } catch (e) { return "path"; }
   }
@@ -140,7 +140,7 @@
     var lk = d.createElement("link");
     lk.id = "ntrio-css";
     lk.rel = "stylesheet";
-    lk.href = "assets/trio.css?v=20261208a";
+    lk.href = "assets/trio.css?v=20261212a";
     (d.head || d.documentElement).appendChild(lk);
   }
 
@@ -423,6 +423,7 @@
       '<div class="trio-qstrip" role="tablist" aria-label="أقسام الرئيسية">' +
         '<button type="button" class="trio-qp' + (activeTab === "path" ? " on" : "") + '" data-ttab="path" role="tab" aria-selected="' + (activeTab === "path") + '">🧭 مسار اليوم</button>' +
         '<button type="button" class="trio-qp' + (activeTab === "daily" ? " on" : "") + '" data-ttab="daily" role="tab" aria-selected="' + (activeTab === "daily") + '">🎭 تحدّي اليوم</button>' +
+        '<button type="button" class="trio-qp' + (activeTab === "weekly" ? " on" : "") + '" data-ttab="weekly" role="tab" aria-selected="' + (activeTab === "weekly") + '">📅 دورة الأسبوع</button>' +
         '<button type="button" class="trio-qp' + (activeTab === "tools" ? " on" : "") + '" data-ttab="tools" role="tab" aria-selected="' + (activeTab === "tools") + '">🏫 المعهد والإتقان</button>' +
         '<button type="button" class="trio-qp' + (activeTab === "prog" ? " on" : "") + '" data-ttab="prog" role="tab" aria-selected="' + (activeTab === "prog") + '">📊 بطاقات التقدّم</button>' +
         '<button type="button" class="trio-qp' + (activeTab === "live" ? " on" : "") + '" data-ttab="live" role="tab" aria-selected="' + (activeTab === "live") + '">🏥 لايف</button>' +
@@ -432,8 +433,22 @@
       "</div>";
 
     var panelHtml = "";
+    if (activeTab === "weekly") {
+      var wb = d.getElementById("trio-weekly-box");
+      if (wb) {
+        if (w.NursinWeeklyExam) w.NursinWeeklyExam.renderInline(wb);
+        else {
+          var ws = d.createElement("script");
+          ws.src = "assets/weekly-exam.js?v=20261212a";
+          ws.onload = function () { if (w.NursinWeeklyExam && d.getElementById("trio-weekly-box")) w.NursinWeeklyExam.renderInline(d.getElementById("trio-weekly-box")); };
+          (d.head || d.body || d.documentElement).appendChild(ws);
+        }
+      }
+    }
     if (activeTab === "daily") {
       panelHtml = '<div class="trio-sechd"><span>🎭 تحدّي اليوم التفاعلي</span><a class="btn sm" href="learn.html?mode=daily">فتح بصفحة التعلّم ←</a></div><div id="trio-daily-box"><p class="small">⏳ عم حضّرلك تحدّي اليوم…</p></div>';
+    } else if (activeTab === "weekly") {
+      panelHtml = '<div class="trio-sechd"><span>📅 دورة الأسبوع (LT)</span><a class="btn sm" href="learn.html?mode=weekly">فتح بصفحة التعلّم ←</a></div><div id="trio-weekly-box"><p class="small">⏳ عم حضّرلك دورة الأسبوع…</p></div>';
     } else if (activeTab === "tools") {
       panelHtml =
         '<div class="trio-sechd"><span>أدوات المعهد والإتقان</span></div>' +
@@ -480,7 +495,16 @@
       "</div>";
     }
 
-    box.innerHTML = topBarHtml() + pillsBar + '<div id="trio-sheet-host"></div>' + qstrip + panelHtml;
+    var mobRes = "";
+    try {
+      var mr = w.NursinResume && w.NursinResume.get ? w.NursinResume.get() : null;
+      if (mr && mr.u) {
+        var mgo = mr.done && mr.nx ? mr.nx.u : mr.u;
+        var mlb = (mr.done && mr.nx ? mr.nx.t : mr.t) || "آخر درس";
+        mobRes = '<a class="trio-resume" href="learn.html?u=' + encodeURIComponent(mgo) + '" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;margin:0 0 10px;border-radius:14px;background:rgba(13,148,136,.12);border:1px solid rgba(13,148,136,.3);text-decoration:none;color:inherit;font-size:13px"><b>▶ كمّل: ' + esc(mlb) + '</b><span style="font-weight:800;color:#0f766e">←</span></a>';
+      }
+    } catch (e) {}
+    box.innerHTML = topBarHtml() + mobRes + pillsBar + '<div id="trio-sheet-host"></div>' + qstrip + panelHtml;
 
     mountInlineSheet(d.getElementById("trio-sheet-host"), mobRole, tp, function () {
       mobTopicIdx = (mobTopicIdx + 1) % TOPICS.length;

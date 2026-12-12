@@ -37,7 +37,7 @@
     var lk = d.createElement("link");
     lk.id = "dkm-studio-css";
     lk.rel = "stylesheet";
-    lk.href = "assets/desk-studio.css?v=20261208a";
+    lk.href = "assets/desk-studio.css?v=20261212a";
     (d.head || d.documentElement).appendChild(lk);
   }
 
@@ -205,6 +205,17 @@
         "</div>";
     }
 
+    function resumeCardHtml() {
+      var R = w.NursinResume, r = null;
+      try { r = R && R.get ? R.get() : null; } catch (e) {}
+      if (r && r.u) {
+        var go = r.done && r.nx ? r.nx.u : r.u;
+        var lbl = (r.done && r.nx ? r.nx.t : r.t) || "آخر درس";
+        var href = "learn.html?u=" + encodeURIComponent(go);
+        return "<a class=\"dkw-resume\" href=\"" + esc(href) + "\"><div><b>▶ كمّل من وين وقفت: " + esc(lbl) + "</b><small>" + esc(r.h || "ادخل دغري على وضع التعلّم التفاعلي") + "</small></div><span class=\"dkw-resume-pill\">كمّل الدرس ←</span></a>";
+      }
+      return "<a class=\"dkw-resume\" href=\"learn.html?mode=daily\"><div><b>🎯 ابدأ جلسة اليوم التفاعلية</b><small>تحدّي اليوم + درس فقرة فقرة + دورة الأسبوع</small></div><span class=\"dkw-resume-pill\">ابدأ الآن ←</span></a>";
+    }
     wbox.innerHTML =
       '<div class="dkw-top">' +
         '<div class="dkw-brand"><h2>🏥 لوحة قيادة المستشفى</h2><small>غرفة الدراسة المتكاملة · فريق الأساتذة الثلاثة معك أول بأول</small></div>' +
@@ -215,6 +226,7 @@
           '<button type="button" class="btn sm" id="dkw-brk">☕ 5د</button>' +
         "</div>" +
       "</div>" +
+      resumeCardHtml() +
       '<div class="dkw-bento">' +
         '<div class="dkw-col-main">' +
           '<div class="dkw-depts">' +
@@ -228,11 +240,7 @@
           '<div class="dkw-trio" id="dkw-trio">' + renderTrioHtml() + "</div>" +
         "</div>" +
         '<div class="dkw-col-side">' +
-          '<div class="dkw-vitals">' +
-            '<div class="dkw-vhd"><span>💓 مراقب المؤشرات الحيوية</span><span class="dkw-live">LIVE</span></div>' +
-            '<div class="dkw-ecg"><svg width="100%" height="44" viewBox="0 0 260 44" preserveAspectRatio="none"><path d="M0 24 L36 24 L46 24 L54 10 L62 38 L70 6 L78 34 L86 24 L130 24 L140 12 L148 36 L156 8 L164 32 L172 24 L260 24" fill="none" stroke="#10b981" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>' +
-            '<div class="dkw-vrow"><span class="small"><b>HR</b> 98 bpm</span><span class="small"><b>BP</b> 118/76</span><span class="dkw-vbadge ok">SpO₂ 98%</span></div>' +
-          "</div>" +
+          '<div id="dkw-weekly-card"></div>' +
           '<div class="dkw-vitals">' +
             '<div class="dkw-vhd"><span>🩺 الحالة السريرية السريعة</span><button type="button" class="btn sm" id="dkw-nextc">↻ جديدة</button></div>' +
             '<div id="dkw-cbox">' + renderCaseHtml() + "</div>" +
@@ -250,7 +258,7 @@
           '<a class="dkw-stcard" href="learn.html"><span>🧠</span><div><b>الاسترجاع النشط</b><small>اقرأ فقرة واختبر حالك</small></div></a>' +
           '<a class="dkw-stcard" href="quiz.html?t=review"><span>🔁</span><div><b>التكرار المتباعد</b><small>راجع الأسئلة المستحقّة</small></div></a>' +
           '<a class="dkw-stcard" href="midterm.html"><span>🎯</span><div><b>تقنية بومودورو &amp; LT</b><small>تدريب على أسئلة الفصل</small></div></a>' +
-          '<button type="button" class="dkw-stcard" id="dkw-st-slides"><span>🎞️</span><div><b>ملفات PDF &amp; سلايدات</b><small>حوّل أي درس لسلايدات</small></div></button>' +
+          '<a class="dkw-stcard" href="learn.html?mode=weekly"><span>📅</span><div><b>دورة الأسبوع (LT)</b><small>15 سؤال رسمي + أخطائي</small></div></a>' +
         "</div>" +
         '<div class="dkw-pathmini">' +
           '<b>🧭 المسار اليومي</b>' +
@@ -328,8 +336,12 @@
       if (tx) tx.textContent = traps[trIdx];
     });
 
-    var stSl = d.getElementById("dkw-st-slides");
-    if (stSl) stSl.addEventListener("click", function () { openSlidesSmart(); });
+    var wkHost = d.getElementById("dkw-weekly-card");
+    if (wkHost) {
+      ensureScript("assets/weekly-exam.js?v=20261212a", function () { return !!w.NursinWeeklyExam; }, function () {
+        if (w.NursinWeeklyExam && d.getElementById("dkw-weekly-card")) w.NursinWeeklyExam.renderCard(d.getElementById("dkw-weekly-card"));
+      });
+    }
   }
 
   /* ---------------- 3. Image 1 & 3: Split-Screen Studio + Visual Mind-Map on Lesson Pages ---------------- */

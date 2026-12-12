@@ -545,6 +545,13 @@
   .dkw-steps i{width:14px;height:2px;background:rgba(13,148,136,.28);display:block}
 
 }
+  .dkw-resume{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 18px;border-radius:20px;background:linear-gradient(135deg,rgba(13,148,136,.12),rgba(14,165,233,.08));border:1.5px solid rgba(13,148,136,.32);text-decoration:none;color:var(--hzink);box-shadow:0 10px 28px rgba(13,148,136,.08);transition:transform .15s}
+  .dkw-resume:hover{transform:translateY(-2px)}
+  .dkw-resume b{display:block;font-size:15px;font-weight:900;color:#0f766e}
+  .dkw-resume small{display:block;font-size:12px;opacity:.78;margin-top:2px}
+  .dkw-resume-pill{padding:7px 14px;border-radius:999px;background:#0d9488;color:#fff;font-size:12.5px;font-weight:800;white-space:nowrap}
+  html[data-theme="night"] .dkw-resume{background:rgba(13,148,136,.18);border-color:rgba(94,234,212,.3);color:#ecfeff}
+  html[data-theme="night"] .dkw-resume b{color:#5eead4}
 @media (max-width: 1023px) {
   .dkw-shell, .dkm-bar, .dkpod, .dkmm-wrap, .dkw-strat { display: none !important; }
 }
