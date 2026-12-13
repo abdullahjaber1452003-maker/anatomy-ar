@@ -28,7 +28,7 @@
     "neuro.html": ["🧠", "الأعصاب", "Neurologie", 1, "medsurg.html"], "henderson.html": ["🧩", "Henderson", "Henderson", 1, "medsurg.html"], "rea.html": ["🚑", "الإنعاش", "Réanimation", 1],
     "pharma.html": ["💊", "الأدوية", "Pharmacologie", 1], "law.html": ["⚖️", "القانون", "Législation", 1], "mgmt.html": ["🏢", "الإدارة", "Management", 1],
     "quality.html": ["✅", "الجودة", "Qualité", 1], "geri.html": ["👴", "الشيخوخة", "Gériatrie", 1], "preventive.html": ["🛡️", "الصحة الوقائية", "Santé préventive", 1], "hemato.html": ["🩸", "أمراض الدم", "Hématologie", 1], "community.html": ["🏘️", "صحة المجتمع", "Santé communautaire", 1],
-    "3d.html": ["🧊", "التشريح 3D", "Anatomie 3D", 1], "mindmap.html": ["🗺️", "الخرائط الذهنية", "Cartes mentales", 1], "discuss.html": ["💬", "نقاش", "Discussion", 1], "learn.html": ["📖", "وضع التعلّم", "Mode apprentissage", 1], "tutor.html": ["👨‍🏫", "الأستاذ عثمان", "Professeur Osman", 4], "hifzi.html": ["🗺️", "حفظي", "Ma mémoire", 3],
+    "3d.html": ["🧊", "التشريح 3D", "Anatomie 3D", 1], "mindmap.html": ["🗺️", "الخرائط الذهنية", "Cartes mentales", 1], "discuss.html": ["💬", "نقاش", "Discussion", 1], "learn.html": ["📖", "وضع التعلّم", "Mode apprentissage", 1], "ward.html": ["🏥", "محطة التمريض الذكية", "Station infirmière", 4], "tutor.html": ["👨‍🏫", "الأستاذ عثمان", "Professeur Osman", 4], "hifzi.html": ["🗺️", "حفظي", "Ma mémoire", 3],
     "quiz.html": ["⚡", "الكويز", "Quiz", 4], "exams.html": ["📅", "الامتحانات", "Examens", 4], "midterm.html": ["🎯", "امتحان الفصل", "Examen de mi-semestre", 4], "games.html": ["🎮", "الألعاب", "Jeux", 4], "live.html": ["🔴", "تحدّي لايف", "Défi live", 4],
     "friends.html": ["👥", "أصحابي", "Amis", 4], "chat.html": ["💬", "تعالوا نتناقش", "On discute", 2], "classes.html": ["🏫", "صفّي", "Ma classe", 4], "notes.html": ["📒", "ملاحظاتي", "Mes notes", 4], "highlights.html": ["🖍️", "تعليماتي", "Mes surlignages", 4], "suggest.html": ["🛠️", "اقتراحاتك", "Tes idées", 4], "homework.html": ["📌", "الوظائف", "Devoirs", 4],
     "me.html": ["👤", "أنا", "Moi", 4], "about.html": ["ℹ️", "من نحن", "À propos", 4], "privacy.html": ["🔒", "الخصوصية", "Confidentialité", 4], "credits.html": ["📜", "المصادر", "Sources", 4],
@@ -49,7 +49,7 @@
       ["pharma.html", "💊", "الأدوية", "Pharmaco"], ["law.html", "⚖️", "القانون", "Législation"], ["mgmt.html", "🏢", "الإدارة", "Management"],
       ["quality.html", "✅", "الجودة", "Qualité"], ["geri.html", "👴", "الشيخوخة", "Gériatrie"], ["preventive.html", "🛡️", "الصحة الوقائية", "Préventive"], ["hemato.html", "🩸", "أمراض الدم", "Hémato"], ["community.html", "🏘️", "صحة المجتمع", "Santé comm."]] },
     { k: "study", e: "🧠", ar: "أدوات التعلّم", fr: "Outils d'étude", items: [
-      ["tutor.html", "👨‍🏫", "الأستاذ عثمان", "Prof. Osman"], ["reels.html", "🎬", "Reels", "Reels"], ["mindmap.html", "🗺️", "الخرائط الذهنية", "Cartes mentales"], ["discuss.html", "💬", "نقاش", "Discussion"], ["learn.html", "📖", "وضع التعلّم", "Mode apprentissage"], ["3d.html", "🧊", "التشريح 3D", "Anatomie 3D"], ["quiz.html", "⚡", "كويز", "Quiz"],
+      ["ward.html", "🏥", "محطة التمريض الذكية", "Station infirmière", "nw"], ["tutor.html", "👨‍🏫", "الأستاذ عثمان", "Prof. Osman"], ["reels.html", "🎬", "Reels", "Reels"], ["mindmap.html", "🗺️", "الخرائط الذهنية", "Cartes mentales"], ["discuss.html", "💬", "نقاش", "Discussion"], ["learn.html", "📖", "وضع التعلّم", "Mode apprentissage"], ["3d.html", "🧊", "التشريح 3D", "Anatomie 3D"], ["quiz.html", "⚡", "كويز", "Quiz"],
       ["midterm.html", "🎯", "امتحانات الفصل 14–28/11", "Examens 14–28/11"], ["exams.html", "📅", "الامتحانات", "Examens"], ["homework.html", "📌", "الوظائف", "Devoirs", "hw"],
       ["games.html", "🎮", "الألعاب", "Jeux"], ["games.html#live", "🔴", "حالة لايف", "Cas en direct", "nw"], ["games.html#room", "🏥", "غرفة الطوارئ", "Salle d'urgence", "nw"], ["games.html#mil", "🏆", "مين بدو يربح المليون؟", "Qui veut gagner des millions ?", "nw"], ["hifzi.html#caselog", "📒", "سجل حالاتي", "Carnet de cas", "nw"],
       ["quiz.html?t=review", "🔁", "مراجعة اليوم", "Révision", "due"], ["quiz.html?t=mixed", "🗓️", "الأسبوعي", "Hebdo", "wex"],
@@ -468,7 +468,7 @@
      ③ keyboard: 1/2/3/4 or a/b/c/d choose a quiz answer, Enter goes to the next question / sends a one-line answer, Ctrl/⌘+Enter sends a written answer. */
   var DKQ = "(min-width:1024px)", dkSide = null, dkOut = null;
   function dkWide() { try { return !!(w.matchMedia && w.matchMedia(DKQ).matches); } catch (e) { return false; } }
-  var DKMAIN = [["index.html", "🏠", "الرئيسية", "Accueil"], ["reels.html", "🎬", "Reels", "Reels"], ["learn.html", "📖", "التعلّم والإتقان", "Apprentissage"],
+  var DKMAIN = [["index.html", "🏠", "الرئيسية", "Accueil"], ["ward.html", "🏥", "محطة التمريض", "Station infirmière"], ["reels.html", "🎬", "Reels", "Reels"], ["learn.html", "📖", "التعلّم والإتقان", "Apprentissage"],
     ["learn.html?mode=smart", "🧠", "المختبر الذكي", "Labo intelligent"], ["learn.html?mode=daily", "🎭", "تحدّي اليوم", "Défi du jour"], ["learn.html?mode=weekly", "📅", "دورة الأسبوع LT", "Session hebdo"],
     ["lt-exams.html", "📜", "دورات شهادة LT", "Annales LT"], ["exam-prep.html", "📝", "خطة الامتحان /20", "Plan /20"],
     ["chat.html", "💬", "تعالوا نتناقش", "On discute"], ["tutor.html", "👨‍🏫", "الأستاذ عثمان", "Prof. Osman"], ["mindmap.html", "🗺️", "الخرائط الذهنية", "Cartes mentales"], ["discuss.html", "💬", "نقاش", "Discussion"],
@@ -574,7 +574,7 @@
   function desktop() {
     sideNav(); lessonList();
     [900, 2500, 5000].forEach(function (t) { setTimeout(lessonList, t); });
-    if (dkWide()) loadScript("assets/desk-modes.js?v=20261212e");
+    if (dkWide()) loadScript("assets/desk-modes.js?v=20261213f");
   }
   w.NursinDesk = { wide: dkWide, side: sideNav, lessons: lessonList, opts: dkOpts, key: dkKey };
   function syncSubjects() {
@@ -614,7 +614,7 @@
     focusMode();
     // 💻 30b laptop layout: only when the screen is ≥ 1024 px (and if a window is widened later); the phone never runs it
     desktop(); d.addEventListener("keydown", dkKey);
-    loadScript("assets/slides.js?v=20261207e"); loadScript("assets/trio.js?v=20261212e");
+    loadScript("assets/slides.js?v=20261207e"); loadScript("assets/trio.js?v=20261213f");
     if (page === "chat.html") setChatBadge(0); else { var cu = 0; try { cu = parseInt(localStorage.getItem(CHAT_UNREAD_K) || "0", 10) || 0; } catch (e) {} if (cu > 0) setChatBadge(cu); }
     try { var mq = w.matchMedia(DKQ), mqf = function () { if (mq.matches) desktop(); }; if (mq.addEventListener) mq.addEventListener("change", mqf); else if (mq.addListener) mq.addListener(mqf); } catch (e) {}
     w.addEventListener("scroll", function () { if (dkOut) dkMark(); }, { passive: true });

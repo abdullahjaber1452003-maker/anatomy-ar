@@ -1,0 +1,459 @@
+/* 🏥 محطة التمريض الذكية — assets/ward.css
+   Dark Clinical Teal/Emerald RTL Theme, responsive for iMac & iPhone. */
+:root{
+  --w-bg:#041316;
+  --w-surface:rgba(8,31,36,.88);
+  --w-surface-2:rgba(12,43,49,.92);
+  --w-border:rgba(45,212,191,.22);
+  --w-border-hi:rgba(45,212,191,.52);
+  --w-text:#ecfeff;
+  --w-muted:#99d5cf;
+  --w-teal:#0d9488;
+  --w-emerald:#10b981;
+  --w-cyan:#2dd4bf;
+  --w-amber:#f59e0b;
+  --w-rose:#f43f5e;
+  --w-shadow:0 18px 44px rgba(0,0,0,.45);
+}
+
+body.ward-body{
+  margin:0;
+  background:radial-gradient(circle at 18% 12%,rgba(13,148,136,.22),transparent 42%),
+             radial-gradient(circle at 82% 85%,rgba(16,185,129,.16),transparent 45%),
+             var(--w-bg);
+  color:var(--w-text);
+  font-family:'Cairo',system-ui,-apple-system,sans-serif;
+  min-height:100vh;
+}
+
+.ward-body .topbar{
+  background:rgba(4,19,22,.92);
+  border-bottom:1px solid var(--w-border);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+.ward-body .topbar a,.ward-body .topbar b,.ward-body .topbar small,.ward-body .menu-btn{color:var(--w-text)}
+
+.ward-wrap{
+  max-width:1420px;
+  margin:0 auto;
+  padding:14px 16px 76px;
+}
+
+.ward-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:12px;
+  padding:14px 18px;
+  border-radius:20px;
+  background:var(--w-surface);
+  border:1px solid var(--w-border);
+  box-shadow:var(--w-shadow);
+  margin-bottom:14px;
+}
+.ward-title h1{
+  margin:0;
+  font-size:20px;
+  font-weight:900;
+  display:flex;
+  align-items:center;
+  gap:8px;
+}
+.ward-title p{
+  margin:3px 0 0;
+  font-size:12.5px;
+  color:var(--w-muted);
+}
+.ward-head-badges{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.ward-pill{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:6px 12px;
+  border-radius:999px;
+  background:rgba(13,148,136,.18);
+  border:1px solid var(--w-border);
+  color:var(--w-cyan);
+  font-size:12.5px;
+  font-weight:800;
+  text-decoration:none;
+}
+.ward-pill.live{
+  background:rgba(16,185,129,.18);
+  border-color:rgba(16,185,129,.45);
+  color:#6ee7b7;
+}
+.ward-dot{
+  width:8px;height:8px;border-radius:50%;
+  background:#10b981;
+  box-shadow:0 0 10px #10b981;
+  animation:wPulse 1.6s infinite;
+}
+@keyframes wPulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
+
+.ward-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1.55fr) minmax(320px,1fr);
+  gap:14px;
+  align-items:start;
+}
+
+/* Canvas Stage */
+.ward-stage-card{
+  background:var(--w-surface);
+  border:1px solid var(--w-border);
+  border-radius:22px;
+  padding:12px;
+  box-shadow:var(--w-shadow);
+  position:relative;
+}
+.ward-stage-top{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-bottom:10px;
+}
+.ward-legend{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap;
+  font-size:11.5px;
+  color:var(--w-muted);
+}
+.ward-legend span{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+}
+.ward-canvas-box{
+  position:relative;
+  width:100%;
+  border-radius:16px;
+  overflow:hidden;
+  background:#030e11;
+  border:1px solid rgba(45,212,191,.18);
+  touch-action:manipulation;
+}
+#ward-canvas{
+  display:block;
+  width:100%;
+  height:560px;
+  cursor:pointer;
+}
+.ward-stage-hint{
+  margin:8px 2px 0;
+  font-size:12px;
+  color:var(--w-muted);
+  display:flex;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:8px;
+}
+
+/* Quick Beds & Staff Strip under canvas for 1-tap mobile access */
+.ward-quick-entities{
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+  margin-top:10px;
+}
+.ward-qent{
+  padding:6px 10px;
+  border-radius:12px;
+  border:1px solid var(--w-border);
+  background:rgba(13,148,136,.12);
+  color:var(--w-text);
+  font:700 12px/1.2 'Cairo',sans-serif;
+  cursor:pointer;
+  transition:border-color .15s,background .15s;
+}
+.ward-qent:hover{
+  background:rgba(13,148,136,.26);
+  border-color:var(--w-border-hi);
+}
+.ward-qent.bed{
+  border-color:rgba(244,63,94,.38);
+  background:rgba(244,63,94,.12);
+}
+
+/* Sidebar Control Panel */
+.ward-side{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.ward-card{
+  background:var(--w-surface);
+  border:1px solid var(--w-border);
+  border-radius:20px;
+  padding:14px 16px;
+  box-shadow:var(--w-shadow);
+}
+.ward-chd{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:10px;
+}
+.ward-chd h2{
+  margin:0;
+  font-size:15px;
+  font-weight:900;
+  color:var(--w-text);
+}
+.ward-badge{
+  font-size:11px;
+  font-weight:800;
+  padding:3px 9px;
+  border-radius:999px;
+  background:rgba(45,212,191,.15);
+  color:var(--w-cyan);
+}
+.ward-badge.warn{
+  background:rgba(245,158,11,.18);
+  color:#fcd34d;
+}
+
+/* KPIs Gauge */
+.ward-kpi-row{
+  display:flex;
+  align-items:center;
+  gap:14px;
+}
+.ward-gauge{
+  position:relative;
+  width:84px;
+  height:84px;
+  flex:none;
+}
+.ward-gauge svg{width:84px;height:84px;transform:rotate(-90deg)}
+.ward-gauge-val{
+  position:absolute;
+  inset:0;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  font-weight:900;
+  font-size:17px;
+  color:var(--w-cyan);
+}
+.ward-gauge-val small{font-size:10px;color:var(--w-muted);font-weight:700}
+.ward-kpi-stats{
+  flex:1;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+}
+.ward-stat{
+  padding:8px 10px;
+  border-radius:12px;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(45,212,191,.14);
+}
+.ward-stat b{display:block;font-size:16px;font-weight:900;color:#fff}
+.ward-stat small{font-size:11px;color:var(--w-muted)}
+
+/* Morning Brief */
+.ward-weak-list{
+  list-style:none;
+  margin:0 0 10px;
+  padding:0;
+  display:flex;
+  flex-direction:column;
+  gap:6px;
+}
+.ward-weak-list li{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:7px 10px;
+  border-radius:11px;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(45,212,191,.12);
+  font-size:12.5px;
+  font-weight:700;
+}
+.ward-weak-list li span{color:#fda4af;font-size:11.5px}
+
+/* Buttons */
+.ward-btn{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  padding:9px 13px;
+  border-radius:13px;
+  border:1px solid var(--w-border);
+  background:rgba(13,148,136,.15);
+  color:var(--w-text);
+  font:800 12.5px/1.25 'Cairo',sans-serif;
+  cursor:pointer;
+  text-decoration:none;
+  transition:transform .12s,background .15s,border-color .15s;
+}
+.ward-btn:hover{background:rgba(13,148,136,.28);border-color:var(--w-border-hi)}
+.ward-btn:active{transform:scale(.98)}
+.ward-btn.pri{
+  width:100%;
+  background:linear-gradient(135deg,#0d9488,#10b981);
+  border-color:transparent;
+  color:#fff;
+  box-shadow:0 8px 20px rgba(16,185,129,.28);
+}
+.ward-btn.sm{padding:6px 10px;font-size:11.5px;border-radius:10px}
+
+/* Morning Inbox */
+.ward-inbox-list{
+  display:flex;
+  flex-direction:column;
+  gap:9px;
+}
+.ward-inb-item{
+  padding:11px 12px;
+  border-radius:14px;
+  background:rgba(255,255,255,.04);
+  border:1px solid rgba(45,212,191,.16);
+}
+.ward-inb-tag{
+  display:inline-block;
+  font-size:10.5px;
+  font-weight:800;
+  padding:2px 8px;
+  border-radius:999px;
+  background:rgba(245,158,11,.16);
+  color:#fcd34d;
+  margin-bottom:5px;
+}
+.ward-inb-q{
+  margin:0 0 8px;
+  font-size:12.5px;
+  font-weight:700;
+  line-height:1.5;
+  color:#ecfeff;
+}
+.ward-inb-acts{
+  display:flex;
+  gap:6px;
+  flex-wrap:wrap;
+}
+.ward-inb-acts .ward-btn{flex:1;min-width:80px;padding:6px 8px;font-size:11.5px}
+
+/* Quick Coordinator Bar */
+.ward-coord-btns{
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+}
+.ward-coord-btns .ward-btn{justify-content:flex-start}
+
+/* Interactive Ward Drawer */
+.ward-drawer-bd{
+  position:fixed;
+  inset:0;
+  z-index:110;
+  background:rgba(2,10,12,.68);
+  backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);
+  display:flex;
+  justify-content:flex-end;
+}
+.ward-drawer-bd[hidden]{display:none}
+.ward-drawer{
+  width:100%;
+  max-width:480px;
+  height:100%;
+  background:#071d21;
+  border-inline-start:1px solid var(--w-border-hi);
+  display:flex;
+  flex-direction:column;
+  box-shadow:-12px 0 40px rgba(0,0,0,.55);
+  color:var(--w-text);
+}
+.ward-dr-hd{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:14px 16px;
+  border-bottom:1px solid var(--w-border);
+  background:rgba(4,19,22,.9);
+}
+.ward-dr-who{display:flex;align-items:center;gap:10px}
+.ward-dr-who img{width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--w-cyan)}
+.ward-dr-who b{display:block;font-size:15px;font-weight:900}
+.ward-dr-who small{display:block;font-size:11.5px;color:var(--w-muted)}
+.ward-dr-x{
+  width:34px;height:34px;border-radius:50%;border:1px solid var(--w-border);
+  background:rgba(255,255,255,.06);color:var(--w-text);font-size:16px;cursor:pointer;
+}
+.ward-dr-body{
+  flex:1;
+  overflow-y:auto;
+  padding:16px;
+}
+.ward-vitals-bar{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:6px;
+  margin-bottom:12px;
+}
+.ward-vital{
+  padding:8px 6px;
+  border-radius:12px;
+  background:rgba(16,185,129,.08);
+  border:1px solid rgba(16,185,129,.25);
+  text-align:center;
+}
+.ward-vital small{display:block;font-size:10px;color:var(--w-muted)}
+.ward-vital b{font-size:13px;font-weight:900;color:#6ee7b7;direction:ltr;display:inline-block}
+.ward-vital.crit b{color:#fda4af}
+
+.ward-opt{
+  display:flex;
+  align-items:flex-start;
+  gap:8px;
+  width:100%;
+  text-align:start;
+  padding:10px 12px;
+  margin:7px 0;
+  border-radius:13px;
+  border:1px solid var(--w-border);
+  background:rgba(255,255,255,.04);
+  color:var(--w-text);
+  font:700 13px/1.45 'Cairo',sans-serif;
+  cursor:pointer;
+}
+.ward-opt:hover{background:rgba(13,148,136,.18)}
+.ward-opt.ok{background:rgba(16,185,129,.24);border-color:#10b981}
+.ward-opt.bad{background:rgba(244,63,94,.22);border-color:#f43f5e}
+.ward-exp{
+  margin-top:10px;
+  padding:11px 13px;
+  border-radius:13px;
+  background:rgba(13,148,136,.14);
+  border:1px solid var(--w-border-hi);
+  font-size:13px;
+  line-height:1.65;
+}
+
+@media (max-width:980px){
+  .ward-grid{grid-template-columns:1fr}
+  #ward-canvas{height:440px}
+}
+@media (max-width:520px){
+  .ward-wrap{padding:10px 10px 76px}
+  #ward-canvas{height:380px}
+  .ward-vitals-bar{grid-template-columns:repeat(2,1fr)}
+}

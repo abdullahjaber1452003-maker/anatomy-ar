@@ -570,6 +570,19 @@
       var rec = weakByBase[bid] || (weakByBase[bid] = { id: bid, miss: 0, cnt: 0, score: null });
       rec.miss += (e.miss | 0) || 1; rec.cnt++;
     });
+    var wkExRaw = lsGet("nursin_weekly_wrong_v1");
+    var wkExIds = (wkExRaw && Array.isArray(wkExRaw.ids)) ? wkExRaw.ids : [];
+    var wkExMap = {};
+    for (var wi0 = 0; wi0 < wkExIds.length; wi0++) wkExMap[wkExIds[wi0]] = 1;
+    var wkExCount = wkExIds.length;
+    if (wkExCount) {
+      (w.QUIZ || []).forEach(function (q) {
+        if (!wkExMap[q.id]) return;
+        var bid = Ret && Ret.ofQ ? Ret.ofQ(q) : null; if (!bid) return;
+        var rec = weakByBase[bid] || (weakByBase[bid] = { id: bid, miss: 0, cnt: 0, score: null });
+        rec.miss += 2; rec.cnt++; rec.fromWeekly = true;
+      });
+    }
     Object.keys(retLs).forEach(function (bid) {
       var sc = retLs[bid] && retLs[bid].s;
       if (sc != null && sc < 70) {
@@ -681,7 +694,7 @@
 
     var by = {}, ord = [];
     P.forEach(function (x) { if (!by[x.s]) { by[x.s] = []; ord.push(x.s); } by[x.s].push(x); });
-    return { N: N, SB: SB, rm: rm, lnAll: lnAll, lab: lab, sbTxt: sbTxt, plan: planItems, weak: weakItems, prog: progItems, mastered: mastered, unmastered: unmastered, partialCount: partialCount, masteryOf: masteryOf, by: by, ord: ord, tot: P.length };
+    return { N: N, SB: SB, rm: rm, lnAll: lnAll, lab: lab, sbTxt: sbTxt, plan: planItems, weak: weakItems, prog: progItems, mastered: mastered, unmastered: unmastered, partialCount: partialCount, masteryOf: masteryOf, by: by, ord: ord, tot: P.length, wkExCount: wkExCount };
   }
   function pickHtml() {
     hubCss();
@@ -727,6 +740,9 @@
       var effScore = D.mastered.length + D.partialCount * 0.4;
       var mpct = D.tot ? Math.min(100, Math.round(effScore / D.tot * 100)) : 0;
       h += '<div class="lnhub-mbar"><div style="display:flex;justify-content:space-between;align-items:center;font-size:13.5px;gap:8px;flex-wrap:wrap"><b>🏆 إتقانك العام: ' + mpct + '٪</b><small style="font-weight:700">🏆 متقَن: ' + D.mastered.length + ' · 🟡 جزئي: ' + D.partialCount + ' · 🔒 باقي: ' + (D.unmastered.length - D.partialCount) + '</small></div><div class="lnhub-mtrack"><i style="width:' + Math.max(2, mpct) + '%"></i></div></div>';
+      if (D.wkExCount) {
+        h += '<a class="lnhub-item" href="quiz.html?t=weeklywrong" style="margin-bottom:10px;border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.09)"><span><b>🎯 عندك ' + D.wkExCount + ' غلط من دورة الأسبوع</b><small>اختبر حالك فيهون دغري لتنقلهم لخانة الإتقان</small></span><span class="lnhub-pill warn">اختبرني فوراً ←</span></a>';
+      }
       var subCounts = {};
       D.unmastered.forEach(function (it) { subCounts[it.x.s] = (subCounts[it.x.s] || 0) + 1; });
       h += '<div class="lnhub-subtabs">';
@@ -753,6 +769,9 @@
           D.mastered.map(function (it) { return '<li><a href="' + esc(hrefFor(it.x.href)) + '">' + esc(D.lab(it.x)) + ' — 🏆 ' + it.pct + '٪</a></li>'; }).join("") + '</ul></details>';
       }
     } else if (hubTab === "weak") {
+      if (D.wkExCount) {
+        h += '<a class="lnhub-item" href="quiz.html?t=weeklywrong" style="margin-bottom:10px;border-color:rgba(245,158,11,.45);background:rgba(245,158,11,.09)"><span><b>🎯 أخطاء دورة الأسبوع (' + D.wkExCount + ')</b><small>كويز سريع من 5 أسئلة على أخطائك بالدورة الأسبوعية</small></span><span class="lnhub-pill warn">اختبرني فوراً ←</span></a>';
+      }
       if (D.weak.length) {
         h += '<div class="lnhub-list">';
         D.weak.forEach(function (it) { h += '<a class="lnhub-item" href="' + esc(hrefFor(it.x.href)) + '"><span><b>' + esc(D.lab(it.x)) + '</b><small>' + esc(D.sbTxt(it.x.s)) + '</small></span><span class="lnhub-pill bad">' + esc(it.why) + '</span></a>'; });

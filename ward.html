@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🏥 محطة التمريض الذكية — دروس تمريض</title>
+<meta name="description" content="جناح مستشفى تعليمي تفاعلي حيّ للتحضير لامتحان الـ LT الرسمي: الأساتذة الـ 3، حالات طوارئ وICU حية، وصندوق المراجعة الصباحي.">
+<meta name="theme-color" content="#041316">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nursin">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script src="assets/theme.js?v=20261031g"></script>
+<link rel="stylesheet" href="assets/style.css?v=20261124d">
+<link rel="stylesheet" href="assets/ui.css?v=20261031g">
+<link rel="stylesheet" href="assets/desk.css?v=20261031g">
+<link rel="stylesheet" href="assets/ward.css?v=20261213f">
+<script src="assets/lang.js?v=20261031g"></script>
+<script src="assets/gate.js?v=20261129a"></script>
+</head>
+<body class="ui ward-body">
+<a class="skip" href="#main">تخطَّ إلى المحتوى</a>
+<header class="topbar">
+ <div class="wrap bar">
+  <a class="uiback" href="index.html" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a><div class="uititle"><span class="e" aria-hidden="true">🏥</span><b>محطة التمريض الذكية</b></div>
+  <a class="brand" href="index.html"><span class="logo" aria-hidden="true"><svg viewBox="0 0 64 64" focusable="false"><path d="M32 54C16.5 43.5 8 35 8 25C8 17.3 13.8 11.5 21.3 11.5C26 11.5 29.7 14 32 18.3C34.3 14 38 11.5 42.7 11.5C50.2 11.5 56 17.3 56 25C56 35 47.5 43.5 32 54Z" fill="#0f766e"/><path d="M3 33H19.5L23 26.5L27.5 41L32 19L36.5 38.5L39.5 33H61" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span><b>قلب وأعصاب — دروس تمريض</b><small lang="fr" dir="ltr">Cardio & Neuro — Soins infirmiers</small></span></a>
+  <button class="menu-btn" aria-expanded="false" aria-controls="nav" aria-label="القائمة">☰</button>
+ </div>
+ <nav id="nav" class="nav" aria-label="القائمة"><ul class="wrap"><li><a href="index.html"><span aria-hidden="true">🏠</span> <bdi>الرئيسية</bdi></a></li><li><a href="learn.html"><span aria-hidden="true">📖</span> <bdi>التعلّم والإتقان</bdi></a></li><li><a href="ward.html" aria-current="page"><span aria-hidden="true">🏥</span> <bdi>محطة التمريض</bdi></a></li><li><a href="quiz.html"><span aria-hidden="true">⚡</span> <bdi>الكويز</bdi></a></li><li><a href="games.html"><span aria-hidden="true">🎮</span> <bdi>الألعاب</bdi></a></li></ul></nav>
+</header>
+
+<main id="main" class="ward-wrap">
+  <section class="ward-head">
+    <div class="ward-title">
+      <h1>🏥 محطة التمريض الذكية <span class="ward-pill live"><i class="ward-dot"></i> الجناح شغّال</span></h1>
+      <p>جناح مستشفى تعليمي حيّ مربوط بأخطائك الحقيقية وتقدّمك لامتحان الـ LT الرسمي</p>
+    </div>
+    <div class="ward-head-badges">
+      <a class="ward-pill" href="learn.html?mode=weekly">📅 دورة الأسبوع LT</a>
+      <a class="ward-pill" href="quiz.html?t=weeklywrong">🎯 اختبرني من أخطائي</a>
+      <a class="ward-pill" href="learn.html">📖 وضع الإتقان</a>
+    </div>
+  </section>
+
+  <div class="ward-grid">
+    <section class="ward-stage-card" aria-label="خريطة الجناح التفاعلية">
+      <div class="ward-stage-top">
+        <div class="ward-legend">
+          <span>👨‍⚕️ الأساتذة الـ 3</span>
+          <span>🧑‍⚕️ 4 متدربين</span>
+          <span>🛏️ 3 أسرّة طوارئ وICU</span>
+        </div>
+      </div>
+      <div class="ward-canvas-box">
+        <canvas id="ward-canvas" width="800" height="560"></canvas>
+      </div>
+      <div class="ward-stage-hint">
+        <span>👆 اضغط على أي أستاذ، متدرب، أو سرير مريض لفتح الحوار أو الحالة السريرية فوراً</span>
+        <span>Retina Live Canvas</span>
+      </div>
+      <div class="ward-quick-entities" id="ward-quick-entities"></div>
+    </section>
+
+    <aside class="ward-side" aria-label="لوحة التحكم الدراسية">
+      <section class="ward-card">
+        <div class="ward-chd">
+          <h2>📊 لوحة الهدف (KPIs)</h2>
+          <span class="ward-badge">LT Readiness</span>
+        </div>
+        <div id="ward-kpi-host"></div>
+      </section>
+
+      <section class="ward-card">
+        <div class="ward-chd">
+          <h2>☀️ اجتماع الصبح</h2>
+          <span class="ward-badge warn">أضعف المواضيع</span>
+        </div>
+        <div id="ward-brief-host"></div>
+      </section>
+
+      <section class="ward-card">
+        <div class="ward-chd">
+          <h2>📥 صندوق الصبح</h2>
+          <span class="ward-badge">بانتظار قرارك</span>
+        </div>
+        <div id="ward-inbox-host"></div>
+      </section>
+
+      <section class="ward-card">
+        <div class="ward-chd">
+          <h2>👨‍⚕️ المحادثة السريعة مع المنسّق</h2>
+        </div>
+        <div class="ward-coord-btns">
+          <button type="button" class="ward-btn" id="ward-coord-wrong">🎯 اختبرني من أخطائي</button>
+          <button type="button" class="ward-btn" id="ward-coord-er">🚑 حالة طوارئ الآن</button>
+          <button type="button" class="ward-btn" id="ward-coord-pharma">💊 أهم أدوية الامتحان</button>
+        </div>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<div class="ward-drawer-bd" id="ward-drawer-bd" hidden role="dialog" aria-modal="true" aria-labelledby="ward-dr-title">
+  <div class="ward-drawer">
+    <div class="ward-dr-hd">
+      <div class="ward-dr-who">
+        <img id="ward-dr-av" src="assets/avatars/a04.webp" alt="" hidden>
+        <div>
+          <b id="ward-dr-title"></b>
+          <small id="ward-dr-sub"></small>
+        </div>
+      </div>
+      <button type="button" class="ward-dr-x" id="ward-dr-x" aria-label="إغلاق">✕</button>
+    </div>
+    <div class="ward-dr-body" id="ward-dr-body"></div>
+  </div>
+</div>
+
+<script src="assets/app.js" defer></script>
+<script src="assets/pwa.js?v=20261129a" defer></script>
+<script src="assets/lessons.js?v=20261204c" defer></script>
+<script src="assets/notes.js?v=20261031g" defer></script>
+<script src="assets/account.js?v=20261213f" defer></script>
+<script src="assets/ui.js?v=20261213f" defer></script>
+<script src="assets/nav.js?v=20261129a" defer></script>
+<script src="assets/quiz-data.js?v=20261129a" defer></script>
+<script src="assets/weekly-exam.js?v=20261213f" defer></script>
+<script src="assets/weak.js?v=20261031g" defer></script>
+<script src="assets/srs.js?v=20261031g" defer></script>
+<script src="assets/ward-data.js?v=20261213f" defer></script>
+<script src="assets/ward-engine.js?v=20261213f" defer></script>
+</body>
+</html>

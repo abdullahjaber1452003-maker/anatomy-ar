@@ -12,7 +12,11 @@
   function graded(s){return !!(s&&(s.exam||s.challenge||s.cq||s.mid||s.sel==='mixed'||s.sel==='exam'||s.sel==='challenge'||s.sel==='cq'));}
   function askUp(s,q,k){var A=window.NursinAsk,c=root.querySelector('.qcard[data-qid]');if(!A||!c)return;A.mount(c,A.fromQ(q,{graded:graded(s),answered:k!=null,pick:k,surface:'quiz:'+s.sel}));}
   function askSlot(s,q){var A=window.NursinAsk;return A?A.slot(A.fromQ(q,{graded:true,answered:true,pick:s.picks&&s.picks[q.id]!=null?s.picks[q.id]:undefined,surface:'review:'+s.sel})):'';}
-  function refresh(){if(W&&panel)W.render(panel,{onStart:function(sel){start(sel,sel==='all'?20:0,true);}});rv();}
+  function refresh(){if(W&&panel)W.render(panel,{onStart:function(sel){start(sel,sel==='all'?20:0,true);}});rv();wkWrongRv();}
+  function weeklyWrongIds(){try{var o=JSON.parse(localStorage.getItem('nursin_weekly_wrong_v1')||'null');return (o&&Array.isArray(o.ids))?o.ids:[];}catch(e){return [];}}
+  function weeklyWrongQs(){var ids=weeklyWrongIds(),map={},i;for(i=0;i<ids.length;i++)map[ids[i]]=1;return QUIZ.filter(function(q){return !!map[q.id];});}
+  function weeklyWrongDone(qid){try{var raw=localStorage.getItem('nursin_weekly_wrong_v1');if(!raw)return;var o=JSON.parse(raw);if(!o||!Array.isArray(o.ids))return;var idx=o.ids.indexOf(qid);if(idx<0)return;o.ids.splice(idx,1);o.ts=Date.now();localStorage.setItem('nursin_weekly_wrong_v1',JSON.stringify(o));wkWrongRv();try{document.dispatchEvent(new CustomEvent('nursin:weekly-wrong'));}catch(e){}}catch(e){}}
+  function wkWrongRv(){var b=document.getElementById('qwkwrong');if(!b)return;var n=weeklyWrongQs().length;b.hidden=!n;b.innerHTML='🎯 اختبرني من أخطائي <b class="rvn">('+n+')</b>';b.classList.toggle('hot',n>0);}
   // 🔁 «مراجعة اليوم (N)» (Oct 28 8:32 PM): only the questions due today in the spaced-repetition list (assets/srs.js)
   function rv(){var b=document.getElementById('qrev');if(!b||!S)return;var n=S.count();b.hidden=false;b.innerHTML='🔁 مراجعة اليوم <b class="rvn">('+n+')</b>';b.classList.toggle('hot',n>0);b.title=n?'':'ما في شي للمراجعة اليوم';}
   function $(s){return root.querySelector(s);}
@@ -20,6 +24,7 @@
   function pool(sel,les){
     if(sel==='all')return QUIZ.slice();
     if(sel==='weak')return W?W.questions():[];
+    if(sel==='weeklywrong')return weeklyWrongQs();
     if(sel==='review')return S?S.questions():[];
     if(sel==='reviewmore')return S?S.questions({more:true}):[];   // 🔁 beyond today's 20 (overflow due items), only on his tap
     if(sel==='note')return state&&state.sel==='note'?state.qs.slice():[];
@@ -153,7 +158,7 @@
     render();
     if(scroll)root.scrollIntoView({block:'start'});
   }
-  function label(sel){var les=state&&state.les;return sel==='challenge'||sel==='exam'?(state&&state.clabel||'⚔️ تحدّي'):sel==='all'?'كل الأسئلة':sel==='weak'?'كويز من أخطائك 🎯':sel==='review'?T2('🔁 التكرار المتباعد · مراجعة اليوم','🔁 Révision espacée du jour'):sel==='reviewmore'?T2('🔁 مراجعة إضافية','🔁 Révision en plus'):sel==='note'?'📒 سؤال من ملاحظاتي':sel==='mixed'?'📝 '+T2('الامتحان الأسبوعي المختلط','Examen mixte de la semaine'):sel==='link'?T2('🔗 اربط: درس قديم مع جديد','🔗 Relier : ancienne et nouvelle leçon'):sel==='mid'?'🎯 '+T2('امتحان الفصل: ','Examen : ')+(window.NursinMid&&state?NursinMid.subjName(state.subj):''):sel==='cq'?(state&&state.clabel||'📝 كويز الصف'):les?'درس: '+lessonName(sel,les):QGROUPS[sel]&&QS[sel]?'كل مادة '+QS[sel]:QTOP[sel]&&!QGROUPS[sel]?'درس: '+QTOP[sel]:(QTOP[sel]||sel);}
+  function label(sel){var les=state&&state.les;return sel==='challenge'||sel==='exam'?(state&&state.clabel||'⚔️ تحدّي'):sel==='all'?'كل الأسئلة':sel==='weak'?'كويز من أخطائك 🎯':sel==='weeklywrong'?'🎯 أخطائي بالدورة الأسبوعية':sel==='review'?T2('🔁 التكرار المتباعد · مراجعة اليوم','🔁 Révision espacée du jour'):sel==='reviewmore'?T2('🔁 مراجعة إضافية','🔁 Révision en plus'):sel==='note'?'📒 سؤال من ملاحظاتي':sel==='mixed'?'📝 '+T2('الامتحان الأسبوعي المختلط','Examen mixte de la semaine'):sel==='link'?T2('🔗 اربط: درس قديم مع جديد','🔗 Relier : ancienne et nouvelle leçon'):sel==='mid'?'🎯 '+T2('امتحان الفصل: ','Examen : ')+(window.NursinMid&&state?NursinMid.subjName(state.subj):''):sel==='cq'?(state&&state.clabel||'📝 كويز الصف'):les?'درس: '+lessonName(sel,les):QGROUPS[sel]&&QS[sel]?'كل مادة '+QS[sel]:QTOP[sel]&&!QGROUPS[sel]?'درس: '+QTOP[sel]:(QTOP[sel]||sel);}
   function render(){
     msCss();
     var s=state,q=s.qs[s.i],multi=isMulti(q),picked=[];
@@ -211,7 +216,7 @@
     if(root.querySelector('.opt[disabled]:not(.gone)'))return;
     var pr=root.querySelector('.p50row');if(pr)pr.remove();
     root.querySelectorAll('.opt').forEach(function(b){var kk=+b.dataset.k;b.disabled=true;b.classList.remove('msel');if(aa.indexOf(kk)>-1)b.classList.add('ok');else if(ka.indexOf(kk)>-1)b.classList.add('bad');});
-    if(ok)s.score++;else s.wrong.push(q);(s.picks||(s.picks={}))[q.id]=k;
+    if(ok){s.score++;if(s.sel==='weeklywrong')weeklyWrongDone(q.id);}else s.wrong.push(q);(s.picks||(s.picks={}))[q.id]=k;
     if(window.NursinAD&&!s.exam&&!s.mid&&!s.timed&&!s.challenge&&!s.cq){try{var adT=NursinAD.step(s.ad||(s.ad={}),q,ok);NursinAD.reorder(s.qs,s.i+1,null,null,adT);}catch(e){}}   // 🎚️ 29v adaptive: 2 right → harder next, wrong → easier / same lesson (assets/ready.js)
     if(q.t==='ecg'||q.t==='arythmies'){s.eN=(s.eN|0)+1;if(ok)s.eOk=(s.eOk|0)+1;}   // for the «ملك الـ ECG» badge
     var rec=W?W.record(q,ok):null;if(rec==='graduated')s.grad++;
@@ -332,7 +337,7 @@
     refresh50:function(){if(state&&!state.exam&&!state.challenge&&!state.cq&&!state.busy50&&!state.used50&&!root.querySelector('.opt[disabled]')){var r=root.querySelector('.p50row'),h=p50(state);if(r)r.outerHTML=h||'';else if(h){var f=root.querySelector('#fb');if(f){f.insertAdjacentHTML('beforebegin',h);}}var pb=$('#p50');if(pb)pb.addEventListener('click',use50);}},
     message:function(html){clearTimeout(chWait);state=null;chips('');root.innerHTML='<div class="qcard chmsg">'+html+'</div>';root.scrollIntoView({block:'start'});}
   };
-  (function(){var b=document.getElementById('qrev');if(b)b.addEventListener('click',function(){start('review',0,true);});document.addEventListener('nursin:srs',rv);})();
+  (function(){var b=document.getElementById('qrev');if(b)b.addEventListener('click',function(){start('review',0,true);});var wkb=document.getElementById('qwkwrong');if(wkb)wkb.addEventListener('click',function(){start('weeklywrong',5,true);});document.addEventListener('nursin:srs',rv);document.addEventListener('nursin:weekly-wrong',wkWrongRv);document.addEventListener('nursin:sync',wkWrongRv);})();
   refresh();
   document.addEventListener('nursin:me',function(){window.NursinQuiz.refresh50();});
   var p=params(),chWait=0;

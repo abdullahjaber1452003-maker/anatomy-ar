@@ -230,4 +230,26 @@
   (function(){var s=document.createElement('script');s.src='assets/sync.js'+(v?'?'+v:'');s.async=true;(document.head||document.documentElement).appendChild(s);})();
   // 🩺 Live JS error & performance monitor across all pages
   (function(){var s=document.createElement('script');s.src='assets/monitor.js'+(v?'?'+v:'');s.async=true;(document.head||document.documentElement).appendChild(s);})();
+  // 🔄 Lightweight Mac/Web update banner via version.json (ES5)
+  (function(){
+    if(typeof fetch!=='function'||typeof document==='undefined')return;
+    var VER_KEY='nursin_app_ver_v1';
+    setTimeout(function(){
+      fetch('version.json?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null;}).then(function(j){
+        if(!j||!j.v)return;
+        var cur='';try{cur=localStorage.getItem(VER_KEY)||'';}catch(e){}
+        if(!cur){try{localStorage.setItem(VER_KEY,j.v);}catch(e){}return;}
+        if(cur===j.v||document.getElementById('nursin-upd-bar'))return;
+        var b=document.createElement('div');
+        b.id='nursin-upd-bar';
+        b.setAttribute('role','status');
+        b.style.cssText='position:fixed;bottom:76px;left:16px;right:16px;max-width:460px;margin:0 auto;z-index:9999;background:linear-gradient(135deg,#042f2e,#0f766e);color:#ecfeff;border:1px solid rgba(45,212,191,.45);border-radius:14px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 12px 30px rgba(0,0,0,.35);font-size:13px';
+        b.innerHTML='<span>🆕 <b>تحديث جديد جاهز للموقع!</b> ('+String(j.v)+')</span><span style="display:flex;gap:6px"><button type="button" id="nursin-upd-go" style="background:#10b981;color:#022c22;border:0;border-radius:8px;padding:6px 11px;font-weight:800;cursor:pointer">تحديث الآن</button><button type="button" id="nursin-upd-x" style="background:transparent;color:#99d5cf;border:0;font-weight:800;cursor:pointer;padding:4px 6px">✕</button></span>';
+        (document.body||document.documentElement).appendChild(b);
+        var go=document.getElementById('nursin-upd-go'),xx=document.getElementById('nursin-upd-x');
+        if(go)go.onclick=function(){try{localStorage.setItem(VER_KEY,j.v);}catch(e){}try{if(w.caches&&w.caches.keys){w.caches.keys().then(function(ks){ks.forEach(function(k){w.caches.delete(k);});});}}catch(e){}setTimeout(function(){w.location.reload(true);},150);};
+        if(xx)xx.onclick=function(){try{localStorage.setItem(VER_KEY,j.v);}catch(e){}if(b.parentNode)b.parentNode.removeChild(b);};
+      }).catch(function(){});
+    },2500);
+  })();
 })(typeof window!=='undefined'?window:this);

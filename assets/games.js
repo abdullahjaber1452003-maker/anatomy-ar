@@ -396,6 +396,20 @@
       lp.addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-lv]"); if (!b) return; lv = +b.getAttribute("data-lv"); try { localStorage.setItem("nursin_games_lv", lv); } catch (x) {} [].forEach.call(lp.children, function (c) { c.classList.toggle("on", c === b); }); marks(); });
     }
     marks();
+    function weeklyWrongBtn() {
+      var row = d.getElementById("gwkwrong-row"), btn = d.getElementById("gwkwrong");
+      if (!row || !btn) return;
+      var ids = [];
+      try { ids = JSON.parse(localStorage.getItem("nursin_weekly_wrong_v1") || "[]") || []; } catch (e) { ids = []; }
+      if (!Array.isArray(ids) || !ids.length) { row.hidden = true; return; }
+      row.hidden = false;
+      btn.textContent = "🎯 اختبرني من أخطائي فوراً (" + ids.length + ")";
+    }
+    weeklyWrongBtn();
+    var gwkBtn = d.getElementById("gwkwrong");
+    if (gwkBtn) gwkBtn.addEventListener("click", function () { location.href = "quiz.html?t=weeklywrong"; });
+    d.addEventListener("nursin:sync", weeklyWrongBtn);
+    d.addEventListener("nursin:weekly-wrong", weeklyWrongBtn);
     d.addEventListener("click", function (e) {
       var t = e.target.closest && e.target.closest("[data-g],[data-again],[data-back],[data-review]"); if (!t) return;
       if (t.hasAttribute("data-review")) { clearInterval(timer); if (lastMiss.length) review(lastMiss.slice(), lastG); return; }

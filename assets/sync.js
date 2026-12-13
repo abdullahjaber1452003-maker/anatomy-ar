@@ -1,6 +1,6 @@
 /* ☁️ Cloud Sync between Phone & Mac — assets/sync.js
    Automatically syncs Learn Mode progress, Part Quizzes, Weekly LT Exam, Weekly Wrongs,
-   Smart Lab Imported Lessons, and Desktop Studio Notes via users/{uid}.studySync.
+   Weekly Exam History, Ward Memory, Smart Lab Imported Lessons, and Desktop Studio Notes via users/{uid}.studySync.
    Strict ES5 compatible (iOS 12+). */
 (function (w, d) {
   "use strict";
@@ -12,6 +12,8 @@
     weekly: "nursin_weekly_exam_v1",
     wrong: "nursin_weekly_wrong_v1",
     cleared: "nursin_weekly_cleared_v1",
+    wkhist: "nursin_weekly_history_v1",
+    ward: "nursin_ward_memory_v1",
     imp: "nursin_imported_v1"
   };
 
@@ -56,14 +58,17 @@
   }
 
   function buildPayload() {
+    var hist = lsGet(KEYS.wkhist, []);
     return {
-      v: 1,
+      v: 2,
       at: Date.now(),
       learn: trimLearn(lsGet(KEYS.learn, {})),
       partq: lsGet(KEYS.partq, {}),
       weekly: lsGet(KEYS.weekly, {}),
       wrong: lsGet(KEYS.wrong, {}),
       cleared: lsGet(KEYS.cleared, {}),
+      wkhist: (Array.isArray(hist) ? hist : []).slice(0, 40),
+      ward: lsGet(KEYS.ward, null),
       imp: (lsGet(KEYS.imp, []) || []).slice(0, 20),
       notes: collectNotes()
     };
@@ -115,6 +120,38 @@
     return { val: arr.slice(0, 20), ch: changed };
   }
 
+  function mergeHistory(loc, rem) {
+    loc = Array.isArray(loc) ? loc : [];
+    rem = Array.isArray(rem) ? rem : [];
+    var map = {}, changed = false, i, id;
+    for (i = 0; i < loc.length; i++) if (loc[i] && loc[i].id) map[loc[i].id] = loc[i];
+    for (i = 0; i < rem.length; i++) {
+      id = rem[i] && rem[i].id;
+      if (id && !map[id]) { map[id] = rem[i]; changed = true; }
+    }
+    var arr = Object.keys(map).map(function (k) { return map[k]; });
+    arr.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+    return { val: arr.slice(0, 40), ch: changed };
+  }
+
+  function mergeWard(loc, rem) {
+    if (!rem || typeof rem !== "object") return { val: loc, ch: false };
+    if (!loc || typeof loc !== "object") return { val: rem, ch: true };
+    var out = {
+      v: 1,
+      updatedAt: Math.max(loc.updatedAt || 0, rem.updatedAt || 0),
+      streak: Math.max(loc.streak | 0, rem.streak | 0),
+      lastDay: (rem.lastDay || "") > (loc.lastDay || "") ? rem.lastDay : (loc.lastDay || ""),
+      drills: Math.max(loc.drills | 0, rem.drills | 0),
+      casesSolved: Math.max(loc.casesSolved | 0, rem.casesSolved | 0),
+      correctCount: Math.max(loc.correctCount | 0, rem.correctCount | 0),
+      totalCount: Math.max(loc.totalCount | 0, rem.totalCount | 0),
+      inbox: mergeObjects(loc.inbox || {}, rem.inbox || {}, function (x) { return (x && x.ts) || 0; }).val
+    };
+    var ch = (rem.updatedAt || 0) > (loc.updatedAt || 0);
+    return { val: out, ch: ch };
+  }
+
   function applyRemote(rem) {
     if (!rem || typeof rem !== "object") return false;
     var anyCh = false;
@@ -143,6 +180,12 @@
     }
     if (wkCh) { lsSet(KEYS.wrong, wk); anyCh = true; }
 
+    var mHist = mergeHistory(lsGet(KEYS.wkhist, []), rem.wkhist);
+    if (mHist.ch) { lsSet(KEYS.wkhist, mHist.val); anyCh = true; }
+
+    var mWard = mergeWard(lsGet(KEYS.ward, null), rem.ward);
+    if (mWard.ch && mWard.val) { lsSet(KEYS.ward, mWard.val); anyCh = true; }
+
     var mImp = mergeImp(lsGet(KEYS.imp, []), rem.imp);
     if (mImp.ch) { lsSet(KEYS.imp, mImp.val); anyCh = true; }
 
@@ -160,6 +203,7 @@
 
     if (anyCh) {
       try { d.dispatchEvent(new CustomEvent("nursin:weekly-update")); } catch (e) {}
+      try { d.dispatchEvent(new CustomEvent("nursin:ward-update")); } catch (e) {}
       try { d.dispatchEvent(new CustomEvent("nursin:explan")); } catch (e) {}
       try { d.dispatchEvent(new CustomEvent("nursin:sync")); } catch (e) {}
     }
@@ -188,7 +232,7 @@
       var rem = snap.exists() ? snap.data().studySync : null;
       applyRemote(rem);
       var loc = buildPayload();
-      if (!rem || (loc.at && (!rem.at || Object.keys(loc.learn).length > Object.keys(rem.learn || {}).length || Object.keys(loc.weekly).length > Object.keys(rem.weekly || {}).length || loc.imp.length > ((rem.imp && rem.imp.length) || 0)))) {
+      if (!rem || (loc.at && (!rem.at || Object.keys(loc.learn).length > Object.keys(rem.learn || {}).length || Object.keys(loc.weekly).length > Object.keys(rem.weekly || {}).length || loc.wkhist.length > ((rem.wkhist && rem.wkhist.length) || 0) || loc.imp.length > ((rem.imp && rem.imp.length) || 0)))) {
         schedulePush();
       }
     }, function () { pulling = false; });
@@ -197,7 +241,7 @@
   d.addEventListener("nursin:auth", function (e) {
     if (e.detail && e.detail.signedIn) setTimeout(function () { pullNow(true); }, 900);
   });
-  ["nursin:weekly-update", "nursin:learn-update", "nursin:import-update", "nursin:explan"].forEach(function (ev) {
+  ["nursin:weekly-update", "nursin:ward-update", "nursin:learn-update", "nursin:import-update", "nursin:explan"].forEach(function (ev) {
     d.addEventListener(ev, schedulePush);
   });
   d.addEventListener("visibilitychange", function () {
@@ -206,7 +250,7 @@
   w.addEventListener("focus", function () { setTimeout(function () { pullNow(false); }, 600); });
   w.addEventListener("storage", function (e) {
     if (!e || !e.key) return;
-    if (e.key === KEYS.learn || e.key === KEYS.weekly || e.key === KEYS.wrong || e.key === KEYS.imp || e.key === KEYS.partq || e.key.indexOf("nursin_dknote_v1:") === 0) {
+    if (e.key === KEYS.learn || e.key === KEYS.weekly || e.key === KEYS.wrong || e.key === KEYS.wkhist || e.key === KEYS.ward || e.key === KEYS.imp || e.key === KEYS.partq || e.key.indexOf("nursin_dknote_v1:") === 0) {
       schedulePush();
     }
   });

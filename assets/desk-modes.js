@@ -271,6 +271,7 @@
         "</div>" +
       "</div>" +
       '<div class="dkw-quickstrip" aria-label="اختصارات سريعة">' +
+        '<a class="dkw-qchip" href="ward.html">🏥 محطة التمريض الذكية</a>' +
         '<a class="dkw-qchip" href="learn.html?mode=weekly">📅 دورة الأسبوع LT</a>' +
         '<a class="dkw-qchip" href="learn.html?mode=daily">🎭 تحدّي اليوم</a>' +
         '<a class="dkw-qchip" href="learn.html">📖 التعلّم والإتقان</a>' +

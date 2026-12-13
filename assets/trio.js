@@ -525,6 +525,7 @@
         '<a class="trio-mact c-rose" href="learn.html"><span>📖</span><div><b>التعلّم والإتقان</b><small>فقرة فقرة + قفل</small></div></a>' +
       '</div>' +
       '<div class="trio-mob-subacts">' +
+        '<a class="trio-msact" href="ward.html">🏥 محطة التمريض</a>' +
         '<a class="trio-msact" href="classes.html">🏫 معهد الزهراء</a>' +
         '<a class="trio-msact" href="games.html#live">🏥 الطوارئ</a>' +
         '<a class="trio-msact" href="learn.html?mode=smart">🧠 المختبر الذكي</a>' +

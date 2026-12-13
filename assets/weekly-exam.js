@@ -1,5 +1,6 @@
-/* 📅 «دورة الأسبوع» + «أخطائي بالدورة» — assets/weekly-exam.js
+/* 📅 «دورة الأسبوع» + «أخطائي بالدورة» + «📜 سجل الدورات» — assets/weekly-exam.js
    Weekly rotating 15-question official Lebanese LT exam loop powered by window.LT_EXAMS_QUIZ.
+   Saves solved exams in nursin_weekly_history_v1 and supports «📝 إضافة لملاحظاتي» on every question.
    Strict ES5 (iOS 12 compatible). */
 (function (w, d) {
   "use strict";
@@ -7,6 +8,8 @@
 
   var EXAM_K = "nursin_weekly_exam_v1";
   var WRONG_K = "nursin_weekly_wrong_v1";
+  var WRONG_CL_K = "nursin_weekly_cleared_v1";
+  var HISTORY_K = "nursin_weekly_history_v1";
   var WEEK_SIZE = 15;
   var L4 = "abcd";
 
@@ -107,7 +110,46 @@
     return out;
   }
 
-  var WRONG_CL_K = "nursin_weekly_cleared_v1";
+  function getHistoryList() {
+    var list = lsGet(HISTORY_K, []);
+    return Array.isArray(list) ? list : [];
+  }
+
+  function saveHistory(wk, items, st) {
+    var list = getHistoryList();
+    var sc = 0;
+    var qsOut = [];
+    for (var i = 0; i < items.length; i++) {
+      var q = items[i], pk = st.ans ? st.ans[i] : null;
+      var ok = pk != null && isOkPick(q, pk);
+      if (ok) sc++;
+      qsOut.push({
+        qid: q.qid || String(hash(q.q)),
+        examTitle: q.examTitle || "دورة رسمية LT",
+        q: q.q,
+        o: q.o,
+        a: q.a,
+        multi: !!q.multi,
+        x: q.x || "",
+        picked: pk,
+        ok: ok
+      });
+    }
+    var rec = {
+      id: wk + "_" + Date.now(),
+      weekId: wk,
+      ts: Date.now(),
+      score: sc,
+      total: items.length,
+      pct: items.length ? Math.round((sc / items.length) * 100) : 0,
+      items: qsOut
+    };
+    list.unshift(rec);
+    if (list.length > 40) list = list.slice(0, 40);
+    lsSet(HISTORY_K, list);
+    try { d.dispatchEvent(new CustomEvent("nursin:weekly-update")); } catch (e) {}
+  }
+
   function recordWrong(item, ok) {
     var map = lsGet(WRONG_K, {});
     var key = item.qid || String(hash(item.q));
@@ -142,11 +184,41 @@
     return true;
   }
 
+  function openNoteForQ(q) {
+    if (!q) return;
+    var meta = {
+      refType: "q",
+      refId: q.qid || ("wk_" + hash(q.q)),
+      refText: q.q,
+      subject: "other",
+      lesson: q.examTitle || "دورة الأسبوع LT"
+    };
+    if (w.NursinNotes && w.NursinNotes.open) {
+      w.NursinNotes.open(meta);
+      return;
+    }
+    var sc = d.createElement("script");
+    sc.src = "assets/notes.js?v=20261213f";
+    sc.onload = function () {
+      if (w.NursinNotes && w.NursinNotes.open) w.NursinNotes.open(meta);
+    };
+    (d.head || d.body || d.documentElement).appendChild(sc);
+  }
+
+  function fmtDate(ts) {
+    try {
+      return new Intl.DateTimeFormat("ar-LB", { dateStyle: "medium", timeStyle: "short" }).format(new Date(ts));
+    } catch (e) {
+      return new Date(ts).toLocaleDateString();
+    }
+  }
+
   function getStatus() {
     var wk = beirutWeekId();
     var st = lsGet(EXAM_K, {});
     var cur = st[wk] || { idx: 0, ans: {}, done: false, score: 0, total: WEEK_SIZE };
     var wrongCount = getWrongList().length;
+    var histCount = getHistoryList().length;
     var answered = cur.ans ? Object.keys(cur.ans).length : 0;
     return {
       weekId: wk,
@@ -154,7 +226,8 @@
       answered: answered,
       total: cur.total || WEEK_SIZE,
       score: cur.score || 0,
-      wrongCount: wrongCount
+      wrongCount: wrongCount,
+      histCount: histCount
     };
   }
 
@@ -175,8 +248,9 @@
       "html[data-theme='night'] .wk-bar{background:rgba(255,255,255,.12)}" +
       ".wk-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0d9488,#10b981)}" +
       ".wk-acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}" +
-      ".wk-btn{flex:1;min-width:130px;padding:9px 12px;border-radius:14px;border:1px solid rgba(13,148,136,.24);background:#fff;color:#0f766e;font:800 12.5px/1.2 'Cairo',sans-serif;cursor:pointer;text-align:center}" +
+      ".wk-btn{flex:1;min-width:120px;padding:9px 12px;border-radius:14px;border:1px solid rgba(13,148,136,.24);background:#fff;color:#0f766e;font:800 12.5px/1.2 'Cairo',sans-serif;cursor:pointer;text-align:center}" +
       ".wk-btn.pri{background:linear-gradient(135deg,#0d9488,#0f766e);color:#fff;border-color:transparent}" +
+      ".wk-btn.sm{flex:0 0 auto;min-width:0;padding:6px 10px;font-size:11.5px;border-radius:10px}" +
       "html[data-theme='night'] .wk-btn{background:rgba(255,255,255,.08);color:#5eead4;border-color:rgba(94,234,212,.28)}" +
       "html[data-theme='night'] .wk-btn.pri{background:linear-gradient(135deg,#0d9488,#14b8a6);color:#fff}" +
       ".wk-bd{position:fixed;inset:0;z-index:96;background:rgba(15,23,42,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:16px;font-family:'Cairo',system-ui,sans-serif}" +
@@ -190,12 +264,73 @@
       ".wk-opt.bad{background:rgba(239,68,68,.2);border-color:#ef4444}" +
       ".wk-opt.msel{background:rgba(13,148,136,.15);border-color:#0d9488}" +
       ".wk-exp{margin-top:10px;padding:10px 12px;border-radius:14px;background:rgba(240,253,250,.92);border:1px solid rgba(13,148,136,.2);font-size:13px;line-height:1.6}" +
-      "html[data-theme='night'] .wk-exp{background:rgba(255,255,255,.06)}";
+      "html[data-theme='night'] .wk-exp{background:rgba(255,255,255,.06)}" +
+      ".wk-hcard{padding:12px;border-radius:16px;border:1px solid rgba(13,148,136,.22);background:rgba(240,253,250,.55);margin-bottom:10px}" +
+      "html[data-theme='night'] .wk-hcard{background:rgba(255,255,255,.05);border-color:rgba(94,234,212,.2)}" +
+      ".wk-hq{padding:10px;border-radius:12px;background:rgba(255,255,255,.8);border:1px solid rgba(15,23,42,.08);margin-top:8px;font-size:12.5px}" +
+      "html[data-theme='night'] .wk-hq{background:rgba(15,23,42,.7);border-color:rgba(94,234,212,.15)}";
     (d.head || d.documentElement).appendChild(s);
+  }
+
+  function renderHistory(hostEl, onClose) {
+    var list = getHistoryList();
+    if (!list.length) {
+      hostEl.innerHTML =
+        '<div style="text-align:center;padding:18px">' +
+          '<p style="font-size:28px;margin:0 0 8px">📜</p>' +
+          '<p style="font-weight:800;margin:0 0 12px">بعد ما خلّصت أي دورة أسبوعية لهلّق — حلّ أول دورة لتنسجل هون مع مراجعة كل أسئلتها.</p>' +
+          '<button type="button" class="wk-btn pri" id="wk-go-week">🚀 ابدأ دورة الأسبوع</button>' +
+        '</div>';
+      var gw = hostEl.querySelector("#wk-go-week");
+      if (gw) gw.addEventListener("click", function () { renderRunner(hostEl, "week", onClose); });
+      return;
+    }
+
+    hostEl.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">' +
+        '<b>📜 سجل الدورات المحلولة (' + list.length + ')</b>' +
+        '<button type="button" class="wk-btn sm" id="wk-back-week">📅 دورة الأسبوع</button>' +
+      '</div>' +
+      list.map(function (rec, idx) {
+        var qsHtml = (rec.items || []).map(function (q, qi) {
+          var aa = Array.isArray(q.a) ? q.a : [q.a];
+          var rightTxt = aa.map(function (ix) { return (q.o || [])[ix] || ""; }).join(" + ");
+          return '<div class="wk-hq">' +
+            '<div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start">' +
+              '<p style="margin:0 0 4px;font-weight:800">' + (q.ok ? "✅" : "❌") + " " + esc(q.q) + '</p>' +
+              '<button type="button" class="wk-btn sm" data-wkhnote="' + idx + ":" + qi + '">📝 لملاحظاتي</button>' +
+            '</div>' +
+            '<p style="margin:2px 0;color:#047857;font-weight:700">الجواب الصح: ' + esc(rightTxt) + '</p>' +
+            (q.x ? '<p style="margin:2px 0;opacity:.85">' + esc(q.x) + '</p>' : "") +
+          '</div>';
+        }).join("");
+        return '<details class="wk-hcard"' + (idx === 0 ? " open" : "") + '>' +
+          '<summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800">' +
+            '<span>📅 ' + esc(rec.weekId) + " · <small style='opacity:.75'>" + esc(fmtDate(rec.ts)) + "</small></span>" +
+            '<span class="wk-badge ' + (rec.pct >= 80 ? "ok" : "warn") + '">' + rec.score + "/" + rec.total + " (" + rec.pct + "٪)</span>" +
+          '</summary>' +
+          qsHtml +
+        '</details>';
+      }).join("");
+
+    var bw = hostEl.querySelector("#wk-back-week");
+    if (bw) bw.addEventListener("click", function () { renderRunner(hostEl, "week", onClose); });
+    var nbs = hostEl.querySelectorAll("[data-wkhnote]");
+    for (var i = 0; i < nbs.length; i++) {
+      nbs[i].addEventListener("click", function () {
+        var ps = this.getAttribute("data-wkhnote").split(":");
+        var rec = list[+ps[0]], q = rec && rec.items ? rec.items[+ps[1]] : null;
+        if (q) openNoteForQ(q);
+      });
+    }
   }
 
   function renderRunner(hostEl, mode, onClose) {
     injectCss();
+    if (mode === "history") {
+      renderHistory(hostEl, onClose);
+      return;
+    }
     hostEl.innerHTML = '<p class="small" style="text-align:center;padding:20px">⏳ عم نحمّل أسئلة الدورة الرسمية…</p>';
     ensureBank(function (bank) {
       var wk = beirutWeekId();
@@ -214,7 +349,7 @@
       }
 
       var allSt = lsGet(EXAM_K, {});
-      var st = !isWrong ? (allSt[wk] || { idx: 0, ans: {}, done: false, score: 0, total: items.length }) : { idx: 0, ans: {}, done: false, score: 0, total: items.length };
+      var st = !isWrong ? (allSt[wk] || { idx: 0, ans: {}, done: false, score: 0, total: items.length, histSaved: false }) : { idx: 0, ans: {}, done: false, score: 0, total: items.length };
       var curIdx = (!isWrong && st.done) ? items.length : Math.max(0, Math.min(items.length - 1, st.idx | 0));
       var mPick = [];
 
@@ -228,6 +363,10 @@
         st.total = items.length;
         st.idx = curIdx;
         st.done = Object.keys(st.ans).length >= items.length;
+        if (st.done && !st.histSaved) {
+          st.histSaved = true;
+          saveHistory(wk, items, st);
+        }
         allSt[wk] = st;
         lsSet(EXAM_K, allSt);
         try { d.dispatchEvent(new CustomEvent("nursin:weekly-update")); } catch (e) {}
@@ -241,17 +380,20 @@
           hostEl.innerHTML =
             '<div style="text-align:center;padding:14px">' +
               '<p style="font-size:32px;margin:0 0 6px">' + (pct >= 80 ? "🏆" : pct >= 55 ? "👏" : "💪") + " <b>" + sc + " / " + items.length + " (" + pct + "٪)</b></p>" +
-              '<p style="font-size:13.5px;margin:0 0 14px">' + (pct >= 80 ? "ممتاز! جاهز للـ LT بهالأسبوع." : "كل غلطة تسجّلت تلقائياً بقسم «أخطائي بالدورة» لتراجعها.") + "</p>" +
+              '<p style="font-size:13.5px;margin:0 0 14px">' + (pct >= 80 ? "ممتاز! جاهز للـ LT بهالأسبوع وانحفظت الدورة بالسجل." : "كل غلطة تسجّلت تلقائياً بقسم «أخطائي بالدورة» وبوضع التعلّم والإتقان لتراجعها.") + "</p>" +
               '<div class="wk-acts">' +
                 '<button type="button" class="wk-btn" id="wk-retry">🔁 عيد الدورة</button>' +
+                '<button type="button" class="wk-btn" id="wk-gohist">📜 سجل الدورات (' + getHistoryList().length + ')</button>' +
                 (getWrongList().length ? '<button type="button" class="wk-btn pri" id="wk-gowrong">🎯 راجع أخطائي (' + getWrongList().length + ")</button>" : "") +
               "</div>" +
             "</div>";
           var rt = hostEl.querySelector("#wk-retry");
           if (rt) rt.addEventListener("click", function () {
-            st = { idx: 0, ans: {}, done: false, score: 0, total: items.length };
+            st = { idx: 0, ans: {}, done: false, score: 0, total: items.length, histSaved: false };
             curIdx = 0; saveWeek(); draw();
           });
+          var gh = hostEl.querySelector("#wk-gohist");
+          if (gh) gh.addEventListener("click", function () { renderHistory(hostEl, onClose); });
           var gw = hostEl.querySelector("#wk-gowrong");
           if (gw) gw.addEventListener("click", function () { renderRunner(hostEl, "wrong", onClose); });
           return;
@@ -265,9 +407,9 @@
         var pctBar = Math.round(((curIdx + (picked != null ? 1 : 0)) / items.length) * 100);
 
         hostEl.innerHTML =
-          '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;opacity:.8;margin-bottom:4px">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;opacity:.85;margin-bottom:6px;gap:6px;flex-wrap:wrap">' +
             "<span>" + esc(q.examTitle) + "</span>" +
-            "<span>سؤال " + (curIdx + 1) + " / " + items.length + "</span>" +
+            '<span style="display:flex;align-items:center;gap:6px"><span>سؤال ' + (curIdx + 1) + " / " + items.length + '</span><button type="button" class="wk-btn sm" id="wk-note-q">📝 إضافة لملاحظاتي</button></span>' +
           "</div>" +
           '<div class="wk-bar"><i style="width:' + Math.max(4, pctBar) + '%"></i></div>' +
           '<p style="font-size:14.5px;font-weight:800;line-height:1.55;margin:0 0 10px">' + esc(q.q) + "</p>" +
@@ -281,6 +423,9 @@
           '<div class="wk-acts" style="margin-top:12px">' +
             (picked != null ? '<button type="button" class="wk-btn pri" id="wk-next">' + (curIdx + 1 < items.length ? "السؤال التالي ←" : "🏁 عرض النتيجة") + "</button>" : "") +
           "</div>";
+
+        var nq = hostEl.querySelector("#wk-note-q");
+        if (nq) nq.addEventListener("click", function () { openNoteForQ(q); });
 
         var opts = hostEl.querySelectorAll("[data-wko]");
         for (var i = 0; i < opts.length; i++) {
@@ -326,9 +471,10 @@
     var bd = d.createElement("div");
     bd.id = "wk-bd";
     bd.className = "wk-bd";
+    var ttl = mode === "wrong" ? "🎯 أخطائي بالدورة الرسمية" : mode === "history" ? "📜 سجل الدورات المحلولة" : "📅 دورة الأسبوع الرسمية (LT)";
     bd.innerHTML =
       '<div class="wk-mod" role="dialog" aria-modal="true">' +
-        '<div class="wk-mhd"><b>' + (mode === "wrong" ? "🎯 أخطائي بالدورة الرسمية" : "📅 دورة الأسبوع الرسمية (LT)") + '</b><button type="button" class="tc-x" id="wk-x" style="width:32px;height:32px;border-radius:50%;border:0;background:rgba(15,23,42,.08);cursor:pointer">✕</button></div>' +
+        '<div class="wk-mhd"><b>' + ttl + '</b><button type="button" class="tc-x" id="wk-x" style="width:32px;height:32px;border-radius:50%;border:0;background:rgba(15,23,42,.08);cursor:pointer">✕</button></div>' +
         '<div class="wk-mbody" id="wk-mbody"></div>' +
       "</div>";
     d.body.appendChild(bd);
@@ -356,7 +502,8 @@
           '<div class="wk-bar"><i style="width:' + Math.max(4, pct) + '%"></i></div>' +
           '<div class="wk-acts">' +
             '<button type="button" class="wk-btn pri" data-wkgo="week">' + (st.done ? "🔁 مراجعة دورة الأسبوع" : st.answered ? "▶ كمّل الدورة" : "🚀 ابدأ دورة الأسبوع") + "</button>" +
-            (st.wrongCount ? '<button type="button" class="wk-btn" data-wkgo="wrong">🎯 أخطائي (' + st.wrongCount + ")</button>" : '<a class="wk-btn" href="midterm.html" style="text-decoration:none">📂 كل الدورات</a>') +
+            (st.wrongCount ? '<button type="button" class="wk-btn" data-wkgo="wrong">🎯 أخطائي (' + st.wrongCount + ")</button>" : "") +
+            '<button type="button" class="wk-btn" data-wkgo="history">📜 سجل الدورات (' + st.histCount + ")</button>" +
           "</div>" +
         "</div>";
     }
@@ -373,6 +520,7 @@
 
   w.NursinWeeklyExam = {
     getStatus: getStatus,
+    getHistoryList: getHistoryList,
     renderCard: renderCard,
     renderInline: renderRunner,
     openModal: openModal
