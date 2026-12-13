@@ -1,7 +1,7 @@
 /* 🏥 بيانات محطة التمريض الذكية — assets/ward-data.js
    Strict ES5 100% (iOS 12+ safe: var & function only, no let/const/arrow/template/find/includes).
    Connects to assets/trio.js, nursin_weekly_wrong_v1, nursin_weekly_exam_v1, nursin_weak_v1,
-   window.QUIZ, window.LT_EXAMS_QUIZ, and persists nursin_ward_memory_v1. */
+   window.QUIZ, and persists nursin_ward_memory_v1. */
 (function (w, d) {
   "use strict";
   if (w.NursinWardData) return;
@@ -34,6 +34,13 @@
       return "2026-01-01";
     }
   }
+  function nowTime() {
+    try {
+      return new Date(Date.now() + 3 * 36e5).toISOString().slice(11, 16);
+    } catch (e) {
+      return "12:00";
+    }
+  }
   function qHash(s) {
     var str = String(s || ""), h = 0, i;
     for (i = 0; i < str.length; i++) {
@@ -59,13 +66,19 @@
         weakTopics: {},
         resolvedWrongs: {},
         dailyPlan: null,
-        reportDone: {}
+        reportDone: {},
+        customShiftDay: "",
+        customShiftId: "",
+        approvalsDone: {},
+        logs: []
       };
     }
     if (!m.inboxDecisions) m.inboxDecisions = {};
     if (!m.weakTopics) m.weakTopics = {};
     if (!m.resolvedWrongs) m.resolvedWrongs = {};
     if (!m.reportDone) m.reportDone = {};
+    if (!m.approvalsDone) m.approvalsDone = {};
+    if (!m.logs) m.logs = [];
     return m;
   }
 
@@ -77,12 +90,40 @@
       m.streak = (m.streak | 0) + 1;
       m.lastDay = td;
       m.reportDone = {};
+      m.approvalsDone = {};
+      m.customShiftDay = "";
+      m.customShiftId = "";
     }
     lsSet(MEM_K, m);
     try {
       d.dispatchEvent(new CustomEvent("nursin:ward-update"));
     } catch (e) {}
     return m;
+  }
+
+  function addLog(who, text, kind) {
+    var m = loadMemory();
+    m.logs.unshift({
+      t: nowTime(),
+      who: who,
+      text: text,
+      kind: kind || "info"
+    });
+    if (m.logs.length > 18) m.logs = m.logs.slice(0, 18);
+    saveMemory(m);
+  }
+
+  function getLogs() {
+    var m = loadMemory();
+    if (!m.logs.length) {
+      var sh = getShiftByDay();
+      return [
+        { t: nowTime(), who: "أ. عثمان", text: "فتح مناوبة: " + sh.title, kind: "info" },
+        { t: nowTime(), who: "أ. إيفي", text: "تنتظر موافقتك على تنبيه دوائي بالصيدلية", kind: "warn" },
+        { t: nowTime(), who: "أ. عصام", text: "يفحص سرير 1 و 2 في طوارئ ER", kind: "info" }
+      ];
+    }
+    return m.logs;
   }
 
   function resolveQuestionError(qObj) {
@@ -95,7 +136,6 @@
     if (qObj.id) m.inboxDecisions[qObj.id] = { d: "done", ts: Date.now() };
     saveMemory(m);
 
-    /* Remove mastered error from nursin_weekly_wrong_v1 so morning brief & KPIs update immediately */
     var wrongsMap = lsGet(WRONG_K, {});
     var changed = false;
     var ks = Object.keys(wrongsMap), i, k, entry;
@@ -113,7 +153,6 @@
       try { d.dispatchEvent(new CustomEvent("nursin:weekly-update")); } catch (e) {}
     }
 
-    /* Also advance mastery in nursin_weak_v1 if present */
     if (w.Weak && typeof w.Weak.record === "function" && qObj.q) {
       try {
         w.Weak.record({ id: qObj.qid || qObj.id, q: qObj.q, t: qObj.t || "cardio" }, true);
@@ -130,9 +169,11 @@
       m.corrected = (m.corrected | 0) + 1;
       saveMemory(m);
       if (qObj) resolveQuestionError(qObj);
+      addLog("أنت", "أجبت صح على سؤال (" + (topicKey || "تدريب") + ")", "ok");
     } else {
       if (topicKey) m.weakTopics[topicKey] = (m.weakTopics[topicKey] | 0) + 1;
       saveMemory(m);
+      addLog("أنت", "تم تسجيل مراجعة إضافية في " + (topicKey || "التدريب"), "warn");
     }
     return loadMemory();
   }
@@ -143,11 +184,11 @@
     if (decision === "done") {
       m.corrected = (m.corrected | 0) + 1;
       saveMemory(m);
-      if (id.indexOf("wr_") === 0) {
-        resolveQuestionError({ qid: id.slice(3) });
-      }
+      if (id.indexOf("wr_") === 0) resolveQuestionError({ qid: id.slice(3) });
+      addLog("صندوق الصبح", "تم إنهاء بطاقة مراجعة", "ok");
     } else {
       saveMemory(m);
+      addLog("صندوق الصبح", "تم تأجيل بطاقة لوقت لاحق", "info");
     }
     return loadMemory();
   }
@@ -161,15 +202,34 @@
     { id: "lt_hall",  name: "قاعة تحضير الـ LT",     sub: "دورات رسمية",    x: 0.68, y: 0.56, w: 0.28, h: 0.38, col: "#38bdf8", bg: "rgba(56,189,248,0.10)" }
   ];
 
-  /* ---- Unified Daily Ward Shifts (Every day the whole team works on ONE shared mission) ---- */
+  /* ---- Unified Daily Ward Shifts + Pending Approvals ---- */
   var SHIFTS = [
     {
       id: "shift_cardio",
+      shortLabel: "❤️ الجلطة والـ ECG",
       title: "الجلطة القلبية وتخطيط ECG (IDM)",
       badge: "Cardio · طوارئ",
       lessonHref: "cardio.html#infarctus",
       topics: ["infarctus", "ecg", "angor", "pharma"],
       brief: "الطاقم كلّه مركز اليوم على سرعة تشخيص الـ IDM وقراءة الـ ECG ومنع أخطاء الحقن والمميعات.",
+      approvals: [
+        {
+          id: "app_c1",
+          staffId: "evy",
+          title: "طلب صرف Trinitrine تحت اللسان لمريض جلطة سفلية (IDM inférieur + V4R)",
+          detail: "ضغط المريض 85/55 mmHg مع امتداد للبطين الأيمن.",
+          correctAction: "reject",
+          explain: "ممتاز! بالجلطة السفلية الممتدة للبطين الأيمن (V4R) مع هبوط ضغط، Trinitrine ممنوعة لأنها تسقط العود الوريدي وتفاقم الصدمة."
+        },
+        {
+          id: "app_c2",
+          staffId: "issam",
+          title: "إجراء ECG خلال 10 دقائق + فتح خط وريدي لمريض ألم صدري ضاغط",
+          detail: "التشبّع SpO₂ = 89% والمريض يتعرّق بارداً.",
+          correctAction: "approve",
+          explain: "قرار سليم! ECG خلال ≤ 10 دقائق + خط وريدي + أكسجين عند SpO₂ < 90% هي الأولوية الفورية."
+        }
+      ],
       reports: [
         {
           staffId: "osman",
@@ -250,11 +310,30 @@
     },
     {
       id: "shift_neuro",
+      shortLabel: "🧠 السكتة والـ HTIC",
       title: "السكتة الدماغية والضغط القحفي (AVC & HTIC)",
       badge: "Neuro · عناية",
       lessonHref: "neuro.html#avc",
       topics: ["avc", "htic", "glasgow", "brain"],
       brief: "الطاقم يتابع اليوم التفريق بين الـ AVC الإقفاري والنزفي وحساب مقياس Glasgow ومنع ارتفاع الضغط القحفي.",
+      approvals: [
+        {
+          id: "app_n1",
+          staffId: "evy",
+          title: "أمر بإعطاء Aspirine 300mg فوراً لمريضة اشتباه AVC قبل صورة السكانر",
+          detail: "المريضة عندها ضعف نصفي مفاجئ وصعوبة كلام، والـ Scanner بعد ما طلع.",
+          correctAction: "reject",
+          explain: "قرار منقذ للحياة! ممنوع إعطاء Aspirine أو أي مميّع قبل Scanner cérébral لنفي النزيف الدماغي."
+        },
+        {
+          id: "app_n2",
+          staffId: "issam",
+          title: "رفع رأس السرير 30° مع استقامة الرقبة لمريض HTIC",
+          detail: "الضغط داخل القحف مرتفع ونريد تسهيل التصريف الوريدي الدماغي.",
+          correctAction: "approve",
+          explain: "صح! رفع الرأس 30° بوضعية محايدة يسهّل العود الوريدي ويخفض الضغط داخل القحف."
+        }
+      ],
       reports: [
         {
           staffId: "osman",
@@ -320,11 +399,30 @@
     },
     {
       id: "shift_ic_pharma",
+      shortLabel: "💊 الديجوكسين والمدرّات",
       title: "قصور القلب، الديجوكسين والمدرّات (IC & Digoxin)",
       badge: "Pharma · Cardio",
       lessonHref: "cardio.html#ic",
       topics: ["ic", "pharma", "arythmies"],
       brief: "الطاقم يركّز اليوم على مراقبة مريض قصور القلب (OAP)، توازن البوتاسيوم مع Furosémide، وقواعد أمان Digoxin.",
+      approvals: [
+        {
+          id: "app_p1",
+          staffId: "evy",
+          title: "إعطاء الجرعة الصباحية من Digoxin للسيد فادي",
+          detail: "النبض الحالي HR = 52/min والبوتاسيوم K⁺ = 3.0 mEq/L.",
+          correctAction: "reject",
+          explain: "صح! نبض أقل من 60/د مع نقص بوتاسيوم يسببان تسمّماً خطيراً بالديجوكسين؛ نوقف الجرعة ونبلغ الطبيب."
+        },
+        {
+          id: "app_p2",
+          staffId: "issam",
+          title: "إجلاس مريض OAP بوضعية Demi-assis مع تدلّي الساقين وإعطاء O₂",
+          detail: "المريض يشكو من ضيق نفس حاد مع بلغم زهري رغوي.",
+          correctAction: "approve",
+          explain: "تدخّل مثالي! الجلوس وتدلّي الساقين يقلل العود الوريدي ويخفف احتقان الرئة فوراً."
+        }
+      ],
       reports: [
         {
           staffId: "osman",
@@ -390,11 +488,30 @@
     },
     {
       id: "shift_rea",
+      shortLabel: "🚨 الصدمات والـ ABG",
       title: "الصدمات وغازات الدم والإنعاش (Chocs & ABG)",
       badge: "Réa · إنعاش",
       lessonHref: "rea.html#r1",
       topics: ["rea", "choc", "embolie"],
       brief: "الطاقم يراجع اليوم قراءة غازات الدم الشرياني (ABG)، بروتوكول الصدمة التأقية، وإنعاش توقف القلب ABCDE.",
+      approvals: [
+        {
+          id: "app_r1",
+          staffId: "evy",
+          title: "حقن Adrénaline بالعضل (IM) في منتصف الفخذ لحالة صدمة تأقية",
+          detail: "المريض لديه طفح جلدي + Stridor + ضغط 70/40 بعد مضاد حيوي.",
+          correctAction: "approve",
+          explain: "صحيح 100%! Adrénaline IM بالعضل في الفخذ الوحشي هي العلاج المنقذ للحياة فوراً بالصدمة التأقية."
+        },
+        {
+          id: "app_r2",
+          staffId: "issam",
+          title: "إعطاء صدمة كهربائية (Défibrillation) لمريض إيقاعه Asystole (خط مستقيم)",
+          detail: "جهاز المراقبة يظهر خطاً مستقيماً كاملاً بدون أي نشاط كهربائي.",
+          correctAction: "reject",
+          explain: "ممتاز! الـ Asystole إيقاع غير قابل للصدمة الكهربائية؛ نكمل فوراً الضغطات الصدرية RCP + Adrénaline IV."
+        }
+      ],
       reports: [
         {
           staffId: "osman",
@@ -460,7 +577,7 @@
     }
   ];
 
-  /* ---- 3 Existing Teachers (linked to assets/trio.js) ---- */
+  /* ---- 3 Existing Teachers ---- */
   var STAFF = [
     {
       id: "osman",
@@ -500,7 +617,7 @@
     }
   ];
 
-  /* ---- 4 Nursing Interns (زملاء الدراسة) ---- */
+  /* ---- 4 Nursing Interns ---- */
   var INTERNS = [
     {
       id: "intern_sara",
@@ -540,7 +657,7 @@
     }
   ];
 
-  /* ---- 3 Interactive Patient Beds (ER & ICU) ---- */
+  /* ---- 3 Interactive Patient Beds with Labs, Order Traps, SBAR & Henderson ---- */
   var BEDS = [
     {
       id: "bed1",
@@ -551,6 +668,24 @@
       patient: "السيد ربيع (58 سنة)",
       dx: "ألم صدري ضاغط منذ 35 دقيقة",
       vitals: { BP: "95/60", HR: 118, SpO2: "89%", RR: 24, crit: true },
+      labs: [
+        { k: "Troponine I", v: "4.8 ng/mL ↑", flag: "crit" },
+        { k: "K⁺", v: "4.1 mEq/L", flag: "ok" },
+        { k: "Glycémie", v: "1.35 g/L", flag: "ok" },
+        { k: "ECG", v: "Sus-décalage ST", flag: "crit" }
+      ],
+      orderTrap: {
+        order: "إعطاء مسكّن Morphine بالعضل (IM) في العضلة الإليوية فوراً.",
+        isSafe: false,
+        explain: "خطأ خطير! الحقن العضلي IM ممنوع في الجلطة القلبية لأنه يرفع إنزيم CPK ويزيد خطر النزف مع المميعات؛ يُعطى المسكّن وريدياً IV."
+      },
+      sbar: {
+        S: "السيد ربيع (58 سنة) في سرير 1 طوارئ بألم صدري ضاغط منذ 35 دقيقة و SpO₂ = 89%.",
+        B: "مدخّن، ارتفاع ST على التخطيط، وارتفاع Troponine I إلى 4.8.",
+        A: "اشتباه قوي باحتشاء عضلة القلب الحاد (STEMI) مع نقص أكسجة.",
+        R: "تم عمل ECG وفتح خط وريدي وإعطاء O₂؛ يرجى التحضير الفوري للقسطرة (Coronarographie)."
+      },
+      henderson: "الحاجة رقم 1 (التنفّس والحفاظ على الدورة الدموية) + الحاجة رقم 11 (تجنّب الأخطار).",
       caseQ: "وصل المريض بألم صدري ضاغط يمتد للكتف الأيسر مع تعرّق بارد و SpO₂ = 89%، ما الأولوية التمريضية الفورية؟",
       options: [
         "إجراء تخطيط ECG خلال 10 دقائق + وضع أكسجين + فتح خط وريدي",
@@ -569,6 +704,24 @@
       patient: "السيدة سلمى (67 سنة)",
       dx: "ضعف نصفي مفاجئ وصعوبة كلام",
       vitals: { BP: "175/95", HR: 88, SpO2: "96%", RR: 18, crit: false },
+      labs: [
+        { k: "Glycémie", v: "1.10 g/L", flag: "ok" },
+        { k: "INR", v: "1.0", flag: "ok" },
+        { k: "Plaquettes", v: "240,000", flag: "ok" },
+        { k: "Scanner TDM", v: "قيد الانتظار ⏳", flag: "warn" }
+      ],
+      orderTrap: {
+        order: "إعطاء Aspirine 300mg + Lovenox فوراً قبل خروج نتيجة الـ Scanner.",
+        isSafe: false,
+        explain: "ممنوع! يجب انتظار Scanner cérébral للتأكّد أنه لا يوجد نزيف دماغي قبل إعطاء أي مميّع."
+      },
+      sbar: {
+        S: "السيدة سلمى (67 سنة) في سرير 2 بضعف نصفي أيمن مفاجئ وعُسر كلام منذ 40 دقيقة.",
+        B: "ضغطها 175/95، سكر الدم طبيعي 1.10 g/L (نفينا نقص السكر).",
+        A: "اشتباه سكتة دماغية حادة (AVC) — لم تصدر صورة الـ Scanner بعد.",
+        R: "نحتاج أولوية قصوى للـ Scanner cérébral فوراً وتقييم الأهلية للـ Thrombolyse."
+      },
+      henderson: "الحاجة رقم 10 (التواصل والتعبير) + الحاجة رقم 4 (التحرّك والمحافظة على وضعية سليمة).",
       caseQ: "مريضة وصلت بأعراض سكتة دماغية (AVC) حادة. ما الإجراء الإلزامي قبل إعطاء أي مميّع أو Aspirine؟",
       options: [
         "إجراء صورة طبقية للدماغ (Scanner cérébral / TDM) فوراً",
@@ -587,6 +740,24 @@
       patient: "السيد فادي (72 سنة)",
       dx: "قصور قلب + علاج بـ Digoxin & Furosémide",
       vitals: { BP: "105/68", HR: 52, SpO2: "94%", RR: 20, crit: true },
+      labs: [
+        { k: "K⁺", v: "3.0 mEq/L ↓", flag: "crit" },
+        { k: "Créatinine", v: "14 mg/L", flag: "warn" },
+        { k: "Digoxinémie", v: "2.6 ng/mL ↑", flag: "crit" },
+        { k: "HR", v: "52 bpm ↓", flag: "crit" }
+      ],
+      orderTrap: {
+        order: "إعطاء حبة Digoxin 0.25mg الصباحية الآن رغم النبض 52/د.",
+        isSafe: false,
+        explain: "خطر تسمّم بالديجوكسين! النبض < 60/د مع نقص البوتاسيوم K⁺ = 3.0 يمنع إعطاء الجرعة تماماً."
+      },
+      sbar: {
+        S: "السيد فادي (72 سنة) في سرير 3 ICU يعاني من تباطؤ نبض HR = 52/min.",
+        B: "يتلقى Digoxin + Furosémide، وآخر فحص أظهر K⁺ = 3.0 mEq/L.",
+        A: "خطر تسمّم بالديجوكسين بسبب نقص البوتاسيوم الناتج عن مدرّ البول.",
+        R: "تم إيقاف جرعة Digoxin الصباحية؛ نرجو مراجعة تعويض البوتاسيوم وتعديل الجرعة."
+      },
+      henderson: "الحاجة رقم 3 (التخلّص/الإطراح ومراقبة الـ Diurèse) + الحاجة رقم 11 (الأمان الدوائي).",
       caseQ: "عند تحضير جرعة Digoxin الصباحية، لاحظت أن النبض HR = 52/min والبوتاسيوم K⁺ = 3.0 mEq/L. ماذا تفعل؟",
       options: [
         "إيقاف جرعة Digoxin مؤقتاً وإبلاغ الطبيب فوراً",
@@ -623,10 +794,60 @@
   ];
 
   function getShiftByDay() {
+    var m = loadMemory();
     var td = todayKey();
+    var i;
+    if (m.customShiftDay === td && m.customShiftId) {
+      for (i = 0; i < SHIFTS.length; i++) {
+        if (SHIFTS[i].id === m.customShiftId) return SHIFTS[i];
+      }
+    }
     var dayNum = Math.floor(Date.parse(td + "T12:00:00Z") / 864e5);
     if (isNaN(dayNum)) dayNum = 0;
     return SHIFTS[Math.abs(dayNum) % SHIFTS.length];
+  }
+
+  function assignShift(shiftId) {
+    var m = loadMemory();
+    var td = todayKey();
+    m.customShiftDay = td;
+    m.customShiftId = shiftId || "";
+    /* Rebuild today's daily plan to match the newly assigned topic if not yet completed */
+    if (!m.dailyPlan || m.dailyPlan.day !== td || !m.dailyPlan.completed) {
+      m.dailyPlan = null;
+    }
+    saveMemory(m);
+    var sh = getShiftByDay();
+    addLog("أنت (القائد)", "وجّهت الطاقم لمناوبة: " + sh.title, "info");
+    return sh;
+  }
+
+  function getPendingApprovals() {
+    var m = loadMemory();
+    var sh = getShiftByDay();
+    var list = sh.approvals || [];
+    var out = [], i;
+    for (i = 0; i < list.length; i++) {
+      if (!m.approvalsDone[list[i].id]) out.push(list[i]);
+    }
+    return out;
+  }
+
+  function resolveApproval(appId, action) {
+    var sh = getShiftByDay();
+    var list = sh.approvals || [], item = null, i;
+    for (i = 0; i < list.length; i++) {
+      if (list[i].id === appId) { item = list[i]; break; }
+    }
+    if (!item) return { ok: false, explain: "" };
+    var ok = action === item.correctAction;
+    var m = loadMemory();
+    m.approvalsDone[appId] = { action: action, ok: ok, ts: Date.now() };
+    if (ok) m.corrected = (m.corrected | 0) + 1;
+    saveMemory(m);
+    var st = findStaff(item.staffId);
+    addLog(st ? st.name : "الطاقم", (ok ? "✅ وافقت بالقرار الصحيح: " : "⚠️ راجعت تنبيه: ") + item.title.slice(0, 32), ok ? "ok" : "warn");
+    return { ok: ok, explain: item.explain };
   }
 
   function findStaff(id) {
@@ -636,7 +857,6 @@
     return null;
   }
 
-  /* ---- Pull Real Mistakes (excluding already resolved ones!) ---- */
   function getWeeklyWrongs() {
     var m = loadMemory();
     var map = lsGet(WRONG_K, {});
@@ -684,7 +904,7 @@
     if (!arr.length) {
       var sh = getShiftByDay();
       return [
-        { name: sh.title, count: 0, cleared: true, note: "لا توجد أخطاء متراكمة — ركّز على مناوبة اليوم" }
+        { name: sh.title, count: 0, cleared: true }
       ];
     }
     return arr.slice(0, 3);
@@ -749,7 +969,6 @@
         t: wq.t || ""
       });
     }
-    /* Next fill from today's shift report questions */
     var sh = getShiftByDay();
     for (i = 0; i < sh.reports.length && out.length < maxN; i++) {
       var rq = sh.reports[i].q;
@@ -758,7 +977,6 @@
         out.push(rq);
       }
     }
-    /* Finally fill from QUIZ matching shift topics or general QUIZ */
     if (out.length < maxN && w.QUIZ && w.QUIZ.length) {
       var q = w.QUIZ;
       for (i = 0; i < q.length && out.length < maxN; i++) {
@@ -798,7 +1016,6 @@
     return out;
   }
 
-  /* ---- Persistent Daily 10-Min Plan (Resume + Complete) ---- */
   function getDailyPlan() {
     var m = loadMemory();
     var td = todayKey();
@@ -828,6 +1045,7 @@
     if (plan.doneIds.length >= plan.items.length) {
       plan.completed = true;
       m.tenMinDone = (m.tenMinDone | 0) + 1;
+      addLog("الجناح 🎉", "اكتملت خطة اليوم! تفعيل وضع الاحتفال", "ok");
     }
     m.dailyPlan = plan;
     saveMemory(m);
@@ -855,6 +1073,8 @@
     var m = loadMemory();
     m.reportDone[staffId] = Date.now();
     saveMemory(m);
+    var st = findStaff(staffId);
+    addLog(st ? st.name : "تقرير", "تم إنجاز سؤال التقرير اليومي", "ok");
   }
 
   function computeKPIs() {
@@ -892,10 +1112,15 @@
     PHARMA_ALERTS: PHARMA_ALERTS,
     loadMemory: loadMemory,
     saveMemory: saveMemory,
+    addLog: addLog,
+    getLogs: getLogs,
     recordAnswer: recordAnswer,
     resolveQuestionError: resolveQuestionError,
     setInboxDecision: setInboxDecision,
     getShiftByDay: getShiftByDay,
+    assignShift: assignShift,
+    getPendingApprovals: getPendingApprovals,
+    resolveApproval: resolveApproval,
     findStaff: findStaff,
     getWeeklyWrongs: getWeeklyWrongs,
     getWeakSummary: getWeakSummary,

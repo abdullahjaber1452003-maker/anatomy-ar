@@ -1,15 +1,17 @@
 /* 🏥 محرك محطة التمريض الذكية — assets/ward-engine.js
-   Strict ES5 100% (iOS 12+ safe: var & function only).
-   Retina HTML5 Canvas + Unified Daily Shift + Team Reports + Persistent 10-Min Plan. */
+   Strict ES5 100% (iOS 12+ safe: var & function only, no let/const/arrow/template/find/includes).
+   Retina Canvas + Shift Command + Pending Approvals (!) + Bed EHR/SBAR + Activity Log + Celebration + AI Worker. */
 (function (w, d) {
   "use strict";
   if (w.NursinWardEngine) return;
 
+  var WORKER_URL = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev/";
   var WD = null;
   var canvas = null, ctx = null;
-  var cw = 800, ch = 560, dpr = 1;
+  var cw = 800, ch = 520, dpr = 1;
   var animId = 0, lastTs = 0, tick = 0;
   var actors = [];
+  var confetti = [];
   var activeActorId = "";
   var reportFilter = "all";
   var L4 = "abcd";
@@ -27,6 +29,29 @@
       if (sh.reports[i].staffId === staffId) return sh.reports[i];
     }
     return null;
+  }
+
+  function hasPendingApproval(staffId) {
+    var apps = WD.getPendingApprovals(), i;
+    for (i = 0; i < apps.length; i++) {
+      if (apps[i].staffId === staffId) return true;
+    }
+    return false;
+  }
+
+  function initConfetti() {
+    confetti = [];
+    var cols = ["#10b981", "#2dd4bf", "#f59e0b", "#38bdf8", "#fb7185"];
+    for (var i = 0; i < 28; i++) {
+      confetti.push({
+        x: Math.random(),
+        y: Math.random(),
+        vy: 0.08 + Math.random() * 0.14,
+        vx: (Math.random() - 0.5) * 0.04,
+        r: 2.5 + Math.random() * 2.5,
+        c: cols[i % cols.length]
+      });
+    }
   }
 
   function initActors() {
@@ -74,6 +99,7 @@
         bubbleUntil: Date.now() + 4500 + i * 1300
       });
     }
+    initConfetti();
   }
 
   function resizeCanvas() {
@@ -214,12 +240,13 @@
     }
   }
 
-  function drawSprite(a) {
+  function drawSprite(a, isCeleb) {
     var x = a.x * cw;
     var y = a.y * ch;
     var isTeacher = a.kind === "teacher";
     var legSwing = a.moving ? Math.sin(a.walkPhase) * 4.5 : 0;
-    var bob = a.moving ? Math.abs(Math.sin(a.walkPhase)) * -2.2 : Math.sin(tick * 0.08 + x) * 1.2;
+    var jump = isCeleb ? Math.abs(Math.sin(tick * 0.14 + x)) * -5.5 : 0;
+    var bob = (a.moving ? Math.abs(Math.sin(a.walkPhase)) * -2.2 : Math.sin(tick * 0.08 + x) * 1.2) + jump;
     var y0 = y + bob;
 
     ctx.beginPath();
@@ -265,7 +292,21 @@
     ctx.textAlign = "center";
     ctx.fillText(a.data.name, x, y + 30);
 
-    if (a.bubble && Date.now() < a.bubbleUntil) {
+    /* Pulsing "!" badge if this teacher has a pending approval */
+    var needsApproval = isTeacher && hasPendingApproval(a.id);
+    if (needsApproval) {
+      var pulseR = 9 + Math.sin(tick * 0.16) * 1.5;
+      ctx.beginPath();
+      ctx.arc(x + 14, y0 - 20, pulseR, 0, Math.PI * 2);
+      ctx.fillStyle = "#f59e0b";
+      ctx.fill();
+      ctx.strokeStyle = "#041316";
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = "#041316";
+      ctx.font = "900 12px Cairo, sans-serif";
+      ctx.fillText("!", x + 14, y0 - 16);
+    } else if (a.bubble && Date.now() < a.bubbleUntil) {
       drawBubble(x, y0 - 26, a.bubble, isTeacher ? a.data.accent : "#0ea5e9");
     }
   }
@@ -290,11 +331,50 @@
     ctx.restore();
   }
 
-  function updateActors(dt) {
+  function drawCelebration(dt) {
+    var i, p;
+    for (i = 0; i < confetti.length; i++) {
+      p = confetti[i];
+      p.y += p.vy * dt;
+      p.x += p.vx * dt;
+      if (p.y > 1) { p.y = 0; p.x = Math.random(); }
+      ctx.fillStyle = p.c;
+      ctx.beginPath();
+      ctx.arc(p.x * cw, p.y * ch, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    rr(ctx, cw * 0.5 - 115, 10, 230, 28, 14);
+    ctx.fillStyle = "rgba(16,185,129,0.92)";
+    ctx.fill();
+    ctx.fillStyle = "#fff";
+    ctx.font = "900 12px Cairo, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("🎉 وضع الاحتفال · خطة اليوم مكتملة!", cw * 0.5, 28);
+  }
+
+  function updateActors(dt, isCeleb) {
     var now = Date.now(), i, a, target, dx, dy, dist, speed;
     for (i = 0; i < actors.length; i++) {
       a = actors[i];
-      if (activeActorId === a.id || now < a.pauseUntil) {
+      if (activeActorId === a.id) { a.moving = false; continue; }
+      if (isCeleb) {
+        var cx = 0.42 + (i % 4) * 0.055;
+        var cy = 0.68 + Math.floor(i / 4) * 0.08;
+        dx = cx - a.x;
+        dy = cy - a.y;
+        dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist > 0.015) {
+          speed = 0.075 * dt;
+          a.x += (dx / dist) * Math.min(dist, speed);
+          a.y += (dy / dist) * Math.min(dist, speed);
+          a.walkPhase += dt * 10;
+          a.moving = true;
+        } else {
+          a.moving = false;
+        }
+        continue;
+      }
+      if (hasPendingApproval(a.id) || now < a.pauseUntil) {
         a.moving = false;
         continue;
       }
@@ -325,14 +405,16 @@
     var dt = Math.min(0.05, (ts - lastTs) / 1000);
     lastTs = ts;
     tick++;
+    var isCeleb = WD && WD.getPlanProgress().completed;
     if (ctx) {
       ctx.save();
       ctx.scale(dpr, dpr);
-      updateActors(dt);
+      updateActors(dt, isCeleb);
       drawGridAndPaths();
       drawZones();
       drawBeds();
-      for (var i = 0; i < actors.length; i++) drawSprite(actors[i]);
+      for (var i = 0; i < actors.length; i++) drawSprite(actors[i], isCeleb);
+      if (isCeleb) drawCelebration(dt);
       ctx.restore();
     }
     animId = w.requestAnimationFrame(frame);
@@ -357,39 +439,110 @@
 
   function openBedCase(bed) {
     var v = bed.vitals;
-    var html =
-      '<div class="ward-vitals-bar">' +
-        '<div class="ward-vital' + (v.crit ? " crit" : "") + '"><small>BP</small><b>' + esc(v.BP) + '</b></div>' +
-        '<div class="ward-vital' + (v.crit ? " crit" : "") + '"><small>HR</small><b>' + esc(v.HR) + '</b></div>' +
-        '<div class="ward-vital' + (v.crit ? " crit" : "") + '"><small>SpO₂</small><b>' + esc(v.SpO2) + '</b></div>' +
-        '<div class="ward-vital"><small>RR</small><b>' + esc(v.RR) + '</b></div>' +
-      '</div>' +
-      '<p style="margin:0 0 6px;font-weight:900;color:#2dd4bf">' + esc(bed.patient) + ' — ' + esc(bed.dx) + '</p>' +
-      '<p style="margin:0 0 12px;font-size:14px;font-weight:700;line-height:1.6">' + esc(bed.caseQ) + '</p>' +
-      '<div id="wbed-opts">' +
-        bed.options.map(function (o, i) {
-          return '<button type="button" class="ward-opt" data-wbo="' + i + '"><span style="font-weight:900">' + L4.charAt(i) + '.</span><span>' + esc(o) + '</span></button>';
-        }).join("") +
-      '</div>' +
-      '<div id="wbed-fb"></div>';
-    openDrawer(bed.label, "حالة سريرية تفاعلية", "assets/avatars/a01.webp", html);
-    var box = d.getElementById("wbed-opts");
-    box.onclick = function (e) {
-      var b = e.target.closest && e.target.closest("[data-wbo]");
-      if (!b || b.disabled) return;
-      var pick = +b.getAttribute("data-wbo");
-      var btns = box.querySelectorAll("[data-wbo]");
-      for (var i = 0; i < btns.length; i++) {
-        btns[i].disabled = true;
-        if (i === bed.ans) btns[i].classList.add("ok");
-        else if (i === pick) btns[i].classList.add("bad");
+    var activeTab = "case";
+    function drawBed() {
+      var tabsHtml =
+        '<div class="ward-bed-tabs">' +
+          '<button type="button" class="ward-rtab' + (activeTab === "case" ? " on" : "") + '" data-btab="case">🩺 الحالة والتصرّف</button>' +
+          '<button type="button" class="ward-rtab' + (activeTab === "ehr" ? " on" : "") + '" data-btab="ehr">🧪 التحاليل والأمر</button>' +
+          '<button type="button" class="ward-rtab' + (activeTab === "sbar" ? " on" : "") + '" data-btab="sbar">📋 تسليم SBAR</button>' +
+        '</div>';
+
+      var vitalsHtml =
+        '<div class="ward-vitals-bar">' +
+          '<div class="ward-vital' + (v.crit ? " crit" : "") + '"><small>BP</small><b>' + esc(v.BP) + '</b></div>' +
+          '<div class="ward-vital' + (v.crit ? " crit" : "") + '"><small>HR</small><b>' + esc(v.HR) + '</b></div>' +
+          '<div class="ward-vital' + (v.crit ? " crit" : "") + '"><small>SpO₂</small><b>' + esc(v.SpO2) + '</b></div>' +
+          '<div class="ward-vital"><small>RR</small><b>' + esc(v.RR) + '</b></div>' +
+        '</div>' +
+        '<p style="margin:0 0 10px;font-weight:900;color:#2dd4bf">' + esc(bed.patient) + ' — ' + esc(bed.dx) + '</p>';
+
+      var tabBody = "";
+      if (activeTab === "case") {
+        tabBody =
+          '<p style="margin:0 0 12px;font-size:14px;font-weight:700;line-height:1.6">' + esc(bed.caseQ) + '</p>' +
+          '<div id="wbed-opts">' +
+            bed.options.map(function (o, i) {
+              return '<button type="button" class="ward-opt" data-wbo="' + i + '"><span style="font-weight:900">' + L4.charAt(i) + '.</span><span>' + esc(o) + '</span></button>';
+            }).join("") +
+          '</div>' +
+          '<div id="wbed-fb"></div>';
+      } else if (activeTab === "ehr") {
+        tabBody =
+          '<div class="ward-lab-grid">' +
+            (bed.labs || []).map(function (lb) {
+              return '<div class="ward-lab ' + esc(lb.flag) + '"><small>' + esc(lb.k) + '</small><b>' + esc(lb.v) + '</b></div>';
+            }).join("") +
+          '</div>' +
+          '<div class="ward-order-trap">' +
+            '<b>📝 أمر طبي وصل للتنفيذ:</b>' +
+            '<p>' + esc(bed.orderTrap.order) + '</p>' +
+            '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+              '<button type="button" class="ward-btn sm" data-trap="safe">✅ أمر آمن — نفّذ</button>' +
+              '<button type="button" class="ward-btn sm danger" data-trap="stop">⛔ أوقف الأمر — فيه خطر!</button>' +
+            '</div>' +
+            '<div id="wtrap-fb"></div>' +
+          '</div>';
+      } else {
+        var sb = bed.sbar || {};
+        tabBody =
+          '<div class="ward-sbar-box">' +
+            '<div><b>S · الحالة (Situation):</b><p>' + esc(sb.S) + '</p></div>' +
+            '<div><b>B · الخلفية (Background):</b><p>' + esc(sb.B) + '</p></div>' +
+            '<div><b>A · التقييم (Assessment):</b><p>' + esc(sb.A) + '</p></div>' +
+            '<div><b>R · التوصية (Recommendation):</b><p>' + esc(sb.R) + '</p></div>' +
+          '</div>' +
+          '<div class="ward-exp" style="margin-top:10px"><b>📋 ربط بحاجات Henderson:</b><br>' + esc(bed.henderson) + '</div>' +
+          '<button type="button" class="ward-btn pri" id="wsbar-ok" style="margin-top:10px">✅ تأكيد تسليم المناوبة (SBAR)</button>' +
+          '<div id="wsbar-fb"></div>';
       }
-      var good = pick === bed.ans;
-      WD.recordAnswer(good, bed.zone);
-      d.getElementById("wbed-fb").innerHTML =
-        '<div class="ward-exp">' + (good ? "✅ <b>تصرّف سريري سليم!</b> " : "❌ <b>انتبه:</b> ") + esc(bed.explain) + '</div>';
-      refreshAllUI();
-    };
+
+      openDrawer(bed.label, "الملف السريري المتكامل (EHR + SBAR)", "assets/avatars/a01.webp", tabsHtml + vitalsHtml + tabBody);
+
+      var bodyEl = d.getElementById("ward-dr-body");
+      bodyEl.onclick = function (e) {
+        var tb = e.target.closest && e.target.closest("[data-btab]");
+        if (tb) {
+          activeTab = tb.getAttribute("data-btab");
+          drawBed();
+          return;
+        }
+        var b = e.target.closest && e.target.closest("[data-wbo]");
+        if (b && !b.disabled) {
+          var pick = +b.getAttribute("data-wbo");
+          var btns = bodyEl.querySelectorAll("[data-wbo]");
+          for (var i = 0; i < btns.length; i++) {
+            btns[i].disabled = true;
+            if (i === bed.ans) btns[i].classList.add("ok");
+            else if (i === pick) btns[i].classList.add("bad");
+          }
+          var good = pick === bed.ans;
+          WD.recordAnswer(good, bed.zone);
+          d.getElementById("wbed-fb").innerHTML =
+            '<div class="ward-exp">' + (good ? "✅ <b>تصرّف سريري سليم!</b> " : "❌ <b>انتبه:</b> ") + esc(bed.explain) + '</div>';
+          refreshAllUI();
+          return;
+        }
+        var tr = e.target.closest && e.target.closest("[data-trap]");
+        if (tr) {
+          var act = tr.getAttribute("data-trap");
+          var okTrap = (act === "safe" && bed.orderTrap.isSafe) || (act === "stop" && !bed.orderTrap.isSafe);
+          WD.recordAnswer(okTrap, "سلامة الدواء");
+          d.getElementById("wtrap-fb").innerHTML =
+            '<div class="ward-exp">' + (okTrap ? "✅ <b>أحسنت! كشفت الفخ!</b> " : "❌ <b>انتبه:</b> ") + esc(bed.orderTrap.explain) + '</div>';
+          refreshAllUI();
+          return;
+        }
+        var sbtn = e.target.closest && e.target.closest("#wsbar-ok");
+        if (sbtn) {
+          sbtn.disabled = true;
+          WD.addLog("أنت", "أكّدت تسليم SBAR لـ " + bed.patient, "ok");
+          d.getElementById("wsbar-fb").innerHTML = '<div class="ward-exp">✅ تم توثيق تسليم SBAR في سجل الجناح!</div>';
+          refreshAllUI();
+        }
+      };
+    }
+    drawBed();
   }
 
   function openDrillModal(title, pool, opts) {
@@ -411,7 +564,7 @@
         var prog = WD.getPlanProgress();
         var msg = opts.isDailyPlan
           ? (prog.completed
-              ? "✅ ممتاز! أنهيت خطة اليوم بالكامل وتم تصفير الأخطاء التي أجبتها صح."
+              ? "🎉 ممتاز! أنهيت خطة اليوم بالكامل وتم تفعيل وضع الاحتفال وتصفير الأخطاء المصحّحة."
               : "أنجزت " + prog.doneCount + " من " + prog.total + " في خطة اليوم — يمكنك المتابعة في أي وقت.")
           : "تم تحديث مؤشرات الجاهزية والذاكرة في محطة التمريض.";
         openDrawer(title, "النتيجة", "assets/avatars/a04.webp",
@@ -470,32 +623,58 @@
     var st = WD.findStaff(staffId);
     var rep = findReportFor(staffId);
     if (!st) return;
-    if (!rep) {
-      openDrawer(st.name, st.role, st.av || "", '<p style="line-height:1.7">' + esc(st.lines[0]) + '</p>');
-      return;
-    }
-    var html =
-      '<div class="ward-rep-dr">' +
-        '<span class="ward-inb-tag">' + esc(rep.status) + '</span>' +
-        '<div class="ward-rep-blk"><b>🛠️ شو عمل اليوم:</b><p>' + esc(rep.did) + '</p></div>' +
-        '<div class="ward-rep-blk"><b>👁️ شو لاحظ:</b><p>' + esc(rep.saw) + '</p></div>' +
-        '<div class="ward-rep-blk zibda"><b>💡 الزبدة السريرية:</b><p>' + esc(rep.zibda) + '</p></div>' +
-      '</div>' +
-      '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">' +
-        (rep.q ? '<button type="button" class="ward-btn pri" id="wrep-q-btn">❓ جاوب سؤال التقرير</button>' : '') +
-        (st.kind === "teacher" ? '<button type="button" class="ward-btn" id="wrep-chat-btn">💬 افتح محادثة مباشرة مع ' + esc(st.name) + '</button>' : '') +
+    var pendingApps = WD.getPendingApprovals().filter(function (a) { return a.staffId === staffId; });
+    var appHtml = pendingApps.map(function (ap) {
+      return '<div class="ward-order-trap" data-drapp="' + esc(ap.id) + '">' +
+        '<b>⚠️ بانتظار موافقتك:</b>' +
+        '<p>' + esc(ap.title) + '</p>' +
+        '<small style="display:block;margin-bottom:8px;color:#99d5cf">' + esc(ap.detail) + '</small>' +
+        '<div style="display:flex;gap:8px">' +
+          '<button type="button" class="ward-btn sm pri" data-appact="approve">✅ اعتماد</button>' +
+          '<button type="button" class="ward-btn sm danger" data-appact="reject">⛔ إيقاف فوراً</button>' +
+        '</div>' +
       '</div>';
-    openDrawer(st.name, st.role, st.av || "", html);
-    var qb = d.getElementById("wrep-q-btn");
-    if (qb && rep.q) qb.onclick = function () {
-      openDrillModal("❓ سؤال " + st.name, [rep.q], { reportStaffId: staffId });
-    };
-    var cb = d.getElementById("wrep-chat-btn");
-    if (cb) cb.onclick = function () {
-      closeDrawer();
-      if (w.NursinTrioChat && w.NursinTrioChat.openModal) {
-        var tp = (w.NursinTrioChat.TOPICS && w.NursinTrioChat.TOPICS[staffId === "evy" ? 1 : staffId === "issam" ? 2 : 0]) || null;
-        w.NursinTrioChat.openModal(staffId, tp);
+    }).join("");
+
+    var bodyHtml = appHtml;
+    if (rep) {
+      bodyHtml +=
+        '<div class="ward-rep-dr">' +
+          '<span class="ward-inb-tag">' + esc(rep.status) + '</span>' +
+          '<div class="ward-rep-blk"><b>🛠️ شو عمل اليوم:</b><p>' + esc(rep.did) + '</p></div>' +
+          '<div class="ward-rep-blk"><b>👁️ شو لاحظ:</b><p>' + esc(rep.saw) + '</p></div>' +
+          '<div class="ward-rep-blk zibda"><b>💡 الزبدة السريرية:</b><p>' + esc(rep.zibda) + '</p></div>' +
+        '</div>' +
+        '<div style="display:flex;flex-direction:column;gap:8px;margin-top:12px">' +
+          (rep.q ? '<button type="button" class="ward-btn pri" id="wrep-q-btn">❓ جاوب سؤال التقرير</button>' : '') +
+          (st.kind === "teacher" ? '<button type="button" class="ward-btn" id="wrep-chat-btn">💬 افتح محادثة مباشرة مع ' + esc(st.name) + '</button>' : '') +
+        '</div>';
+    } else {
+      bodyHtml += '<p style="line-height:1.7">' + esc(st.lines[0]) + '</p>';
+    }
+    openDrawer(st.name, st.role, st.av || "", bodyHtml);
+
+    var drBody = d.getElementById("ward-dr-body");
+    drBody.onclick = function (e) {
+      var ab = e.target.closest && e.target.closest("[data-appact]");
+      if (ab) {
+        var box = ab.closest("[data-drapp]");
+        var apId = box.getAttribute("data-drapp");
+        var res = WD.resolveApproval(apId, ab.getAttribute("data-appact"));
+        box.innerHTML = '<div class="ward-exp">' + (res.ok ? "✅ <b>قرار سليم!</b> " : "❌ <b>انتبه:</b> ") + esc(res.explain) + '</div>';
+        refreshAllUI();
+        return;
+      }
+      if (e.target.closest && e.target.closest("#wrep-q-btn") && rep && rep.q) {
+        openDrillModal("❓ سؤال " + st.name, [rep.q], { reportStaffId: staffId });
+        return;
+      }
+      if (e.target.closest && e.target.closest("#wrep-chat-btn")) {
+        closeDrawer();
+        if (w.NursinTrioChat && w.NursinTrioChat.openModal) {
+          var tp = (w.NursinTrioChat.TOPICS && w.NursinTrioChat.TOPICS[staffId === "evy" ? 1 : staffId === "issam" ? 2 : 0]) || null;
+          w.NursinTrioChat.openModal(staffId, tp);
+        }
       }
     };
   }
@@ -546,12 +725,25 @@
     var prog = WD.getPlanProgress();
 
     if (shiftEl) {
+      var cmdPills = WD.SHIFTS.map(function (s) {
+        return '<button type="button" class="ward-rtab' + (s.id === sh.id ? " on" : "") + '" data-setshift="' + esc(s.id) + '">' + esc(s.shortLabel) + '</button>';
+      }).join("");
       shiftEl.innerHTML =
-        '<div class="ward-shift-info">' +
-          '<span class="ward-badge">' + esc(sh.badge) + '</span>' +
-          '<div><b>مناوبة اليوم: ' + esc(sh.title) + '</b><p>' + esc(sh.brief) + '</p></div>' +
+        '<div class="ward-shift-top">' +
+          '<div class="ward-shift-info">' +
+            '<span class="ward-badge">' + esc(sh.badge) + '</span>' +
+            '<div><b>مناوبة اليوم: ' + esc(sh.title) + '</b><p>' + esc(sh.brief) + '</p></div>' +
+          '</div>' +
+          '<a class="ward-btn sm" href="' + esc(sh.lessonHref) + '">📖 افتح الدرس</a>' +
         '</div>' +
-        '<a class="ward-btn sm" href="' + esc(sh.lessonHref) + '">📖 افتح الدرس</a>';
+        '<div class="ward-cmd-row"><span>🎯 كلّف الطاقم بموضوع:</span><div class="ward-rep-tabs">' + cmdPills + '</div></div>';
+      shiftEl.onclick = function (e) {
+        var b = e.target.closest && e.target.closest("[data-setshift]");
+        if (!b) return;
+        WD.assignShift(b.getAttribute("data-setshift"));
+        initActors();
+        refreshAllUI();
+      };
     }
 
     if (!host) return;
@@ -635,13 +827,47 @@
         '</div>';
     }
 
+    var appHost = d.getElementById("ward-approvals-host");
+    if (appHost) {
+      var apps = WD.getPendingApprovals();
+      if (!apps.length) {
+        appHost.innerHTML = '<p style="margin:0;font-size:12.5px;color:#6ee7b7">✅ كل قرارات وأوامر المناوبة معتمدة ومؤمّنة.</p>';
+      } else {
+        appHost.innerHTML = '<div class="ward-inbox-list">' + apps.map(function (ap) {
+          var st = WD.findStaff(ap.staffId);
+          return '<div class="ward-inb-item" data-appid="' + esc(ap.id) + '">' +
+            '<span class="ward-inb-tag">⚠️ ' + esc(st ? st.name : "الطاقم") + ' ناطر قرارك</span>' +
+            '<p class="ward-inb-q">' + esc(ap.title) + '</p>' +
+            '<small style="display:block;margin-bottom:7px;color:#99d5cf;font-size:11.5px">' + esc(ap.detail) + '</small>' +
+            '<div class="ward-inb-acts">' +
+              '<button type="button" class="ward-btn sm pri" data-appgo="approve">✅ اعتماد</button>' +
+              '<button type="button" class="ward-btn sm danger" data-appgo="reject">⛔ إيقاف فوراً</button>' +
+            '</div>' +
+          '</div>';
+        }).join("") + '</div>';
+        appHost.onclick = function (e) {
+          var btn = e.target.closest && e.target.closest("[data-appgo]");
+          if (!btn) return;
+          var card = btn.closest("[data-appid]");
+          var apId = card ? card.getAttribute("data-appid") : "";
+          var res = WD.resolveApproval(apId, btn.getAttribute("data-appgo"));
+          openDrawer("قرار رئيس الجناح", res.ok ? "تقييم القرار" : "مراجعة السلامة", "assets/avatars/a02.webp",
+            '<div class="ward-exp">' + (res.ok ? "✅ <b>قرار سليم 100٪!</b> " : "❌ <b>انتبه!</b> ") + esc(res.explain) + '</div>' +
+            '<button type="button" class="ward-btn pri" id="wapp-ok" style="margin-top:12px">متابعة</button>');
+          var okBtn = d.getElementById("wapp-ok");
+          if (okBtn) okBtn.onclick = closeDrawer;
+          refreshAllUI();
+        };
+      }
+    }
+
     var weakHost = d.getElementById("ward-brief-host");
     if (weakHost) {
       var weaks = WD.getWeakSummary();
       var prog = WD.getPlanProgress();
       var pctPlan = prog.total ? Math.round((prog.doneCount / prog.total) * 100) : 0;
       var btnLabel = prog.completed
-        ? "✅ خطة اليوم مكتملة (" + prog.doneCount + "/" + prog.total + ") · تدريب إضافي"
+        ? "🎉 خطة اليوم مكتملة (" + prog.doneCount + "/" + prog.total + ") · تدريب إضافي"
         : (prog.doneCount > 0
             ? "▶ كمّل خطة اليوم (" + prog.doneCount + "/" + prog.total + " منجز)"
             : "⚡ ابدأ خطة الـ 10 دقائق (" + prog.total + " أسئلة)");
@@ -691,11 +917,48 @@
         };
       }
     }
+
+    var logHost = d.getElementById("ward-log-host");
+    if (logHost) {
+      var logs = WD.getLogs().slice(0, 6);
+      logHost.innerHTML = '<ul class="ward-log-list">' + logs.map(function (lg) {
+        return '<li class="' + esc(lg.kind) + '"><small>' + esc(lg.t) + '</small><span><b>' + esc(lg.who) + ':</b> ' + esc(lg.text) + '</span></li>';
+      }).join("") + '</ul>';
+    }
   }
 
   function refreshAllUI() {
     renderSidebar();
     renderReports();
+  }
+
+  function askCoordinatorAI(question) {
+    var ansBox = d.getElementById("ward-ai-ans");
+    if (!ansBox) return;
+    var sh = WD.getShiftByDay();
+    ansBox.hidden = false;
+    ansBox.textContent = "⏳ أ. عثمان عم يكتب الجواب…";
+    WD.addLog("أنت", "سألت المنسّق: " + question.slice(0, 28), "info");
+    renderSidebar();
+
+    if ((w.navigator && w.navigator.onLine === false) || !w.fetch) {
+      ansBox.textContent = "أنت غير متصل حالياً؛ راجع بطاقة الزبدة بمناوبة «" + sh.title + "».";
+      return;
+    }
+    var sys = "أنت الأستاذ عثمان، المنسّق في محطة التمريض الذكية (nursin.store) لطلاب الـ LT في لبنان. المناوبة الحالية: " + sh.title + ". أجب باختصار ودقة طبية بالعربية اللبنانية مع المصطلحات الفرنسية.";
+    w.fetch(WORKER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", text: question }], context: sys })
+    }).then(function (r) {
+      if (!r.ok) throw 1;
+      return r.json();
+    }).then(function (j) {
+      var txt = String((j && j.text) || "").trim();
+      ansBox.textContent = txt || "تأكّد من مراجعة النقاط الأساسية لمناوبة " + sh.title + ".";
+    }).catch(function () {
+      ansBox.textContent = "تعذّر الاتصال بالمساعد حالياً — جرّب فتح محادثة الأستاذ مباشرة أو أعد المحاولة.";
+    });
   }
 
   function wireQuickButtons() {
@@ -733,6 +996,18 @@
         var allB = repTabs.querySelectorAll("[data-rfilt]");
         for (var i = 0; i < allB.length; i++) allB[i].classList.toggle("on", allB[i] === b);
         renderReports();
+      };
+    }
+
+    var aiForm = d.getElementById("ward-ai-form");
+    if (aiForm) {
+      aiForm.onsubmit = function (e) {
+        e.preventDefault();
+        var inp = d.getElementById("ward-ai-inp");
+        if (!inp || !inp.value.trim()) return;
+        var q = inp.value.trim();
+        inp.value = "";
+        askCoordinatorAI(q);
       };
     }
 
