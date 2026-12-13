@@ -108,6 +108,16 @@ test('pro-games.js & link-game.js: Escape, swipe in triage, finish shortcuts, ES
 
   const idxHtml = read('index.html');
   const gmsHtml = read('games.html');
-  assert.ok(idxHtml.includes('assets/home.js?v=20261214a') && idxHtml.includes('assets/home.css?v=20261214a'));
+  assert.ok(idxHtml.includes('assets/home.js?v=20261214b') && idxHtml.includes('assets/home.css?v=20261214b'));
   assert.ok(gmsHtml.includes('assets/link-game.js?v=20261214a') && gmsHtml.includes('assets/pro-games.js?v=20261214a'));
+});
+
+test('smooth app-feel CSS & smart DOM diffing', () => {
+  const uiCss = read('assets/ui.css');
+  const hmCss = read('assets/home.css');
+  const hmJs = read('assets/home.js');
+  assert.ok(uiCss.includes('touch-action:manipulation') && uiCss.includes('contain:layout style'));
+  assert.ok(uiCss.includes('@view-transition'));
+  assert.ok(hmCss.includes('touch-action:manipulation') && hmCss.includes('overscroll-behavior:contain'));
+  assert.ok(hmJs.includes('function switchTab(') && hmJs.includes('function setHtml('));
 });

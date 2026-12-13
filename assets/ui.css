@@ -25,14 +25,16 @@ body.ui main,body.ui .foot{position:relative}
 html.fr body.ui,html.fr .hznav,html.fr .hzsheet{font-family:"Cairo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 
 /* ---- glass surfaces (blur on the floating layers only) ---- */
+@media (prefers-reduced-motion:no-preference){@view-transition{navigation:auto}html{scroll-behavior:smooth}}
+body.ui a,body.ui button,body.ui summary,body.ui .btn,body.ui .chip,body.ui .opt,body.ui .htile,body.ui .gcard,body.ui .uirow,body.ui .sgchip{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .hznav,.hzsheet,body.ui .topbar{background:var(--hzglass2);border:1px solid var(--hzedge);box-shadow:var(--hzshadow),inset 0 1px 0 var(--hzhi)}
 @supports ((-webkit-backdrop-filter:blur(2px)) or (backdrop-filter:blur(2px))){
- .hznav{background:var(--hzglass);-webkit-backdrop-filter:blur(26px) saturate(180%);backdrop-filter:blur(26px) saturate(180%)}
- .hzsheet{background:var(--hzglass2);-webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%)}
- body.ui .topbar{background:var(--hzglass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%)}
+ .hznav{background:var(--hzglass);-webkit-backdrop-filter:blur(16px) saturate(165%);backdrop-filter:blur(16px) saturate(165%)}
+ .hzsheet{background:var(--hzglass2);-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%)}
+ body.ui .topbar{background:var(--hzglass);-webkit-backdrop-filter:blur(16px) saturate(165%);backdrop-filter:blur(16px) saturate(165%)}
 }
-.hznav .hzt,.hzmid,.hzsheet .it,.hzbtn,.hzavb,.uiback,.uiav,body.ui .btn,body.ui .chip,body.ui .opt,body.ui .htile,body.ui a.card,body.ui .uirow{transition:transform .25s cubic-bezier(.34,1.56,.64,1),background-color .15s,border-color .15s}
-.hznav .hzt:active,.hzmid:active,.hzsheet .it:active,.hzbtn:active,.hzavb:active,.uiback:active,.uiav:active,body.ui .btn:active,body.ui .chip:active,body.ui .htile:active,body.ui a.card:active,body.ui .uirow:active{transform:scale(.96)}
+.hznav .hzt,.hzmid,.hzsheet .it,.hzbtn,.hzavb,.uiback,.uiav,body.ui .btn,body.ui .chip,body.ui .opt,body.ui .htile,body.ui a.card,body.ui .uirow{transition:transform .12s cubic-bezier(.2,.8,.2,1),background-color .15s,border-color .15s}
+.hznav .hzt:active,.hzmid:active,.hzsheet .it:active,.hzbtn:active,.hzavb:active,.uiback:active,.uiav:active,body.ui .btn:active,body.ui .chip:active,body.ui .opt:active,body.ui .htile:active,body.ui a.card:active,body.ui .uirow:active{transform:scale(.965)}
 
 /* ---- ② the compact glass header (inner pages): back · title · the page's buttons · avatar ---- */
 body.ui .topbar{color:var(--hzink);border-width:0 0 1px;border-radius:0;box-shadow:0 6px 22px rgba(0,0,0,.06),inset 0 -1px 0 var(--hzline)}
@@ -77,7 +79,7 @@ body.ui .fr{color:var(--hzmut)}
 
 /* ---- ③ content: cards, lists, lessons (tinted glass, no blur) ---- */
 body.ui{--r:22px}
-body.ui .card,body.ui .qcard,body.ui details.topic,body.ui .htile,body.ui .gcard,body.ui .excard,body.ui .osmcard,body.ui .weak,body.ui .crow,body.ui .ercard{background:var(--uisurf);border:1px solid var(--hzedge);box-shadow:var(--hzshadow),inset 0 1px 0 var(--hzhi);border-radius:var(--r)}
+body.ui .card,body.ui .qcard,body.ui details.topic,body.ui .htile,body.ui .gcard,body.ui .excard,body.ui .osmcard,body.ui .weak,body.ui .crow,body.ui .ercard{background:var(--uisurf);border:1px solid var(--hzedge);box-shadow:var(--hzshadow),inset 0 1px 0 var(--hzhi);border-radius:var(--r);contain:layout style}
 html[data-theme=night] body.ui .card,html[data-theme=night] body.ui .qcard,html[data-theme=night] body.ui details.topic,html[data-theme=night] body.ui .htile,html[data-theme=night] body.ui .crow{background:var(--uisurf);border-color:var(--hzedge)}
 html[data-theme=minimal] body.ui .card,html[data-theme=minimal] body.ui .qcard,html[data-theme=minimal] body.ui details.topic,html[data-theme=minimal] body.ui .htile{border:1.5px solid #18181b;box-shadow:none}
 body.ui a.card:hover,body.ui .htile:hover{border-color:color-mix(in srgb,var(--hzacc) 45%,transparent)}
@@ -159,7 +161,7 @@ body.ui .cform textarea{border:0;background:transparent;box-shadow:none}
 
 /* the site's other sheets (goals, theme, nav) and overlays (flashcards, notes, search) in the same glass */
 body.ui .gsheet{background:var(--hzglass2);color:var(--hzink);border:1px solid var(--hzedge);box-shadow:var(--hzshadow),inset 0 1px 0 var(--hzhi);border-radius:30px}
-@supports ((-webkit-backdrop-filter:blur(2px)) or (backdrop-filter:blur(2px))){ body.ui .gsheet{-webkit-backdrop-filter:blur(30px) saturate(170%);backdrop-filter:blur(30px) saturate(170%)} }
+@supports ((-webkit-backdrop-filter:blur(2px)) or (backdrop-filter:blur(2px))){ body.ui .gsheet{-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%)} }
 html[data-theme=night] body.ui .gsheet{background:rgba(14,38,42,.92)}
 body.ui .gsheet{background:rgba(255,255,255,.93)}
 html[data-theme=night] body.ui .gsheet{background:rgba(14,38,42,.94)}
