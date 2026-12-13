@@ -930,7 +930,7 @@
     }
     return sh.n | 0;
   }
-  var homeTab = "path";
+  var homeTab = "all";
   function homeCss() {
     if (d.getElementById("hzv2css")) return;
     var s = d.createElement("style"); s.id = "hzv2css";
@@ -995,6 +995,7 @@
     var pb = (w.NursinPro && w.NursinPro.barHtml) ? w.NursinPro.barHtml() : "";
     return liveStoriesHtml() + pb +
       '<div class="hzv2-tabs" role="tablist">' +
+      '<button type="button" class="hzv2-tab' + (homeTab === "all" ? " on" : "") + '" data-hzt="all">🏠 ' + T("الكل", "Tout") + '</button>' +
       '<button type="button" class="hzv2-tab' + (homeTab === "path" ? " on" : "") + '" data-hzt="path">🧭 ' + T("مسار اليوم", "Parcours") + '</button>' +
       '<button type="button" class="hzv2-tab' + (homeTab === "subs" ? " on" : "") + '" data-hzt="subs">📚 ' + T("موادي", "Matières") + '</button>' +
       '<button type="button" class="hzv2-tab' + (homeTab === "more" ? " on" : "") + '" data-hzt="more">✨ ' + T("المزيد", "Plus") + '</button>' +
@@ -1011,7 +1012,7 @@
       seen[k] = 1;
       subj.push({ k: k, p: LS[k].href, e: LS[k].e || "📘", ar: LS[k].ar || k, fr: LS[k].fr || LS[k].ar || k, s: [k], g: LS[k].g || "linear-gradient(160deg,#14b8a6,#0f766e)" });
     });
-    return '<div class="hzsubs">' +
+    return '<div class="hzv2-sechd">📚 ' + T("موادي", "Matières") + '</div><div class="hzsubs">' +
       subj.map(function (s) {
         var xs = L.filter(function (l) { return s.s.indexOf(l.s) > -1 && l.score != null; }), pc = xs.length ? Math.round(xs.reduce(function (a, l) { return a + l.score; }, 0) / xs.length) : null;
         return '<a class="hzsc" href="' + s.p + '" style="background:' + s.g + '"><span class="art" aria-hidden="true"><i></i><i></i><span>' + s.e + "</span></span><b>" + esc(T(s.ar, s.fr)) + "</b><small>" +
@@ -1025,12 +1026,14 @@
     var arr = T("◀", "▶");
     return '<div class="hzv2-sechd">✨ ' + T("أدوات ومحتوى تفاعلي", "Outils & contenu") + '</div>' +
       '<div class="hzv2-qgrid">' +
+      '<a class="hzv2-qbtn" href="ward.html">🏥 <span>' + T("محطة التمريض الذكية", "Unité de soins") + '</span></a>' +
       '<a class="hzv2-qbtn" href="mindmap.html">🗺️ <span>' + T("الخرائط الذهنية", "Cartes mentales") + '</span></a>' +
       '<a class="hzv2-qbtn" href="podcast.html">🎙️ <span>' + T("البودكاست الصوتي", "Podcast") + '</span></a>' +
       '<a class="hzv2-qbtn" href="3d.html">🧊 <span>' + T("التشريح 3D", "Anatomie 3D") + '</span></a>' +
       '<a class="hzv2-qbtn" href="discuss.html">💬 <span>' + T("نقاش الطلاب", "Discussion") + '</span></a>' +
       '<a class="hzv2-qbtn" href="games.html">🎮 <span>' + T("ألعاب مراجعة", "Jeux") + '</span></a>' +
       '<a class="hzv2-qbtn" href="notes.html">📒 <span>' + T("ملاحظاتي", "Mes notes") + '</span></a>' +
+      '<a class="hzv2-qbtn" href="highlights.html">🖍️ <span>' + T("تعليماتي", "Mes surlignages") + '</span></a>' +
       '</div>' +
       '<div class="hzv2-sechd">🏆 ' + T("التحدّي والمتابعة", "Défis & suivi") + '</div>' +
       '<div class="hzmore-stack">' + plH +
@@ -1058,27 +1061,29 @@
       }
     }
   }
-  var lastTopH = "", lastPinH = "", lastSubsH = "", lastFootH = "", lastSugH = "";
+  var lastTopH = "", lastPinH = "", lastSubsH = "", lastPodH = "", lastFootH = "", lastSugH = "";
   function setHtml(el, h, prev) {
     if (!el || h === prev) return prev;
     el.innerHTML = h;
     return h;
   }
   function renderTabPanel(tab) {
-    if (tab === "path") {
+    if (tab === "all" || tab === "path") {
       var p = safePlan();
       var pathFallback = '<div class="bx" style="padding:14px;border-radius:14px;text-align:center"><p class="small">⚠️ صار تحديث ببيانات مسار اليوم.</p><button type="button" class="btn pri sm" data-hzresetpath>🔄 تحديث مسار اليوم</button></div>';
-      lastPinH = setHtml(parts.pin, safeH(function () { return pathHtml(p); }, pathFallback) + safeH(remHtml, ""), lastPinH);
-    } else if (tab === "subs") {
+      lastPinH = setHtml(parts.pin, safeH(rsmHtml, "") + safeH(function () { return pathHtml(p); }, pathFallback) + safeH(remHtml, ""), lastPinH);
+    }
+    if (tab === "all" || tab === "subs") {
       lastSubsH = setHtml(parts.subs, safeH(subsHtml, ""), lastSubsH);
-    } else if (tab === "more") {
-      if (parts.pod && parts.pod.innerHTML) parts.pod.innerHTML = "";
+    }
+    if (tab === "all" || tab === "more") {
+      lastPodH = setHtml(parts.pod, safeH(podCard, ""), lastPodH);
       lastFootH = setHtml(parts.foot, safeH(footHtml, ""), lastFootH);
       lastSugH = setHtml(parts.sug, safeH(sugHtml, ""), lastSugH);
     }
   }
   function switchTab(next) {
-    homeTab = next || "path";
+    homeTab = next || "all";
     if (!parts) { draw(); return; }
     var btns = parts.top ? parts.top.querySelectorAll("[data-hzt]") : [];
     for (var i = 0; i < btns.length; i++) {
@@ -1086,24 +1091,24 @@
       btns[i].classList.toggle("on", on);
       btns[i].setAttribute("aria-selected", on ? "true" : "false");
     }
-    parts.pin.hidden = homeTab !== "path";
-    parts.subs.hidden = homeTab !== "subs";
-    parts.extra.hidden = homeTab !== "more";
+    parts.pin.hidden = homeTab !== "all" && homeTab !== "path";
+    parts.subs.hidden = homeTab !== "all" && homeTab !== "subs";
+    parts.extra.hidden = homeTab !== "all" && homeTab !== "more";
     renderTabPanel(homeTab);
   }
   function draw() {
     if (!root) return;
     homeCss();
     if (!parts) {
-      root.innerHTML = '<div class="hztop"></div><section class="hzpath" id="path" aria-labelledby="hzpathh"><div class="hzpin"></div>' +
-        '<div class="hzextra" style="margin-top:6px"><div class="hzpodw"></div><div class="hzfoot"></div><div class="hzsugw" style="margin-top:10px"></div></div><div class="hzduelbox" id="hzduelbox" hidden></div></section><div class="hzsubw"></div>';
+      root.innerHTML = '<div class="hztop"></div><section class="hzpath" id="path" aria-labelledby="hzpathh"><div class="hzpin"></div><div class="hzsubw"></div>' +
+        '<div class="hzextra" style="margin-top:6px"><div class="hzpodw"></div><div class="hzfoot"></div><div class="hzsugw" style="margin-top:10px"></div></div><div class="hzduelbox" id="hzduelbox" hidden></div></section>';
       parts = { top: root.querySelector(".hztop"), pin: root.querySelector(".hzpin"), extra: root.querySelector(".hzextra"), pod: root.querySelector(".hzpodw"), foot: root.querySelector(".hzfoot"), duel: root.querySelector(".hzduelbox"), sug: root.querySelector(".hzsugw"), subs: root.querySelector(".hzsubw") };
       var du = d.getElementById("duel"); if (du) parts.duel.appendChild(du);
     }
     lastTopH = setHtml(parts.top, safeH(headHtml, "") + safeH(chipsHtml, ""), lastTopH);
-    parts.pin.hidden = homeTab !== "path";
-    parts.subs.hidden = homeTab !== "subs";
-    parts.extra.hidden = homeTab !== "more";
+    parts.pin.hidden = homeTab !== "all" && homeTab !== "path";
+    parts.subs.hidden = homeTab !== "all" && homeTab !== "subs";
+    parts.extra.hidden = homeTab !== "all" && homeTab !== "more";
     renderTabPanel(homeTab);
   }
   function openDuel(scroll) {
@@ -1117,7 +1122,7 @@
     var b;
     if ((b = t.closest("[data-hzresetpath]"))) { try { localStorage.removeItem(PK); } catch (x) {} draw(); return; }
     if ((b = t.closest("[data-hzt]"))) {
-      switchTab(b.getAttribute("data-hzt") || "path");
+      switchTab(b.getAttribute("data-hzt") || "all");
       return;
     }
     var p = lsGet(PK); if (!p || p.d !== today() || p.v !== V) return;
@@ -1301,7 +1306,7 @@
       '<button type="button" class="btn sm" style="background:#f59e0b;color:#111;border:0;font-weight:800;flex-shrink:0">▶ ' + esc(T("يلا عالدرس", "Go")) + '</button>';
     d.body.appendChild(t);
     var btn = t.querySelector("button");
-    if (btn) btn.onclick = function () { if (t.parentNode) t.parentNode.removeChild(t); homeTab = "path"; brkAct("go"); };
+    if (btn) btn.onclick = function () { if (t.parentNode) t.parentNode.removeChild(t); if (homeTab !== "all") switchTab("path"); brkAct("go"); };
     setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 18000);
   }
   function brkNotify(mins) {
