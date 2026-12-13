@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>🏥 محطة التمريض الذكية — دروس تمريض</title>
-<meta name="description" content="جناح مستشفى تعليمي تفاعلي حيّ للتحضير لامتحان الـ LT الرسمي: الأساتذة الـ 3، حالات طوارئ وICU حية، وصندوق المراجعة الصباحي.">
+<meta name="description" content="جناح مستشفى تعليمي تفاعلي حيّ للتحضير لامتحان الـ LT الرسمي: الأساتذة الـ 3، تقارير الطاقم وزبدة اليوم، حالات طوارئ وICU حية، وخطة الـ 10 دقائق.">
 <meta name="theme-color" content="#041316">
 <link rel="manifest" href="/manifest.json">
 <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
@@ -16,7 +16,7 @@
 <link rel="stylesheet" href="assets/style.css?v=20261124d">
 <link rel="stylesheet" href="assets/ui.css?v=20261031g">
 <link rel="stylesheet" href="assets/desk.css?v=20261031g">
-<link rel="stylesheet" href="assets/ward.css?v=20261213f">
+<link rel="stylesheet" href="assets/ward.css?v=20261214a">
 <script src="assets/lang.js?v=20261031g"></script>
 <script src="assets/gate.js?v=20261129a"></script>
 </head>
@@ -35,7 +35,7 @@
   <section class="ward-head">
     <div class="ward-title">
       <h1>🏥 محطة التمريض الذكية <span class="ward-pill live"><i class="ward-dot"></i> الجناح شغّال</span></h1>
-      <p>جناح مستشفى تعليمي حيّ مربوط بأخطائك الحقيقية وتقدّمك لامتحان الـ LT الرسمي</p>
+      <p>الطاقم كلّه بيشتغل اليوم تحت إيدك على مناوبة موحّدة: تقارير، زبدة طبية، وحلّ أخطاء الـ LT</p>
     </div>
     <div class="ward-head-badges">
       <a class="ward-pill" href="learn.html?mode=weekly">📅 دورة الأسبوع LT</a>
@@ -44,24 +44,40 @@
     </div>
   </section>
 
+  <section class="ward-shift-banner" id="ward-shift-banner" aria-label="مناوبة اليوم"></section>
+
   <div class="ward-grid">
-    <section class="ward-stage-card" aria-label="خريطة الجناح التفاعلية">
-      <div class="ward-stage-top">
-        <div class="ward-legend">
-          <span>👨‍⚕️ الأساتذة الـ 3</span>
-          <span>🧑‍⚕️ 4 متدربين</span>
-          <span>🛏️ 3 أسرّة طوارئ وICU</span>
+    <div class="ward-main-col">
+      <section class="ward-stage-card" aria-label="خريطة الجناح التفاعلية">
+        <div class="ward-stage-top">
+          <div class="ward-legend">
+            <span>👨‍⚕️ الأساتذة الـ 3</span>
+            <span>🧑‍⚕️ 4 متدربين</span>
+            <span>🛏️ 3 أسرّة طوارئ وICU</span>
+          </div>
         </div>
-      </div>
-      <div class="ward-canvas-box">
-        <canvas id="ward-canvas" width="800" height="560"></canvas>
-      </div>
-      <div class="ward-stage-hint">
-        <span>👆 اضغط على أي أستاذ، متدرب، أو سرير مريض لفتح الحوار أو الحالة السريرية فوراً</span>
-        <span>Retina Live Canvas</span>
-      </div>
-      <div class="ward-quick-entities" id="ward-quick-entities"></div>
-    </section>
+        <div class="ward-canvas-box">
+          <canvas id="ward-canvas" width="800" height="520"></canvas>
+        </div>
+        <div class="ward-stage-hint">
+          <span>👆 اضغط على أي أستاذ، متدرب، أو سرير لفتح تقريره أو حالته فوراً</span>
+          <span>Retina Live Canvas</span>
+        </div>
+        <div class="ward-quick-entities" id="ward-quick-entities"></div>
+      </section>
+
+      <section class="ward-card" aria-label="تقارير الطاقم وزبدة اليوم">
+        <div class="ward-chd">
+          <h2>📋 تقارير الطاقم وزبدة اليوم</h2>
+          <div class="ward-rep-tabs" id="ward-rep-tabs">
+            <button type="button" class="ward-rtab on" data-rfilt="all">الكل</button>
+            <button type="button" class="ward-rtab" data-rfilt="teachers">الأساتذة</button>
+            <button type="button" class="ward-rtab" data-rfilt="interns">المتدربين</button>
+          </div>
+        </div>
+        <div id="ward-reports-host"></div>
+      </section>
+    </div>
 
     <aside class="ward-side" aria-label="لوحة التحكم الدراسية">
       <section class="ward-card">
@@ -74,7 +90,7 @@
 
       <section class="ward-card">
         <div class="ward-chd">
-          <h2>☀️ اجتماع الصبح</h2>
+          <h2>☀️ اجتماع الصبح وخطة اليوم</h2>
           <span class="ward-badge warn">أضعف المواضيع</span>
         </div>
         <div id="ward-brief-host"></div>
@@ -129,7 +145,7 @@
 <script src="assets/weekly-exam.js?v=20261213f" defer></script>
 <script src="assets/weak.js?v=20261031g" defer></script>
 <script src="assets/srs.js?v=20261031g" defer></script>
-<script src="assets/ward-data.js?v=20261213f" defer></script>
-<script src="assets/ward-engine.js?v=20261213f" defer></script>
+<script src="assets/ward-data.js?v=20261214a" defer></script>
+<script src="assets/ward-engine.js?v=20261214a" defer></script>
 </body>
 </html>
