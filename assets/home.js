@@ -71,7 +71,93 @@
   var BACK = 14 * 60 + 30, MAXS = 7, MINS = 5;                     // back from the institute 2:30 PM (Beirut) · 5–7 steps
   // 29f (Abdullah, Nov 4 2026 12:15 PM «انت دمجن مع بعضن»): ONE list — the day's tasks first (📖 درس اليوم, 🏫 the class lesson, 🔁 the
   // pinned reviews, 📌 homework, ⭐ exams, 🎯, ⚔️, 🏁), then the rest of the path (🧑‍🏫 Osman, 💪, 🎮…); more than 7 → «+N كمان» (p.more)
-  var ORDER = { bus: -1, today: 0, cont: 0, "new": 0, cls: 0.5, rev: 1, due: 1.2, hw: 1.5, imp: 2, mid: 2.5, duel: 3, wex: 3.5, osm: 4, weak: 5, fade: 5, cvw: 5.2, cvn: 5.4, use: 6, quiz: 7, "case": 8, pomo: 9, wq: 5.1, game: 11, cards: 12, qall: 13, again: 14, hl: 15, xtra: 16 };
+  var ORDER = { bus: -1, today: 0, cont: 0, "new": 0, cls: 0.5, rev: 1, due: 1.2, hw: 1.5, custom: 1.6, imp: 2, mid: 2.5, duel: 3, wex: 3.5, osm: 4, weak: 5, fade: 5, cvw: 5.2, cvn: 5.4, use: 6, quiz: 7, "case": 8, pomo: 9, wq: 5.1, game: 11, cards: 12, qall: 13, again: 14, hl: 15, xtra: 16 };
+  var CTK = "nursin_custom_tasks_v1", SNK = "nursin_snooze_v1";
+  function cutStr(s, n) { return Array.from(String(s == null ? "" : s)).slice(0, n).join(""); }
+  function ctLoad() {
+    var arr = lsGet(CTK);
+    if (!Array.isArray(arr)) return [];
+    var now = Date.now(), cutTs = now - 14 * DAY;
+    return arr.filter(function (x) {
+      if (!x || typeof x !== "object" || !x.id) return false;
+      if (x.del && (+x.del || 0) < cutTs) return false;
+      return true;
+    }).slice(0, 30);
+  }
+  function ctSave(arr, skipPush) {
+    lsSet(CTK, (arr || []).slice(0, 30));
+    if (!skipPush) pushCustom(arr);
+  }
+  function ctMerge(loc, rem) {
+    var map = {}, order = [], add = function (x) {
+      if (!x || typeof x !== "object" || !x.id || !/^[\w-]{1,36}$/.test(String(x.id))) return;
+      var id = String(x.id), cur = map[id];
+      var n = { id: id, t: cutStr(String(x.t || "").trim(), 90), sub: cutStr(String(x.sub || "").trim(), 20), min: Math.max(2, Math.min(90, (+x.min | 0) || 10)), d: /^\d{4}-\d\d-\d\d$/.test(String(x.d || "")) ? String(x.d) : today(), at: +x.at || 0, doneAt: +x.doneAt || 0, del: +x.del || 0 };
+      if (!n.t && !n.del) return;
+      if (!cur) { map[id] = n; order.push(id); return; }
+      if (n.del > cur.del) cur.del = n.del;
+      if (n.at > cur.at && !cur.del) { cur.t = n.t || cur.t; cur.sub = n.sub; cur.min = n.min; cur.d = n.d; cur.at = n.at; }
+      if (n.doneAt > cur.doneAt) cur.doneAt = n.doneAt;
+    };
+    (Array.isArray(loc) ? loc : []).forEach(add);
+    (Array.isArray(rem) ? rem : []).forEach(add);
+    return order.map(function (id) { return map[id]; }).slice(0, 30);
+  }
+  function ctAdd(title, subj, mins) {
+    var t = cutStr(String(title || "").trim(), 90);
+    if (!t) return null;
+    var dk = today(), now = Date.now();
+    var item = { id: "c" + now.toString(36) + Math.floor(Math.random() * 36).toString(36), t: t, sub: cutStr(String(subj || "").trim(), 20), min: Math.max(2, Math.min(90, (+mins | 0) || 10)), d: dk, at: now, doneAt: 0, del: 0 };
+    var arr = ctLoad(); arr.unshift(item);
+    ctSave(arr);
+    return item;
+  }
+  function ctToggle(id) {
+    var arr = ctLoad(), ch = false, doneVal = 0;
+    arr.forEach(function (x) {
+      if (x.id === id && !x.del) {
+        x.doneAt = x.doneAt ? 0 : Date.now();
+        x.at = Date.now();
+        doneVal = x.doneAt;
+        ch = true;
+      }
+    });
+    if (ch) ctSave(arr);
+    return doneVal;
+  }
+  function ctDel(id) {
+    var arr = ctLoad(), ch = false;
+    arr.forEach(function (x) {
+      if (x.id === id && !x.del) { x.del = Date.now(); x.at = x.del; ch = true; }
+    });
+    if (ch) ctSave(arr);
+    return ch;
+  }
+  function ctActiveSteps() {
+    var dk = today();
+    return ctLoad().filter(function (x) {
+      if (x.del || !x.t) return false;
+      if (!x.doneAt) return true;
+      return dayOf(x.doneAt) === dk || x.d === dk;
+    }).map(function (x) {
+      return { k: "custom", e: "📝", id: x.id, n: x.t, subj: x.sub || "", min: x.min || 10, d: x.d, cf: x.d && x.d < dk && !x.doneAt ? x.d : "", at: x.at || 0, doneAt: x.doneAt || 0, pr: 1.6 };
+    });
+  }
+  function snoozeMap() {
+    var o = lsGet(SNK), dk = today();
+    return (o && o.d === dk && o.keys && typeof o.keys === "object") ? o : { d: dk, keys: {} };
+  }
+  function snoozeAdd(key) {
+    if (!key) return;
+    var o = snoozeMap();
+    o.keys[key] = Date.now();
+    lsSet(SNK, o);
+    var p = lsGet(PK); if (p && p.d === today()) push(p);
+  }
+  function snoozeClear() {
+    lsSet(SNK, { d: today(), keys: {} });
+    var p = lsGet(PK); if (p && p.d === today()) push(p);
+  }
   // ↩️ 29y: a step carried over from an earlier day (s.cf = the day it was planned) comes first — only the 🚌 morning ride stays above it
   function rank(s) { return s.cf && s.k !== "bus" ? -0.5 : ORDER[s.k] == null ? 99 : ORDER[s.k]; }
   function byOrder(a, b) { return rank(a) - rank(b); }
@@ -418,6 +504,7 @@
       case "duel": var tn = tnNow(); return !!(tn && tn.k && tn.k !== "todo");
       case "mid": var M = w.NursinMid; return !!(M && M.stepDone && M.stepDone(s.id, 0));
       case "hw": var HW = w.NursinHW; return !!(HW && HW.isDone(s.id));
+      case "custom": return !!s.doneAt || ctLoad().some(function (x) { return x.id === s.id && !x.del && !!x.doneAt; });
       case "use": if (s.f === "games") { var o = lsGet("nursin_study_v1"); if (o && o.td === p.d && (o.tg | 0) > 0) return true; } return useAt(s.f) > at;
       case "game": var o2 = lsGet("nursin_study_v1"); return !!(o2 && o2.td === p.d && (o2.tg | 0) > 0) || useAt("games") > at;
       case "cards": return useAt("cards") > at || (vis > 0 && back(vis));
@@ -441,11 +528,19 @@
   }
   /* ☁️ one path for all his devices: users/{uid}.dayPath {d, at, steps, done, ans} (no new rule: the owner may merge a field on his
      own profile — the same way lessonsRead / goalsList ride there). Same day: the plan made first wins, done ticks and answers merge. */
-  var pushT = 0;
+  var pushT = 0, pushCT = 0;
   function fbA() { var A = w.NursinFB; return A && A.user && A.fs && A.db ? A : null; }
+  function pushCustom(arr) {
+    if (!fbA()) return; clearTimeout(pushCT);
+    pushCT = setTimeout(function () {
+      var A = fbA(); if (!A) return;
+      try { A.fs.setDoc(A.fs.doc(A.db, "users", A.user.uid), { customTasks: (arr || ctLoad()).slice(0, 30) }, { merge: true }).catch(function () {}); } catch (e) {}
+    }, 1800);
+  }
   function push(p) {
     if (!fbA() || !p) return; clearTimeout(pushT);
-    pushT = setTimeout(function () { var A = fbA(); if (!A) return; try { A.fs.setDoc(A.fs.doc(A.db, "users", A.user.uid), { dayPath: { d: p.d, at: p.at, v: p.v, steps: p.steps, more: (p.more || []).slice(0, 12), done: p.done || {}, ans: p.ans || {}, cls: p.cls | 0, cv: p.cv | 0 } }, { merge: true }).catch(function () {}); } catch (e) {} }, 2500);
+    var sn = snoozeMap();
+    pushT = setTimeout(function () { var A = fbA(); if (!A) return; try { A.fs.setDoc(A.fs.doc(A.db, "users", A.user.uid), { dayPath: { d: p.d, at: p.at, v: p.v, steps: p.steps, more: (p.more || []).slice(0, 12), done: p.done || {}, ans: p.ans || {}, cls: p.cls | 0, cv: p.cv | 0, snooze: sn } }, { merge: true }).catch(function () {}); } catch (e) {} }, 2500);
   }
   function merge(p, r) {                                 // pure (tests): local plan p + the account's copy r → the day's plan
     if (!r || typeof r !== "object" || r.d !== (p && p.d) || r.v !== V || !Array.isArray(r.steps) || !r.steps.length) return { p: p, ch: false };
@@ -462,8 +557,19 @@
   function pull() {
     var A = fbA(); if (!A) return;
     A.fs.getDoc(A.fs.doc(A.db, "users", A.user.uid)).then(function (snap) {
-      var r = snap.exists() ? snap.data().dayPath : null, p = lsGet(PK); if (p && (p.d !== today() || p.v !== V)) p = null;
-      var m = merge(p, r); if (m.ch) { lsSet(PK, m.p); draw(); }
+      var data = snap.exists() ? (snap.data() || {}) : {};
+      var r = data.dayPath || null, p = lsGet(PK); if (p && (p.d !== today() || p.v !== V)) p = null;
+      var m = merge(p, r);
+      if (r && r.snooze && r.snooze.d === today() && r.snooze.keys) {
+        var sn = snoozeMap(), sk, snCh = false;
+        for (sk in r.snooze.keys) if (!sn.keys[sk]) { sn.keys[sk] = +r.snooze.keys[sk] || Date.now(); snCh = true; }
+        if (snCh) { lsSet(SNK, sn); m.ch = true; }
+      }
+      if (Array.isArray(data.customTasks)) {
+        var loc = ctLoad(), mg = ctMerge(loc, data.customTasks);
+        if (JSON.stringify(loc) !== JSON.stringify(mg)) { ctSave(mg, true); m.ch = true; }
+      }
+      if (m.ch) { lsSet(PK, m.p); draw(); }
       if (!r || r.d !== today() || (m.p && JSON.stringify(m.p.done) !== JSON.stringify(r.done || {}))) push(m.p || plan());
     }, function () {});
   }
@@ -491,6 +597,11 @@
     var xp = String(s.s || "").split(" · "), xl = xp.length > 2 ? xp[1] : "";
     return { t: xl ? T("إذا عندك وقت: ", "Si tu as le temps : ") + bidiT(esc(xl)) : T("إذا عندك وقت", "Si tu as le temps"), sub: esc(xl ? [xp[0]].concat(xp.slice(2)).join(" · ") : (s.s || "")) };
   }
+  function subjOf(k) {
+    if (!k) return null;
+    for (var i = 0; i < SUBJ.length; i++) if (SUBJ[i].k === k) return SUBJ[i];
+    return null;
+  }
   function texts0(s) {
     var nm = bidiT(esc(curName(s)));
     switch (s.k) {
@@ -516,6 +627,9 @@
         var HR = w.NursinHW && w.NursinHW.raw ? w.NursinHW.raw(s.id) : null, hn = (HR && HR.notefr && T("", "fr")) ? HR.notefr : s.note;   // built-in homework: its own French note
         return { tag: T("📌 تذكير بالوظيفة", "📌 Rappel de devoir"), t: T("وظيفة: ", "Devoir : ") + "<bdi data-nofr>" + esc(s.n).replace(/\([^()]{1,40}\)/g, function (m) { return '<span style="white-space:nowrap">' + m + "</span>"; }) + "</bdi>",   // Nov 1 2026: the teacher's title as written (isolated, never word-translated), the due date on its own line
           sub: ["📅 " + T("التسليم ", "À rendre le ") + dueTxt(s.due), SB ? esc(T(SB.ar, SB.fr || SB.ar)) : esc(s.subj || ""), hn ? "<span data-nofr>" + esc(hn) + "</span>" : ""].filter(Boolean).join(" · "), min: 2 };
+      case "custom": var CS = subjOf(s.subj);
+        return { tag: T("📝 مهمّتي الخاصة", "📝 Ma tâche"), t: bidiT(esc(s.n || "")),
+          sub: CS ? CS.e + " " + esc(T(CS.ar, CS.fr)) : T("مهمّة أضفتها لمسار اليوم", "Tâche ajoutée à ton parcours"), min: s.min || 10 };
       case "duel": return { tag: T("⭐ البطولة", "⭐ Le tournoi"), t: T("⚔️ دورك اليوم بالبطولة", "⚔️ C'est ton tour au tournoi") + (s.op ? T(" ضد ", " contre ") + "<bdi>" + esc(s.op) + "</bdi>" : ""), sub: T("٥ أسئلة بـ٨ دقايق، الرابح بيطلع عالدور الجاي", "5 questions en 8 minutes, le gagnant passe au tour suivant"), min: 4 };
       case "rev": var SR = w.NursinSRS, st = SR && SR.status ? SR.status() : { n: 0, nNew: 0, nOld: 0, planned: 0, total: 0 };
         return { tag: T("🔁 التكرار المتباعد", "🔁 Révision espacée"), n: st.n,
@@ -642,8 +756,10 @@
     return false;
   }
   function allSteps(p) {
-    var a = (p.steps || []).concat(p.more || []).filter(function (s) {
+    var snz = snoozeMap().keys || {};
+    var a = (p.steps || []).concat(p.more || []).concat(ctActiveSteps()).filter(function (s) {
       if (!s || !s.k) return false;
+      if (snz[skey(s)]) return false;
       if (s.k === "game" || s.k === "pomo" || s.k === "hl" || s.k === "xtra" || s.k === "duel") return false;
       if (s.k === "use" && (s.f === "games" || s.f === "highlights" || s.f === "notes")) return false;
       return true;
@@ -683,7 +799,29 @@
     (a || []).forEach(function (s) { (D[skey(s)] ? bot : top).push(s); });
     return top.concat(bot);
   }
-  var seenDone = null, justK = {};                                  // ⬇️ keys drawn as done last time → a just-ticked step slides in once (no loop)
+  var seenDone = null, justK = {}, addOpen = false;                // ⬇️ keys drawn as done last time → a just-ticked step slides in once (no loop)
+  function addFormHtml() {
+    if (!addOpen) return "";
+    var subOpts = '<option value="">' + esc(T("عام (بدون مادة)", "Général (sans matière)")) + "</option>" +
+      SUBJ.map(function (s) { return '<option value="' + esc(s.k) + '">' + s.e + " " + esc(T(s.ar, s.fr)) + "</option>"; }).join("");
+    return '<div class="bx hzcust-form" id="hzcust-form">' +
+      '<div class="hzcust-fh"><b>➕ ' + esc(T("أضف مهمّة لمسار اليوم", "Ajouter une tâche")) + '</b><button type="button" class="hzcust-x" data-hzaddclose aria-label="' + esc(T("إغلاق", "Fermer")) + '">✕</button></div>' +
+      '<input type="text" id="hzcust-inp" class="hzcust-inp" maxlength="90" placeholder="' + esc(T("مثلاً: تلخيص درس الـ ECG أو حل دورة 2022...", "Ex : Résumer la leçon ECG...")) + '">' +
+      '<div class="hzcust-row">' +
+        '<select id="hzcust-sub" class="hzcust-sel" aria-label="' + esc(T("المادة", "Matière")) + '">' + subOpts + '</select>' +
+        '<select id="hzcust-min" class="hzcust-sel hzcust-min" aria-label="' + esc(T("المدة", "Durée")) + '">' +
+          '<option value="5">' + esc(T("5 د", "5 min")) + '</option>' +
+          '<option value="10" selected>' + esc(T("10 د", "10 min")) + '</option>' +
+          '<option value="20">' + esc(T("20 د", "20 min")) + '</option>' +
+          '<option value="30">' + esc(T("30 د", "30 min")) + '</option>' +
+        '</select>' +
+      '</div>' +
+      '<div class="hzcust-acts">' +
+        '<button type="button" class="btn sm pri" data-hzcustsave>✅ ' + esc(T("أضف للمسار", "Ajouter")) + '</button>' +
+        '<button type="button" class="btn sm" data-hzaddclose>' + esc(T("إلغاء", "Annuler")) + '</button>' +
+      '</div>' +
+    '</div>';
+  }
   function pathHtml(p) {
     var D = p.done || {}, st = doneLast(allSteps(p), D), tot = st.length, dn = 0, cur = -1, i, k0;
     var was = seenDone; seenDone = {}; for (k0 in D) seenDone[k0] = 1; justK = {};
@@ -716,11 +854,16 @@
       fxH = '<div style="margin:4px 0 6px;text-align:start"><button type="button" class="btn sm" data-hzexfocus="on">🎯 ' + T("تفعيل وضع التركيز للامتحان", "Activer le mode examen") + "</button></div>";
     }
     var brkH = brkHtml(dn, all, cur);
-    var qbtn = !all && cur >= 0 ? '<div class="hzv2-act"><button type="button" class="btn pri" data-hzquick style="flex:1;min-width:155px;padding:10px 12px;font-weight:700;border-radius:13px">' + T("▶ ابدأ خطوة اليوم", "▶ Commencer") + '</button><button type="button" class="btn" data-hz5min style="padding:10px 11px;border-radius:13px;white-space:nowrap;font-weight:700">⚡ ' + T("٥ د", "5 min") + '</button><button type="button" class="btn" data-hzqbrk="5" title="' + T("بريك ٥ دقايق", "Pause 5 min") + '" style="padding:10px 11px;border-radius:13px;white-space:nowrap">☕</button></div>' : "";
+    var addBtn = '<button type="button" class="btn" data-hzaddopen title="' + esc(T("أضف مهمّة خاصة", "Ajouter une tâche")) + '" style="padding:10px 11px;border-radius:13px;white-space:nowrap;font-weight:700">➕ ' + T("مهمّة", "Tâche") + "</button>";
+    var qbtn = !all && cur >= 0
+      ? '<div class="hzv2-act"><button type="button" class="btn pri" data-hzquick style="flex:1;min-width:130px;padding:10px 12px;font-weight:700;border-radius:13px">' + T("▶ ابدأ خطوة اليوم", "▶ Commencer") + '</button><button type="button" class="btn" data-hz5min style="padding:10px 11px;border-radius:13px;white-space:nowrap;font-weight:700">⚡ ' + T("٥ د", "5 min") + '</button>' + addBtn + '<button type="button" class="btn" data-hzqbrk="5" title="' + T("بريك ٥ دقايق", "Pause 5 min") + '" style="padding:10px 11px;border-radius:13px;white-space:nowrap">☕</button></div>'
+      : '<div class="hzv2-act">' + addBtn + "</div>";
+    var snzCnt = Object.keys(snoozeMap().keys || {}).length;
+    var snzBar = snzCnt ? '<div class="hzsnz-bar"><span>⏭️ ' + esc(T("أجّلت " + snzCnt + (snzCnt === 1 ? " خطوة" : " خطوات") + " لبكرا", snzCnt + " étape(s) reportée(s) à demain")) + '</span><button type="button" class="btn sm" data-hzunsnooze>🔄 ' + esc(T("استرجاع الكل", "Tout restaurer")) + "</button></div>" : "";
     var h = '<div class="hzph hzv2-ph' + (all ? " all" : "") + '"><div class="hzrg">' + ring(dn, tot, 44) + '<div class="c"><b>' + dn + "/" + tot + "</b></div></div>" +
       '<div class="tx"><h2 id="hzpathh">' + T("🧭 مسار اليوم", "🧭 Parcours du jour") + '</h2><small>' + line + (mn ? ' · ⏱️ ' + mn + T(" د", " min") : "") + "</small></div></div>" +
-      fxH + qbtn + brkH;
-    h += stepsHtml(p, st, tot, dn, cur, D).replace('<ol class="hztl">', '<ol class="hztl' + (tot > 7 ? " hzlong" : "") + '">') + "</ol>";
+      fxH + qbtn + addFormHtml() + brkH;
+    h += stepsHtml(p, st, tot, dn, cur, D).replace('<ol class="hztl">', '<ol class="hztl' + (tot > 7 ? " hzlong" : "") + '">') + "</ol>" + snzBar;
     return h;
   }
   function stepsHtml(p, arr, tot, dn, cur, D) {
@@ -728,13 +871,26 @@
     for (i = 0; i < tot; i++) {
       var s = arr[i], x = texts(s), k = skey(s), st = D[k] ? "done" : i === cur ? "now" : "todo";
       if (s.bonus && st !== "done") st += " bonus";
+      var canSnz = !D[k] && !/^(bus|osm)$/.test(s.k);
+      var snzBtn = canSnz ? '<button type="button" class="hzsnz-btn" data-hzsnooze="' + esc(k) + '" title="' + esc(T("أجّل لبكرا", "Reporter à demain")) + '" aria-label="' + esc(T("أجّل لبكرا", "Reporter à demain")) + '">⏭️</button>' : "";
       h += '<li class="hzst ' + st + (s.k === "osm" ? " hzosmst" : "") + (D[k] && justK[k] ? " hzjust" : "") + '"><span class="nd" aria-hidden="true"><i>' + (D[k] ? "✓" : s.e) + "</i></span>";
       if (s.k === "osm" && ((st.indexOf("now") === 0) || openK === k || (fbQ && s.qs && s.qs.indexOf(fbQ) > -1))) { h += osmHtml(p, s, st.indexOf("now") === 0 ? "now" : D[k] ? "done" : "todo") + "</li>"; continue; }
+      if (s.k === "custom") {
+        var cs = subjOf(s.subj);
+        h += '<div class="bx hzhwbx hzcustbx"><span class="k"><span>' + (st.indexOf("now") === 0 ? "▶ " + T("هلّق", "Maintenant") + " • " : "") + x.tag + '</span><span class="mini">' + (D[k] ? T("✅ خلصت", "✅ Fait") : "~" + x.min + T(" د", " min")) + "</span></span>" +
+          (st.indexOf("now") === 0 ? "<h3>" + x.t + "</h3>" : "<b>" + x.t + "</b>") + "<small>" + x.sub + "</small>" +
+          '<span class="hzhwbt">' +
+            '<button type="button" class="btn sm hzhwok' + (D[k] ? " on" : "") + '" data-hzcustdone="' + esc(s.id) + '" aria-pressed="' + (D[k] ? "true" : "false") + '">' + (D[k] ? T("✅ خلصتها (تراجع)", "✅ Terminée") : T("خلصتها ✅", "Terminé ✅")) + "</button>" +
+            (cs && cs.p ? '<a class="btn sm hzhwgo" href="' + esc(cs.p) + '">' + cs.e + " " + esc(T("افتح المادة", "Ouvrir")) + "</a>" : "") +
+            '<button type="button" class="btn sm hzcust-del" data-hzcustdel="' + esc(s.id) + '" title="' + esc(T("حذف المهمّة", "Supprimer")) + '" aria-label="' + esc(T("حذف المهمّة", "Supprimer")) + '">🗑️</button>' +
+          "</span></div>" + snzBtn + "</li>";
+        continue;
+      }
       if (s.k === "hw") {                               // 📌 homework: not a link — the text + his own «سلّمتها ✅»
         h += '<div class="bx hzhwbx" id="hw"><span class="k"><span>' + (st.indexOf("now") === 0 ? "▶ " + T("هلّق", "Maintenant") + " • " : "") + x.tag + '</span><span class="mini">' + (D[k] ? T("✅ سلّمتها", "✅ Rendu") : "") + "</span></span><b data-nofr>" + x.t + "</b>" + (x.sub ? "<small data-nofr>" + x.sub + "</small>" : "") +
           '<span class="hzhwbt"><a class="btn sm hzhwgo" href="homework.html?id=' + encodeURIComponent(s.id) + '" data-step="' + esc(k) + '">' + T("📄 الأسئلة", "📄 Questions") + "</a>" +   // Nov 1 2026: opens the homework page (questions + the teacher's photo)
           '<a class="btn sm hzhwosm" href="tutor.html?hw=' + encodeURIComponent(s.id) + '" data-step="' + esc(k) + '">' + T("🧑‍🏫 اشرحلي مع عثمان", "🧑‍🏫 Explique-moi avec Osman") + "</a>" +   // Nov 1 2026 (28m): Osman explains it, he tries, Osman corrects
-          '<button type="button" class="btn sm hzhwok' + (D[k] ? " on" : "") + '" data-hzhw="' + esc(s.id) + '" aria-pressed="' + (D[k] ? "true" : "false") + '">' + (D[k] ? T("✅ سلّمتها", "✅ Rendu") : T("سلّمتها ✅", "Je l'ai rendu ✅")) + "</button></span></div></li>";
+          '<button type="button" class="btn sm hzhwok' + (D[k] ? " on" : "") + '" data-hzhw="' + esc(s.id) + '" aria-pressed="' + (D[k] ? "true" : "false") + '">' + (D[k] ? T("✅ سلّمتها", "✅ Rendu") : T("سلّمتها ✅", "Je l'ai rendu ✅")) + "</button></span></div>" + snzBtn + "</li>";
         continue;
       }
       if (s.k === "rev") {                              // 🔁 pinned: N today + what is coming + «شو هيدا؟» (not one big link: two buttons inside)
@@ -742,14 +898,14 @@
         h += '<div class="bx hzhwbx hzrevbx' + (x.n ? " hot" : "") + '"><span class="k"><span>' + (st.indexOf("now") === 0 ? "▶ " + T("هلّق", "Maintenant") + " • " : "") + x.tag + '</span><span class="mini">' + (D[k] ? T("✅ خلصت", "✅ Fait") : "~" + x.min + T(" د", " min")) + "</span></span>" +
           (st.indexOf("now") === 0 ? "<h3>" + x.t + "</h3>" : "<b>" + x.t + "</b>") + "<small>" + x.sub + "</small>" + (nl ? '<small class="hzrevnx">' + esc(nl) + "</small>" : "") +
           '<span class="hzhwbt">' + (x.n ? '<a class="btn sm pri hzrevgo" href="' + esc(s.href) + '" data-step="' + esc(k) + '">' + T("▶ راجع هلّق", "▶ Réviser") + "</a>" : "") +
-          '<button type="button" class="btn sm" data-srswhat>' + T("شو هيدا؟", "C'est quoi ?") + "</button></span></div></li>";
+          '<button type="button" class="btn sm" data-srswhat>' + T("شو هيدا؟", "C'est quoi ?") + "</button></span></div>" + snzBtn + "</li>";
         continue;
       }
       var duel = s.k === "duel";
       h += (duel ? '<button type="button" class="bx" data-hzduel data-step="' + esc(k) + '">' : '<a class="bx" href="' + esc(s.href) + '" data-step="' + esc(k) + '">') + '<span class="k"><span>' + (st.indexOf("now") === 0 ? "▶ " + T("هلّق", "Maintenant") + " • " : "") + x.tag + '</span><span class="mini">' +
         (D[k] ? T("✅ خلصت", "✅ Fait") : "~" + x.min + T(" د", " min")) + "</span></span>" +
         (st.indexOf("now") === 0 ? "<h3>" + x.t + "</h3>" + (x.sub ? "<p>" + x.sub + "</p>" : "") + '<span class="nowft"><small>' + T("الخطوة ", "Étape ") + (i + 1) + T(" من ", " sur ") + tot + '</small><span class="go">' + (dn ? T("كمّل", "Continuer") : T("ابدأ", "Commencer")) + " " + CHEV + "</span></span>"
-          : "<b>" + x.t + "</b>" + (x.sub && s.k !== "osm" && (s.k === "bus" || s.k === "weak" || s.k === "use" || s.k === "cls" || s.k === "imp" || s.k === "mid") ? "<small>" + x.sub + "</small>" : "")) + (duel ? "</button>" : "</a>") + "</li>";
+          : "<b>" + x.t + "</b>" + (x.sub && s.k !== "osm" && (s.k === "bus" || s.k === "weak" || s.k === "use" || s.k === "cls" || s.k === "imp" || s.k === "mid") ? "<small>" + x.sub + "</small>" : "")) + (duel ? "</button>" : "</a>") + snzBtn + "</li>";
     }
     return h;
   }
@@ -943,10 +1099,30 @@
       return;
     }
     var p = lsGet(PK); if (!p || p.d !== today() || p.v !== V) return;
-    if ((b = t.closest("[data-hzt]"))) {
-      homeTab = b.getAttribute("data-hzt") || "path";
-      draw();
+    if ((b = t.closest("[data-hzaddopen]"))) { addOpen = !addOpen; draw(); var inp0 = d.getElementById("hzcust-inp"); if (inp0) try { inp0.focus(); } catch (x) {} return; }
+    if ((b = t.closest("[data-hzaddclose]"))) { addOpen = false; draw(); return; }
+    if ((b = t.closest("[data-hzcustsave]"))) {
+      var inp = d.getElementById("hzcust-inp"), sb = d.getElementById("hzcust-sub"), mn = d.getElementById("hzcust-min");
+      if (inp && ctAdd(inp.value, sb ? sb.value : "", mn ? mn.value : 10)) { addOpen = false; draw(); }
+      else if (inp) try { inp.focus(); } catch (x) {}
       return;
+    }
+    if ((b = t.closest("[data-hzcustdone]"))) {
+      var cid = b.getAttribute("data-hzcustdone"), dval = ctToggle(cid);
+      p.done = p.done || {};
+      if (dval) p.done["custom:" + cid] = dval; else delete p.done["custom:" + cid];
+      save(p); draw(); return;
+    }
+    if ((b = t.closest("[data-hzcustdel]"))) {
+      var did = b.getAttribute("data-hzcustdel");
+      if (ctDel(did)) { if (p.done) delete p.done["custom:" + did]; save(p); draw(); }
+      return;
+    }
+    if ((b = t.closest("[data-hzsnooze]"))) {
+      snoozeAdd(b.getAttribute("data-hzsnooze")); draw(); return;
+    }
+    if ((b = t.closest("[data-hzunsnooze]"))) {
+      snoozeClear(); draw(); return;
     }
     if ((b = t.closest("[data-hzprogo]"))) {
       var fName = b.getAttribute("data-hzprogo");
@@ -1208,13 +1384,20 @@
     draw();
     setInterval(brkTick, 1000);
     root.addEventListener("click", stepClick);          // the [data-hz] buttons (avatar, 🔔, search, chips, «الكل») are handled by assets/ui.js
+    root.addEventListener("keydown", function (e) {
+      if (e.target && e.target.id === "hzcust-inp" && e.key === "Enter") {
+        e.preventDefault();
+        var sb = root.querySelector("[data-hzcustsave]");
+        if (sb) sb.click();
+      }
+    });
     var t = 0, redraw = function () { clearTimeout(t); t = setTimeout(draw, 60); };
     ["nursin:ret", "nursin:srs", "nursin:me", "nursin:wexam", "nursin:theme", "nursin:avatar", "nursin:name", "nursin:goals", "nursin:tourney", "nursin:lesson-read", "nursin:weekles", "nursin:use", "nursin:study", "nursin:rest", "nursin:mid", "nursin:hw", "nursin:rem", "nursin:podcast", "nursin:pro", "nursin:planner", "nursin:live-peers", "nursin:explan"].forEach(function (ev) { d.addEventListener(ev, redraw); });
     d.addEventListener("nursin:auth", function (e) { redraw(); if (e.detail && e.detail.signedIn) setTimeout(pull, 1200); });
     d.addEventListener("nursin:tile", function (e) { var x = e.detail || {}; if (x.k === "cq") { cqItems = (x.items || []).map(function (y) { return { k: "cq:" + (y.href || y.n), e: y.e || "📝", n: y.n, s: y.s, href: y.href, done: !!y.done }; }); redraw(); } });
     d.addEventListener("visibilitychange", function () { if (!d.hidden) redraw(); });
     w.addEventListener("pageshow", redraw); w.addEventListener("focus", redraw);
-    w.addEventListener("storage", function (e) { if (e.key === PK || e.key === AK || e.key === "nursin_ret_v1" || e.key === "nursin_srs_v1" || e.key === "nursin_srs_v2" || e.key === "nursin_read_v1" || e.key === "nursin_use_v1") redraw(); });
+    w.addEventListener("storage", function (e) { if (e.key === PK || e.key === AK || e.key === CTK || e.key === SNK || e.key === "nursin_ret_v1" || e.key === "nursin_srs_v1" || e.key === "nursin_srs_v2" || e.key === "nursin_read_v1" || e.key === "nursin_use_v1") redraw(); });
     setTimeout(redraw, 1500); setTimeout(redraw, 4000);       // the bell, the streak and the profile arrive a bit later
     setInterval(function () { if (!d.hidden) redraw(); }, 5 * 60e3);   // ⏰ 2:30 PM on a class day: «راجع درس اليوم» joins by itself
     if (location.hash === "#avatar") setTimeout(function () { if (U().picker) U().picker(null); try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }, 700);
@@ -1227,7 +1410,7 @@
     w.addEventListener("hashchange", pathH); if (location.hash === "#path") { setTimeout(pathH, 400); setTimeout(pathH, 1200); }
   }
   var UI = U();
-  w.HomePath = { inlineHref: inlineHref, learnHref: learnHref, embUrl: embUrl, bidiT: bidiT, openSheet: openSheet, closeSheet: closeSheet, carryOf: carryOf, carryMerge: carryMerge, carryTag: carryTag, carryClean: carryClean, rank: rank, busOn: busOn, todayNow: todayNow, lessonsNow: lessonsNow, remHtml: remHtml, pathHtml: pathHtml, buildAll: buildAll, ORDER: ORDER, allSteps: allSteps, doneLast: doneLast, isDoneS: isDoneS, ruleNow: ruleNow, evHits: evHits, shCheck: shCheck, RULE: RULE, sugHtml: sugHtml, SUGK: SUGK, build: build, plan: plan, isDone: isDone, refreshDone: refreshDone, merge: merge, skey: skey, usePick: usePick, weakPick: weakPick, classNewest: classNewest, afterClass: afterClass, openDuel: openDuel, V: V, MAXS: MAXS, MINS: MINS, ALL: UI.ALL, SUBJ: SUBJ, KEY: PK, AKEY: AK, setAvatar: UI.setAvatar, avUrl: UI.avUrl, AVN: UI.AVN, shrink: UI.shrink, texts: texts, greet: greet, open: UI.open, picker: UI.picker, close: UI.close };
+  w.HomePath = { inlineHref: inlineHref, learnHref: learnHref, embUrl: embUrl, bidiT: bidiT, openSheet: openSheet, closeSheet: closeSheet, carryOf: carryOf, carryMerge: carryMerge, carryTag: carryTag, carryClean: carryClean, rank: rank, busOn: busOn, todayNow: todayNow, lessonsNow: lessonsNow, remHtml: remHtml, pathHtml: pathHtml, buildAll: buildAll, ORDER: ORDER, allSteps: allSteps, doneLast: doneLast, isDoneS: isDoneS, ruleNow: ruleNow, evHits: evHits, shCheck: shCheck, RULE: RULE, sugHtml: sugHtml, SUGK: SUGK, build: build, plan: plan, isDone: isDone, refreshDone: refreshDone, merge: merge, skey: skey, usePick: usePick, weakPick: weakPick, classNewest: classNewest, afterClass: afterClass, openDuel: openDuel, ctAdd: ctAdd, ctToggle: ctToggle, ctDel: ctDel, ctLoad: ctLoad, ctMerge: ctMerge, snoozeAdd: snoozeAdd, snoozeClear: snoozeClear, snoozeMap: snoozeMap, V: V, MAXS: MAXS, MINS: MINS, ALL: UI.ALL, SUBJ: SUBJ, KEY: PK, AKEY: AK, setAvatar: UI.setAvatar, avUrl: UI.avUrl, AVN: UI.AVN, shrink: UI.shrink, texts: texts, greet: greet, open: UI.open, picker: UI.picker, close: UI.close };
   if (!d || !d.getElementById) return;
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", function () { setTimeout(init, 0); }); else setTimeout(init, 0);
 })(typeof window !== "undefined" ? window : this, typeof document !== "undefined" ? document : null);

@@ -9164,6 +9164,7 @@ test('#420 31g 🎤 voice: iPhone / Safari → ar-SA first then fr-FR (ar-LB is 
   assert.ok(/setTimeout\(function \(\) \{ on = false; try \{ rec && rec\.stop\(\); \} catch \(e\) \{\} setTimeout\(finish, 1500\); stopping = false; \}, 1200\)/.test(js), 'keeps listening 1.2 s after ⏹️');
   assert.ok(!/=>|`|\blet\b|\bconst\b|\?\.|\?\?/.test(js), 'ES2017-safe for iOS 12');
   const c = {}; new Function('window', read('assets/whatsnew-data.js'))(c);
-  assert.strictEqual(c.NURSIN_WHATSNEW[0].id, '31g'); assert.strictEqual(c.NURSIN_WHATSNEW[0].date, '2026-11-08'); assert.strictEqual(c.NURSIN_WHATSNEW[0].link, 'discuss.html');
-  assert.strictEqual(c.NURSIN_WHATSNEW[0].text, '💬 حسين صار أذكى: بيجاوب أسئلتك، وإذا قلتلو ما بعرف بيشرحلك، وما عاد يبعتك على درس تاني عالفاضي، والفويس صار يسمع أحسن');
+  const e31g = c.NURSIN_WHATSNEW.find(x => x.id === '31g');
+  assert.ok(e31g); assert.strictEqual(e31g.date, '2026-11-08'); assert.strictEqual(e31g.link, 'discuss.html');
+  assert.strictEqual(e31g.text, '💬 حسين صار أذكى: بيجاوب أسئلتك، وإذا قلتلو ما بعرف بيشرحلك، وما عاد يبعتك على درس تاني عالفاضي، والفويس صار يسمع أحسن');
 });

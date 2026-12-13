@@ -233,3 +233,17 @@ html.nzshon,html.nzshon body{overflow:hidden}
 .hz .hzdcard .tx b{display:block;font-size:14.5px;color:var(--hzink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hz .hzdcard .tx span{display:block;font-size:12.5px;color:var(--hzmut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hz .hzdcard .go{flex:0 0 auto;height:34px;padding:0 14px;border-radius:99px;display:inline-flex;align-items:center;font-weight:800;font-size:13.5px;color:#fff;background:linear-gradient(135deg,#7c3aed,#0f766e)}
+
+/* ➕ custom tasks & ⏭️ snooze (assets/home.js) */
+.hzcust-form{margin:6px 0 10px;padding:12px 13px;border-radius:18px;background:var(--hzbox);border:1px solid color-mix(in srgb,var(--hzacc) 38%,transparent);box-shadow:var(--hzshadow)}
+.hzcust-fh{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;font-size:14px}
+.hzcust-x{width:30px;height:30px;border-radius:50%;border:1px solid var(--hzedge);background:var(--hzbg);color:inherit;font-size:13px;display:grid;place-items:center}
+.hzcust-inp{width:100%;padding:9px 11px;border-radius:12px;border:1px solid var(--hzedge);background:var(--hzbg);color:var(--hzink);font:inherit;font-size:14px;margin-bottom:8px}
+.hzcust-row{display:flex;gap:8px;margin-bottom:9px}
+.hzcust-sel{flex:1;min-width:0;padding:8px 10px;border-radius:12px;border:1px solid var(--hzedge);background:var(--hzbg);color:var(--hzink);font:inherit;font-size:13px}
+.hzcust-min{flex:0 0 92px}
+.hzcust-acts{display:flex;gap:8px;align-items:center}
+.hzcust-del{padding-inline:10px!important;opacity:.78}
+.hzsnz-btn{flex:0 0 auto;align-self:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--hzedge);background:var(--hzbox);color:var(--hzmut);font-size:13px;display:grid;place-items:center;padding:0;opacity:.75;transition:opacity .15s,transform .15s}
+.hzsnz-btn:hover,.hzsnz-btn:active{opacity:1;transform:scale(.95)}
+.hzsnz-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 2px 4px;padding:8px 12px;border-radius:14px;background:var(--hzbox);border:1px dashed var(--hzedge);font-size:12.5px;font-weight:700;color:var(--hzmut)}

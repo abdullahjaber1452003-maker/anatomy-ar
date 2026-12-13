@@ -360,10 +360,16 @@
       if (w.NursinStudy) {
         w.NursinStudy.activity("game", pts, "سلسلة الإنقاذ", d.getElementById("gpts"));
       }
+      var finKey = function (e) {
+        if (area.hidden || !d.getElementById("lg-again")) { d.removeEventListener("keydown", finKey); return; }
+        if (e.key === "Escape") { e.preventDefault(); d.removeEventListener("keydown", finKey); doExitFs(); area.hidden = true; area.innerHTML = ""; }
+        else if (e.key === "Enter" || e.key === "r" || e.key === "R") { e.preventDefault(); d.removeEventListener("keydown", finKey); openLinkGame(); }
+      };
+      d.addEventListener("keydown", finKey);
       var ag = d.getElementById("lg-again");
-      if (ag) ag.onclick = openLinkGame;
+      if (ag) ag.onclick = function () { d.removeEventListener("keydown", finKey); openLinkGame(); };
       var bk = area.querySelector("[data-back]");
-      if (bk) bk.addEventListener("click", function () { doExitFs(); area.hidden = true; area.innerHTML = ""; });
+      if (bk) bk.addEventListener("click", function () { d.removeEventListener("keydown", finKey); doExitFs(); area.hidden = true; area.innerHTML = ""; });
       var cardBest = d.querySelector('[data-linkgame] .gbest');
       if (cardBest) cardBest.textContent = "أحسن نتيجة: " + getBest();
     }

@@ -216,9 +216,15 @@
     if (w.NursinStudy) {
       w.NursinStudy.activity("game", pts, title, d.getElementById("gpts"));
     }
+    var finKey = function (e) {
+      if (area.hidden || !d.getElementById("pg-again")) { d.removeEventListener("keydown", finKey); return; }
+      if (e.key === "Escape") { e.preventDefault(); d.removeEventListener("keydown", finKey); exitFs(area); area.hidden = true; area.innerHTML = ""; }
+      else if (e.key === "Enter" || e.key === "r" || e.key === "R") { e.preventDefault(); d.removeEventListener("keydown", finKey); replayFn(); }
+    };
+    d.addEventListener("keydown", finKey);
     var ag = d.getElementById("pg-again");
-    if (ag) ag.onclick = replayFn;
-    var bk = area.querySelector("[data-back]"); if (bk) bk.addEventListener("click", function () { exitFs(area); area.hidden = true; area.innerHTML = ""; });
+    if (ag) ag.onclick = function () { d.removeEventListener("keydown", finKey); replayFn(); };
+    var bk = area.querySelector("[data-back]"); if (bk) bk.addEventListener("click", function () { d.removeEventListener("keydown", finKey); exitFs(area); area.hidden = true; area.innerHTML = ""; });
     var cb = d.querySelector('[data-progame="' + key + '"] .gbest');
     if (cb) cb.textContent = "أحسن نتيجة: " + getBest(key);
   }
@@ -326,13 +332,32 @@
       raf = w.requestAnimationFrame ? w.requestAnimationFrame(tick) : setTimeout(tick, 30);
     }
 
+    var sx = 0, sy = 0, swiping = false;
+    function onTouchStart(e) {
+      if (paused || !e.touches || !e.touches[0]) return;
+      if (e.target && e.target.closest && e.target.closest("#tr-arena")) {
+        sx = e.touches[0].clientX; sy = e.touches[0].clientY; swiping = true;
+      }
+    }
+    function onTouchEnd(e) {
+      if (!swiping || paused || !e.changedTouches || !e.changedTouches[0]) { swiping = false; return; }
+      swiping = false;
+      var dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) < 36 && Math.abs(dy) < 36) return;
+      if (Math.abs(dx) > Math.abs(dy)) pickLane(dx < 0 ? 0 : 3);
+      else pickLane(dy < 0 ? 1 : 2);
+    }
+
     function cleanup() {
       if (w.cancelAnimationFrame && raf) w.cancelAnimationFrame(raf);
       if (keyBound) d.removeEventListener("keydown", keyBound);
+      area.removeEventListener("touchstart", onTouchStart);
+      area.removeEventListener("touchend", onTouchEnd);
     }
 
     keyBound = function (e) {
       if (area.hidden || !d.getElementById("tr-lanes")) return;
+      if (e.key === "Escape") { e.preventDefault(); cleanup(); exitFs(area); area.hidden = true; area.innerHTML = ""; return; }
       var map = { ArrowLeft: 0, "1": 0, ArrowUp: 1, "2": 1, ArrowDown: 2, "3": 2, ArrowRight: 3, "4": 3 };
       if (e.key in map) { e.preventDefault(); pickLane(map[e.key]); }
     };
@@ -343,6 +368,8 @@
       if (e.target.id === "pg-exit") { cleanup(); exitFs(area); area.hidden = true; area.innerHTML = ""; }
     };
 
+    area.addEventListener("touchstart", onTouchStart, { passive: true });
+    area.addEventListener("touchend", onTouchEnd, { passive: true });
     d.addEventListener("keydown", keyBound);
     render();
     area.scrollIntoView({ block: "start", behavior: "smooth" });
@@ -436,6 +463,7 @@
 
     keyBound = function (e) {
       if (area.hidden || !d.getElementById("dt-grid")) return;
+      if (e.key === "Escape") { e.preventDefault(); cleanup(); exitFs(area); area.hidden = true; area.innerHTML = ""; return; }
       if (e.key >= "1" && e.key <= "4") {
         if (locked) return;
         e.preventDefault();
@@ -585,6 +613,7 @@
 
     keyBound = function (e) {
       if (area.hidden || !d.getElementById("sr-grid")) return;
+      if (e.key === "Escape") { e.preventDefault(); cleanup(); exitFs(area); area.hidden = true; area.innerHTML = ""; return; }
       if (e.key >= "1" && e.key <= "3") {
         if (locked) return;
         e.preventDefault();
