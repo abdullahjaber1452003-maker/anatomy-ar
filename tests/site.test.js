@@ -2934,7 +2934,7 @@ test('📋 «الكل» lists every page of the site, every link resolves; subje
   for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html') && !['404.html', 'admin.html', 'index.html'].includes(f))) assert.ok(pagesLinked.has(p), p + ' reachable from «الكل»');
   assert.deepStrictEqual(Array.from(H.ALL, g => g.k), ['learn', 'study', 'community', 'account'], '🗂️ Nov 1: four folding groups');
   for (const s of H.SUBJ) assert.ok(fs.existsSync(path.join(SITE, s.p)), s.p);
-  for (const it of H.ALL[0].items) assert.ok(['medsurg.html', 'cardio.html', 'neuro.html', 'henderson.html', 'medsurg.html#iv', 'rea.html', 'pharma.html', 'law.html', 'mgmt.html', 'quality.html', 'geri.html', 'community.html', '3d.html'].includes(it[0]), 'lessons incl. Med-Surg groups');
+  for (const it of H.ALL[0].items) assert.ok(['medsurg.html', 'cardio.html', 'neuro.html', 'henderson.html', 'medsurg.html#iv', 'rea.html', 'pharma.html', 'law.html', 'mgmt.html', 'quality.html', 'geri.html', 'preventive.html', 'hemato.html', 'endo.html', 'community.html', '3d.html'].includes(it[0]), 'lessons incl. Med-Surg groups');
   const js = read('assets/ui.js');
   for (const k of ['"medsurg.html#iv"', '"quiz.html?t=mixed"', '"quiz.html?t=review"', '"exams.html"', '"live.html"', '"notes.html"', '"tutor.html"']) assert.ok(js.includes(k), k);
 });
