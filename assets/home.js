@@ -1211,8 +1211,9 @@
     var key = a.getAttribute("data-step");
     if (/^osm:/.test(key)) { e.preventDefault(); openK = openK === key ? "" : key; draw(); return; }
     p.vis = p.vis || {}; p.vis[key] = Date.now(); lsSet(PK, p);
-    var ih = inlineHref(key, a.getAttribute("href") || "");
-    if (ih && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); var tb = a.querySelector("h3,b"); openSheet(ih, key, tb ? tb.innerHTML : ""); }
+    // Dec 15 2026 (Abdullah: «أي شي بالصفحة بفقس عليه وبتنفتحلي صفحته») : a path step now always
+    // opens its real page instead of a sheet over the home page. The sheet engine stays below
+    // (still used by the cram / quick-challenge buttons and search results).
   }
 
   /* ---------------- 30g «بدي الكويز والامتحانات وسؤال اليوم… مباشر من المسار» (Abdullah Nov 7 1:10 PM, + 🔁/📅 spaced review 1:11 PM) ----------------
