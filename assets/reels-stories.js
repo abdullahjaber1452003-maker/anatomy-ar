@@ -82,7 +82,7 @@
           ]
         }
       ],
-      "aud": "assets/reels-audio/ph_story_coag.wav"
+      "aud": "assets/reels-audio/ph_story_coag.m4a"
     },
     {
       "id": "ph_story_atb",
@@ -161,7 +161,7 @@
           ]
         }
       ],
-      "aud": "assets/reels-audio/ph_story_atb.wav"
+      "aud": "assets/reels-audio/ph_story_atb.m4a"
     },
     {
       "id": "ph_story_cardio",
@@ -240,7 +240,7 @@
           ]
         }
       ],
-      "aud": "assets/reels-audio/ph_story_cardio.wav"
+      "aud": "assets/reels-audio/ph_story_cardio.m4a"
     },
     {
       "id": "ph_story_cort_pain",
@@ -319,7 +319,7 @@
           ]
         }
       ],
-      "aud": "assets/reels-audio/ph_story_cort_pain.wav"
+      "aud": "assets/reels-audio/ph_story_cort_pain.m4a"
     },
     {
       "id": "ne_story_tc_hed",
@@ -404,7 +404,7 @@
           ]
         }
       ],
-      "aud": "assets/reels-audio/ne_story_tc_hed.wav"
+      "aud": "assets/reels-audio/ne_story_tc_hed.m4a"
     },
     {
       "id": "ca_story_mi",
@@ -483,7 +483,7 @@
           ]
         }
       ],
-      "aud": "assets/reels-audio/ca_story_mi.wav"
+      "aud": "assets/reels-audio/ca_story_mi.m4a"
     },
     {
       "id": "ca_story_angor",
@@ -562,7 +562,7 @@
           ]
         }
       ],
-      "aud": "assets/reels-audio/ca_story_angor.wav"
+      "aud": "assets/reels-audio/ca_story_angor.m4a"
     },
     {
       "id": "ca_story_ic",
@@ -641,7 +641,7 @@
           ]
         }
       ],
-      "aud": "assets/reels-audio/ca_story_ic.wav"
+      "aud": "assets/reels-audio/ca_story_ic.m4a"
     },
     {
       "id": "ca_story_choc",
@@ -720,7 +720,7 @@
           ]
         }
       ],
-      "aud": "assets/reels-audio/ca_story_choc.wav"
+      "aud": "assets/reels-audio/ca_story_choc.m4a"
     },
     {
       "id": "ca_story_pericarde",
@@ -799,7 +799,7 @@
           ]
         }
       ],
-      "aud": "assets/reels-audio/ca_story_pericarde.wav"
+      "aud": "assets/reels-audio/ca_story_pericarde.m4a"
     },
     {
       "id": "ne_story_pl",
@@ -892,7 +892,7 @@
           ]
         }
       ],
-      "aud": "assets/reels-audio/ne_story_pl.wav"
+      "aud": "assets/reels-audio/ne_story_pl.m4a"
     },
     {
       "id": "ne_story_lam",
@@ -985,7 +985,7 @@
           ]
         }
       ],
-      "aud": "assets/reels-audio/ne_story_lam.wav"
+      "aud": "assets/reels-audio/ne_story_lam.m4a"
     },
     {
       "id": "ne_story_avc",
@@ -1078,7 +1078,7 @@
           ]
         }
       ],
-      "aud": "assets/reels-audio/ne_story_avc.wav"
+      "aud": "assets/reels-audio/ne_story_avc.m4a"
     },
     {
       "id": "ne_story_cran",
@@ -1171,7 +1171,7 @@
           ]
         }
       ],
-      "aud": "assets/reels-audio/ne_story_cran.wav"
+      "aud": "assets/reels-audio/ne_story_cran.m4a"
     },
     {
       "id": "ne_story_gcs",
@@ -1264,7 +1264,7 @@
           ]
         }
       ],
-      "aud": "assets/reels-audio/ne_story_gcs.wav"
+      "aud": "assets/reels-audio/ne_story_gcs.m4a"
     }
   ];
   /* STORIES_JSON_END */
