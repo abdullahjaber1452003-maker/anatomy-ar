@@ -90,6 +90,10 @@
     if (/^(script|style|button|summary|noscript|iframe|svg|form|input|select|textarea|nav|template)$/.test(b.tag)) return true;
     if (/class="[^"]*\b(lqz|pqz|partq|adx|ad-slot|glk-card|glk-ad|glk-or|nlrow|rtrow|rtmore|oxq|wxb|askslot|nbtn|hlbar|ntbar|rvbar|lsum|lnav|lmore|tbtn|cvbar|ptool|lfoot|pask-qrow|pask-box|pask-chips|pask-form|pask-ans|pask-qbtn|pask-chip|quickcheat)\b/.test(b.open)) return true;
     if (/\bhidden\b|aria-hidden="true"|data-learnskip/.test(b.open)) return true;
+    // Dec 15 2026 (Abdullah: «احذف أي سؤال عم يسألك عن شي مش من الدرس أساساً»): the source-note boxes
+    // («📄 من ملف … إعداد الأستاذة …») and the sub-intro are not lesson content → never make a question from them.
+    if (/(^|\s)subintro(\s|")/.test(b.open)) return true;
+    if (/\bbox\b/.test(b.open) && /من ملف|إعداد (الأستاذة|المعلمة|الأستاذ)|Support de cours|بنفس كلمات الملف/.test(b.text || "")) return true;
     if (b.text && UI_TXT_RE.test(b.text) && b.text.length < 220) return true;
     if (!b.text && !/^(img|table|figure|svg)$/.test(b.tag) && !/<img\b/i.test(b.html)) return true;
     return false;

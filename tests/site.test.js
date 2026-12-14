@@ -1019,7 +1019,7 @@ test('✍️ «عبّي الفراغ» for EVERY subject (Oct 26, Abdullah 2:06 
   assert.ok(by.law.length >= 15, 'law items kept');
   assert.strictEqual(P.subjOf('heart'), 'anatomy'); assert.strictEqual(P.subjOf('infarctus'), 'cardio'); assert.strictEqual(P.subjOf('glasgow'), 'neuro');
   // every answer is a term already on the site (quiz bank + lesson pages), nothing invented
-  const site = read('assets/quiz-data.js') + read('assets/mgmt-data.js') + read('assets/quality-data.js') + read('assets/pharma-data.js') + ['cardio.html', 'neuro.html', 'henderson.html', '3d.html'].map(read).join('');
+  const site = read('assets/quiz-data.js') + fs.readdirSync(path.join(SITE, 'assets')).filter(f => /-data\.js$/.test(f) && f !== 'blanks-data.js').map(f => read('assets/' + f)).join('') + fs.readdirSync(SITE).filter(f => f.endsWith('.html')).map(read).join('');
   for (const b of w.BLANKS.filter(b => b.t !== 'law')) assert.ok(site.includes(b.a.replace(/\s*\(.*?\)/g, '').trim()), b.id + ' answer comes from the site');
   // picker: every subject + 🎲 mixed
   const S = P.subjects().map(s => s[0]); assert.deepStrictEqual(S.slice(0, 5), ['cardio', 'neuro', 'henderson', 'anatomy', 'law']);
