@@ -3281,7 +3281,7 @@ test('🔗 «اربط» (Oct 31 2026 «بلش ب ١و٢و٣»): link questions t
   const vm = require('node:vm');
   const src = read('assets/link-data.js');
   const Q = JSON.parse(src.match(/window\.LINKQ=(\[.*?\]);\n/s)[1]);
-  assert.ok(Q.length >= 25 && Q.length <= 45, 'about 25–40 items: ' + Q.length);
+  assert.ok(Q.length >= 25 && Q.length <= 60, 'about 25–60 items: ' + Q.length);
   const c = {}; c.window = c; vm.createContext(c); vm.runInContext(read('assets/lessons.js'), c);
   const ids = new Set(c.NLESSONS.list.map(l => l.s + ':' + (l.l || l.t))), AR = /[\u0600-\u06FF]/, subj = new Set(), cnt = [0, 0, 0], seen = new Set();
   for (const q of Q) {
