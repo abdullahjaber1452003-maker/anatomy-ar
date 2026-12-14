@@ -171,6 +171,11 @@
       };
       lsSet(WRONG_K, map);
     }
+    if (w.Weak && typeof w.Weak.record === "function" && item && item.q) {
+      try {
+        w.Weak.record({ id: key, q: item.q, t: item.examKey || "cardio" }, !!ok);
+      } catch (e) {}
+    }
     try { d.dispatchEvent(new CustomEvent("nursin:weekly-update")); } catch (e) {}
   }
 

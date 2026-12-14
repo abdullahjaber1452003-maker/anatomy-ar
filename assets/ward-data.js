@@ -95,11 +95,51 @@
       m.customShiftId = "";
     }
     lsSet(MEM_K, m);
+    pushWardCloud(m);
     try {
       d.dispatchEvent(new CustomEvent("nursin:ward-update"));
     } catch (e) {}
     return m;
   }
+
+  var cloudTimer = 0;
+  function pushWardCloud(m) {
+    var A = w.NursinFB;
+    if (!A || !A.user || !A.fs || !A.db) return;
+    if (cloudTimer) w.clearTimeout(cloudTimer);
+    cloudTimer = w.setTimeout(function () {
+      try {
+        A.fs.setDoc(A.fs.doc(A.db, "users", A.user.uid), { wardMemory: m }, { merge: true }).catch(function () {});
+      } catch (e) {}
+    }, 900);
+  }
+
+  function pullWardCloud() {
+    var A = w.NursinFB;
+    if (!A || !A.user || !A.fs || !A.db) return;
+    try {
+      A.fs.getDoc(A.fs.doc(A.db, "users", A.user.uid)).then(function (snap) {
+        if (!snap || !snap.exists()) return;
+        var data = snap.data();
+        var remote = data && data.wardMemory;
+        var local = loadMemory();
+        var rAt = remote && typeof remote === "object" ? Number(remote.at || 0) : 0;
+        var lAt = Number(local.at || 0);
+        if (remote && rAt > lAt) {
+          lsSet(MEM_K, remote);
+          try {
+            d.dispatchEvent(new CustomEvent("nursin:sync"));
+            d.dispatchEvent(new CustomEvent("nursin:ward-update"));
+          } catch (e) {}
+        } else if (lAt > rAt && (local.answered || local.corrected || local.tenMinDone)) {
+          pushWardCloud(local);
+        }
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  d.addEventListener("nursin:auth", pullWardCloud);
+  if (w.NursinFB && w.NursinFB.user) pullWardCloud();
 
   function addLog(who, text, kind) {
     var m = loadMemory();

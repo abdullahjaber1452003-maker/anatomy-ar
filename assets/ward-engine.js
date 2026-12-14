@@ -878,9 +878,41 @@
           }).join("") +
         '</ul>' +
         '<div class="ward-plan-bar"><div class="ward-plan-fill" style="width:' + pctPlan + '%"></div></div>' +
-        '<button type="button" class="ward-btn pri" id="ward-10min-btn">' + esc(btnLabel) + '</button>';
+        '<div style="display:flex;gap:8px;align-items:stretch">' +
+          '<button type="button" class="ward-btn pri" id="ward-10min-btn" style="flex:1">' + esc(btnLabel) + '</button>' +
+          '<button type="button" class="ward-btn sm" id="ward-tts-btn" title="اسمع ملخص مناوبة اليوم">🔊 اسمع</button>' +
+        '</div>';
       var b10 = d.getElementById("ward-10min-btn");
       if (b10) b10.onclick = startDailyPlan;
+      var ttsBtn = d.getElementById("ward-tts-btn");
+      if (ttsBtn) {
+        ttsBtn.onclick = function () {
+          if (!w.speechSynthesis || typeof w.SpeechSynthesisUtterance !== "function") {
+            ttsBtn.textContent = "🔇 غير مدعوم";
+            return;
+          }
+          if (w.speechSynthesis.speaking) {
+            w.speechSynthesis.cancel();
+            ttsBtn.textContent = "🔊 اسمع";
+            return;
+          }
+          var shNow = WD.getShiftByDay();
+          var txt = "مناوبة اليوم: " + shNow.title + ". " + shNow.brief + " ";
+          if (prog.completed) {
+            txt += "أحسنت، خطة اليوم مكتملة.";
+          } else {
+            txt += "بقي عندك " + prog.remaining.length + " أسئلة في خطة العشر دقائق.";
+          }
+          var utt = new w.SpeechSynthesisUtterance(txt);
+          utt.lang = "ar-LB";
+          utt.rate = 0.96;
+          utt.onend = function () { ttsBtn.textContent = "🔊 اسمع"; };
+          utt.onerror = function () { ttsBtn.textContent = "🔊 اسمع"; };
+          ttsBtn.textContent = "⏹ إيقاف";
+          w.speechSynthesis.cancel();
+          w.speechSynthesis.speak(utt);
+        };
+      }
     }
 
     var inbHost = d.getElementById("ward-inbox-host");
