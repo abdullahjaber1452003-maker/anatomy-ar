@@ -1,5 +1,5 @@
 rules_version = '2';
-// v11 = v10 + 💬 public-all: the room doc is no longer freely writable (only the sender's own last/updatedAt preview, 1 msg/s).
+// v11 = v10 + 💬 public-all preview locked + ⚔️ challenge fields locked (own score/bonus only) + 🔑 loginCodes explicit deny + config/weekLessons.
 // nursin.store — Firestore rules v8, built on rules v5 (friends, levels, challenges, live rooms, weekly exams, monthly ranking, 50/50, classes, «سؤال اليوم»)
 // v10 = v9 + 🗑️ deleting a class: the site admin (isAnnOwner, verified Gmail) may read/list and delete any class and its
 //       members/weeks/starts/results/dq + its code; the class owner may delete his own class, its code and its sub-docs.
@@ -10,6 +10,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /config/exams {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.token.email == "abdullahjaber1452003@gmail.com" && request.auth.token.email_verified == true;
+    }
+    // v11: the fallback doc admin.js writes when exams is not published yet (same owner-only write, public read like exams)
+    match /config/weekLessons {
       allow read: if true;
       allow write: if request.auth != null && request.auth.token.email == "abdullahjaber1452003@gmail.com" && request.auth.token.email_verified == true;
     }
@@ -52,9 +57,22 @@ service cloud.firestore {
       // written as two == checks (not `in [from, to]`) so the list queries where("to","==",uid) / where("from","==",uid) pass
       allow read: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
       allow create: if signedIn() && request.resource.data.from == request.auth.uid;
-      allow update: if signedIn() && request.auth.uid in [resource.data.from, resource.data.to]
-        && request.resource.data.from == resource.data.from
-        && request.resource.data.to == resource.data.to;
+      // v11: after creating it, each player may only write HIS score + winner bonus (never the questions, names or the other's score)
+      allow update: if signedIn() && (request.auth.uid == resource.data.from || request.auth.uid == resource.data.to)
+        && (request.auth.uid == resource.data.from
+          ? request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fromScore', 'fromBonus'])
+            && request.resource.data.fromScore is int && request.resource.data.fromScore >= 0
+            && request.resource.data.fromScore <= resource.data.qids.size()
+            && (!('fromBonus' in resource.data) || resource.data.fromBonus != true || request.resource.data.fromBonus == true)
+          : request.resource.data.diff(resource.data).affectedKeys().hasOnly(['toScore', 'toBonus'])
+            && request.resource.data.toScore is int && request.resource.data.toScore >= 0
+            && request.resource.data.toScore <= resource.data.qids.size()
+            && (!('toBonus' in resource.data) || resource.data.toBonus != true || request.resource.data.toBonus == true));
+    }
+    // 🔑 login codes (device-to-device sign-in): written and used ONLY by the Cloudflare worker's service account,
+    // which bypasses rules. No client may ever read or write them.
+    match /loginCodes/{code} {
+      allow read, write: if false;
     }
 
     // 🔴 live rooms: only the two players write; the invited friend (or anyone with the link when nobody is invited) may take the empty seat
