@@ -10,7 +10,7 @@
   var K = "nursin_bus_v1", FROM = 4 * 60, BACK = 14 * 60 + 30, NQ = 30, RQ = 5, NP0 = 3, NP = 2, CAPSEEN = 18, CAPX = 8, TICK = 10;   // 29o: ~30 min ride
   // the timetable (= assets/home.js CLASSDAY): Thu réa (الإنعاش) · law (القانون) · management (الإدارة) | Fri Med-Surg = medsurg, Henderson,
   // cardio (القلب), neuro (الأعصاب) | Sat community (صحة المجتمع) · pharma (الأدوية) · geri (الشيخوخة) · quality (الجودة)
-  var DAYS = { 4: ["rea", "law", "mgmt"], 5: ["medsurg", "henderson", "cardio", "neuro"], 6: ["comm", "pharma", "geri", "quality"] };
+  var DAYS = { 4: ["rea", "law", "mgmt"], 5: ["medsurg", "henderson", "cardio", "neuro"], 6: ["comm", "pharma", "geri", "quality", "endo"] };
   var V = ""; try { var cs = d && d.currentScript, mv = cs && /[?&]v=([\w.-]+)/.exec(cs.src || ""); if (mv) V = mv[1]; } catch (e) {}
   function FR() { return !!(w.Lang && w.Lang.fr); }
   function T(ar, fr) { return FR() && fr ? fr : ar; }

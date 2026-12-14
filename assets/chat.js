@@ -311,6 +311,7 @@ function matchTopicAction(tp) {
     ["mgmt", /إدارة|ادارة|مازلو|قيادة|تفويض|تواصل|management|maslow/],
     ["quality", /جودة|اعتماد|مخاطر|ملف طبي|qualité|quality/],
     ["geri", /شيخوخة|مسن|قرحة|سقوط|gériatrie|geri/],
+    ["endo", /غدد|درقي|درقية|كظري|كظرية|سكري|كورتيزون|هرمون|endocrino|thyroïde|surrénale|diabète|cortisone/],
     ["comm", /مجتمع|رعاية أولية|أوبئة|تثقيف|communaut|comm/],
     ["medsurg", /تسريب|قسطرة|خلايا جذعية|نهاية الحياة|perfusion|coronaro|angioplastie|med-surg/],
     ["henderson", /هندرسون|حاجات|henderson/]

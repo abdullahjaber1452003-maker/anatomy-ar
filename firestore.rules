@@ -1,4 +1,5 @@
 rules_version = '2';
+// v11 = v10 + 💬 public-all: the room doc is no longer freely writable (only the sender's own last/updatedAt preview, 1 msg/s).
 // nursin.store — Firestore rules v8, built on rules v5 (friends, levels, challenges, live rooms, weekly exams, monthly ranking, 50/50, classes, «سؤال اليوم»)
 // v10 = v9 + 🗑️ deleting a class: the site admin (isAnnOwner, verified Gmail) may read/list and delete any class and its
 //       members/weeks/starts/results/dq + its code; the class owner may delete his own class, its code and its sub-docs.
@@ -227,8 +228,24 @@ service cloud.firestore {
     function chatPath(cid) { return /databases/$(database)/documents/chats/$(cid); }
     function friends(a, b) { return exists(/databases/$(database)/documents/users/$(a)/friends/$(b)) || exists(/databases/$(database)/documents/users/$(b)/friends/$(a)); }
     // 💬 Global «تعالوا نتناقش» room for everyone signed in on nursin.store
+    // v11: the room doc itself is no longer freely writable by anyone signed in: an update may only touch the preview
+    // (last + updatedAt) and must be a real message preview of the sender (same checks as the 1:1 chats below).
     match /chats/public-all {
-      allow read, create, update: if signedIn();
+      function lastOk() {
+        return request.resource.data.last is map
+          && request.resource.data.last.keys().hasOnly(['text', 'by', 'name', 'at'])
+          && request.resource.data.last.text is string && request.resource.data.last.text.size() <= 500
+          && request.resource.data.last.by == request.auth.uid
+          && request.resource.data.last.name is string && request.resource.data.last.name.size() < 40
+          && request.resource.data.last.at == request.time
+          && request.resource.data.updatedAt == request.time
+          && (!('last' in resource.data) || resource.data.last == null || resource.data.last.by != request.auth.uid
+              || request.time > resource.data.last.at + duration.value(1, 's'));   // one message per second per person
+      }
+      allow read, create: if signedIn();
+      allow update: if signedIn() && (
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last', 'updatedAt']) && lastOk())
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last']) && request.resource.data.last == null));   // clear the preview after a delete
       allow delete: if false;
       match /messages/{mid} {
         allow read: if signedIn();

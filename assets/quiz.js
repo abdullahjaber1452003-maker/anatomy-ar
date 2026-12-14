@@ -162,7 +162,7 @@
   function render(){
     msCss();
     var s=state,q=s.qs[s.i],multi=isMulti(q),picked=[];
-    var h='<div class="qbar"><span>'+label(s.sel)+'</span><span>'+(s.timed?'<b class="wxclk"></b> · ':'')+'سؤال '+(s.i+1)+' من '+s.qs.length+' · ✅ '+s.score+'</span></div><div class="prog"><i style="width:'+(100*s.i/s.qs.length)+'%"></i></div>';
+    var h='<div class="qbar"><span>'+esc(label(s.sel))+'</span><span>'+(s.timed?'<b class="wxclk"></b> · ':'')+'سؤال '+(s.i+1)+' من '+s.qs.length+' · ✅ '+s.score+'</span></div><div class="prog"><i style="width:'+(100*s.i/s.qs.length)+'%"></i></div>';
     h+='<div class="qcard" data-qid="'+q.id+'"><span class="qtopic">'+(q._l?midLn(q._l):(QTOP[q.t]||q.t))+'</span>'+(window.NursinAD?NursinAD.badge(q):'')+(q.ls&&window.NursinX?NursinX.linkLine(q):'')+(multi?'<p class="msbadge">☑️ اختار كل الإجابات الصح (أكثر من خيار) لتكون إجابتك كاملة</p>':'')+'<p class="qq">'+q.q+'</p>';
     q.o.forEach(function(o,k){h+='<button class="opt" data-k="'+k+'"><span class="l" dir="ltr">'+L[k]+'</span><span>'+o+'</span></button>';});
     if(multi)h+='<p class="mscheck"><button class="btn pri" id="qmsub" type="button" disabled>✅ تأكيد الإجابة</button></p>';

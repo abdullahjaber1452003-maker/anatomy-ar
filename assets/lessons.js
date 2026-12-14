@@ -32,7 +32,8 @@
       comm: { ar: "صحة المجتمع", fr: "Sant\u00e9 communautaire", page: "community.html", e: "🏘️" },
       medsurg: { ar: "Med-Surg (طبّي-جراحي)", fr: "M\u00e9dico-chirurgical (Med-Surg)", page: "medsurg.html", e: "🏥" },
       prev: { ar: "الصحة الوقائية", fr: "Sant\u00e9 pr\u00e9ventive", page: "preventive.html", e: "🛡️" },
-      hemato: { ar: "أمراض الدم", fr: "H\u00e9matologie", page: "hemato.html", e: "🩸" }
+      hemato: { ar: "أمراض الدم", fr: "H\u00e9matologie", page: "hemato.html", e: "🩸" },
+      endo: { ar: "الغدد الصمّ والسكري (Endocrinologie)", fr: "Endocrinologie", page: "endo.html", e: "🩺" }
     },
     /* 🏥 Oct 30 2026 (Abdullah): «Med-Surg» is ONE مادة on the screen that groups القلب / الأعصاب / Henderson (their pages, anchors,
        lesson ids «cardio:infarctus»…, progress, quiz history, retention, notes and tournament ids are untouched — the group is only a
@@ -42,6 +43,18 @@
       medsurg: { ar: "Med-Surg (طبّي-جراحي)", fr: "M\u00e9dico-chirurgical (Med-Surg)", page: "medsurg.html", e: "🏥", subs: ["cardio", "neuro", "henderson", "medsurg"] }
     },
     list: [
+    { s: "endo", t: "endo", l: "e1", n: "مقدمة: التشريح والفيزيولوجيا وأسباب الخلل", href: "endo.html#e1", added: "2026-12-14" },
+    { s: "endo", t: "endo", l: "e2", n: "هرمون النمو: العملقة والضخامة النهائية", href: "endo.html#e2", added: "2026-12-14" },
+    { s: "endo", t: "endo", l: "e3", n: "الغدة الدرقية: الهرمون والوظائف والفحوصات والدُّرَاق", href: "endo.html#e3", added: "2026-12-14" },
+    { s: "endo", t: "endo", l: "e4", n: "قصور الغدة الدرقية والغيبوبة الوذمية", href: "endo.html#e4", added: "2026-12-14" },
+    { s: "endo", t: "endo", l: "e5", n: "العناية التمريضية لمريض قصور الدرقية", href: "endo.html#e5", added: "2026-12-14" },
+    { s: "endo", t: "endo", l: "e6", n: "فرط الدرقية والعاصفة الدرقية", href: "endo.html#e6", added: "2026-12-14" },
+    { s: "endo", t: "endo", l: "e7", n: "العناية في فرط الدرقية وما قبل/بعد استئصال الدرقية", href: "endo.html#e7", added: "2026-12-14" },
+    { s: "endo", t: "endo", l: "e8", n: "الغدد جارات الدرقية", href: "endo.html#e8", added: "2026-12-14" },
+    { s: "endo", t: "endo", l: "e9", n: "الغدة الكظرية: الفيهوكروموسيتوما، أديسون وكوشينغ", href: "endo.html#e9", added: "2026-12-14" },
+    { s: "endo", t: "endo", l: "e10", n: "العلاج بالكورتيزون", href: "endo.html#e10", added: "2026-12-14" },
+    { s: "endo", t: "endo", l: "e11", n: "السكري: الأنواع والعوارض والمضاعفات والأنسولين", href: "endo.html#e11", added: "2026-12-14" },
+    { s: "endo", t: "endo", l: "e12", n: "العناية بمريض السكري وتعليمه والسكري الكاذب", href: "endo.html#e12", added: "2026-12-14" },
     { s: "prev", t: "prev", l: "p1", n: "تعريف الطب الوقائي وأهدافه، مستويات الوقاية، وخدمات الرعاية الصحية", href: "preventive.html#p1", added: "2026-11-16" },
     { s: "prev", t: "prev", l: "p2", n: "الأمراض المنقولة جنسياً البكتيرية والطفيلية والفطرية", href: "preventive.html#p2", added: "2026-11-16" },
     { s: "prev", t: "prev", l: "p3", n: "الأمراض المنقولة جنسياً الفيروسية", href: "preventive.html#p3", added: "2026-11-16" },
@@ -214,7 +227,7 @@
      Saturday = community health, 💊 pharma, gerontology, psych, ✅ quality. Only the lessons Abdullah pins as «📌 هالأسبوع»
      on admin.html count (Firestore config/weekLessons {subj:{s:[lesson keys]}}, public read, admin write — rules v11); a subject
      with nothing pinned gives no lesson goal. How they are spread: the 🗓️ study windows below. */
-  var CLASSDAY = { law: 4, mgmt: 4, rea: 4, cardio: 5, neuro: 5, henderson: 5, medsurg: 5, pharma: 6, quality: 6, geri: 6, comm: 6, prev: 6, hemato: 5 };   // Oct 30: + 🏥 medsurg (Fri), 👴 geri + 🏘️ comm (Sat)       // Thu 4 · Fri 5 · Sat 6
+  var CLASSDAY = { law: 4, mgmt: 4, rea: 4, cardio: 5, neuro: 5, henderson: 5, medsurg: 5, pharma: 6, quality: 6, geri: 6, comm: 6, prev: 6, hemato: 5, endo: 6 };   // Oct 30: + 🏥 medsurg (Fri), 👴 geri + 🏘️ comm (Sat)       // Thu 4 · Fri 5 · Sat 6
   var DAYN = { 4: ["الخميس", "jeudi"], 5: ["الجمعة", "vendredi"], 6: ["السبت", "samedi"] }, WK = "nursin_weekles_v1";
   function dow(day) { return new Date(Date.parse(day + "T12:00:00Z")).getUTCDay(); }
   function cleanAsg(a) {                                      // {s:[keys]} → only known subjects + real lesson keys
