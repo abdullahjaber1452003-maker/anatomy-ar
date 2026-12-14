@@ -57,6 +57,22 @@ html[data-theme="night"] body.ui{
   --uisoft:rgba(255,255,255,.035);
 }
 
+/* pages with their own full-screen look keep it (ward = dark command centre, reels = black player) */
+body.ui.ward-body{background:var(--w-bg);color:var(--w-text)}
+body.ui.reels{background:#000}
+body.ui.ward-body::before,body.ui.reels::before{display:none}
+body.ui.ward-body .topbar{
+  background:rgba(4,19,22,.92)!important;
+  border-bottom:1px solid var(--w-border)!important;
+  box-shadow:0 10px 26px -20px rgba(0,0,0,.8)!important;
+}
+body.ui.ward-body .topbar a,body.ui.ward-body .topbar b,
+body.ui.ward-body .topbar small,body.ui.ward-body .topbar .srchbtn,
+body.ui.ward-body .topbar .annbell,body.ui.ward-body .topbar .uiav{color:var(--w-text)!important}
+body.ui.ward-body .topbar .srchbtn,body.ui.ward-body .topbar .annbell{
+  background:rgba(255,255,255,.06)!important;border-color:var(--w-border)!important;
+}
+
 /* one quiet backdrop instead of three colour blobs */
 body.ui::before{
   background:
@@ -517,3 +533,43 @@ html[data-theme="night"] .hzchips>*{background:rgba(255,255,255,.045)!important;
   .dkw-dept{border-radius:18px!important;box-shadow:0 12px 28px -18px rgba(15,48,43,.4)!important}
   .dkw-trap{border-inline-start:4px solid #e29a4c!important}
 }
+
+/* ---------- 8. mobile smoothness ------------------------------------ */
+/* blur is the most expensive thing to paint while scrolling on a phone:
+   keep it only on the two bars that sit above content, drop it elsewhere. */
+@media(max-width:767px){
+  .trio-mob-trio,.trio-panel,.trio-mact,.trio-msact,.trio-sc,.trio-tool,
+  .trio-subchip,.trio-tpill,.trio-mob-hero,body.ui .card,body.ui .qcard,
+  .hzsheet,.gsheet,.hz .glass,.hzst .bx,.wk-card{
+    -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  }
+  body.ui .topbar,html.uion .hznav{
+    -webkit-backdrop-filter:blur(14px) saturate(150%)!important;
+    backdrop-filter:blur(14px) saturate(150%)!important;
+  }
+  body.ui{-webkit-tap-highlight-color:transparent}
+  /* long pages: let the browser skip work for sections far off screen
+     (lesson text stays fully rendered; only big lists opt in) */
+  .discuss .cm,.trio-allsubs{
+    content-visibility:auto;
+    contain-intrinsic-size:auto 480px;
+  }
+}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* contrast: white on teal-600 was 3.9:1 — teal-700 keeps the identity and passes AA */
+.trio-tpill-sm.on{background:#0f766e!important;border-color:#0f766e!important;color:#fff!important}
+html[data-theme="night"] .trio-tpill-sm.on{background:#14b8a6!important;border-color:#14b8a6!important;color:#042f2e!important}
+/* ward headings + round buttons sit on the dark command centre */
+body.ui.ward-body .ward-title h1{color:var(--w-text)}
+body.ui.ward-body .uiback,body.ui.ward-body .uiav{
+  background:rgba(255,255,255,.07)!important;border-color:var(--w-border)!important;color:var(--w-text)!important;
+}
+/* the tiny «إعلان» label above ad slots was 2.3:1 */
+body.ui .adx-lbl{color:#475569!important}
+html[data-theme="night"] body.ui .adx-lbl{color:#94a3b8!important}
+/* badges that were white-on-light (games «جديد», discuss tags) */
+body.ui .gcard .gnew{background:#b45309!important;color:#fff!important}
+body.ui .dsapp .tag.k-fill{background:#047857!important;color:#fff!important}
+/* weekly-exam «15 سؤال LT» badge was 4.42:1 */
+body.ui .wk-badge.warn{color:#92400e!important}

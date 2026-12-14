@@ -146,7 +146,7 @@
     var lk = d.createElement("link");
     lk.id = "ntrio-css";
     lk.rel = "stylesheet";
-    lk.href = "assets/trio.css?v=20261212e";
+    lk.href = "assets/trio.css?v=20261214p";
     (d.head || d.documentElement).appendChild(lk);
   }
 

@@ -181,7 +181,7 @@
   html[data-theme="night"] .trio-mob-trio{background:rgba(6,40,37,.86);border-color:rgba(94,234,212,.24)}
   .trio-mob-tpills{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:9px}
   .trio-tpill-sm{padding:5px 10px;border-radius:999px;border:1px solid rgba(13,148,136,.22);background:#fff;color:#0f292e;font:800 11px/1.2 "Cairo",sans-serif;cursor:pointer}
-  .trio-tpill-sm.on{background:#0d9488;color:#fff;border-color:#0d9488}
+  .trio-tpill-sm.on{background:#0f766e;color:#fff;border-color:#0f766e}
   html[data-theme="night"] .trio-tpill-sm{background:rgba(255,255,255,.07);color:#ecfeff;border-color:rgba(94,234,212,.24)}
   html[data-theme="night"] .trio-tpill-sm.on{background:#14b8a6;color:#042f2e;border-color:#14b8a6}
 

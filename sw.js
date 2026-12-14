@@ -1,7 +1,102 @@
-// 20261202e
-// nursin service worker: 🔔 notifications only (chat messages + 📢 news from admin.html). No fetch handler and no cache, so the site is always fresh from the network.
+// 20261214f
+// nursin service worker: 🔔 notifications (chat messages + 📢 news from admin.html) + ⚡ a light cache
+// for the site's own static files. One rule: the page HTML always comes from the network, so a new
+// deploy shows up on the next load; only CSS/JS/fonts/images/audio are served stale-while-revalidate.
+// Bump VER below when the caching logic itself changes (assets carry their own ?v= so files update by URL).
+const VER = "20261214f";
+const STATIC = "nursin-static-" + VER;
+const PAGES = "nursin-pages-" + VER;
+const MAX_CACHE_BYTES = 6 * 1024 * 1024; // don't fill the phone with PDFs/audio
+
 self.addEventListener("install", () => self.skipWaiting());
-self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
+
+self.addEventListener("activate", e => {
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k.startsWith("nursin-") && k !== STATIC && k !== PAGES).map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+
+const STATIC_RE = /\.(?:css|js|mjs|woff2?|ttf|otf|png|jpe?g|webp|avif|gif|svg|ico|mp3|m4a|ogg|wav)(?:\?|$)/i;
+
+function put(cache, req, res) {
+  try {
+    const len = +(res.headers.get("content-length") || 0);
+    if (len && len > MAX_CACHE_BYTES) return;
+    cache.put(req, res).catch(() => {});
+    trim(cache);
+  } catch (x) {}
+}
+
+/* keep the cache bounded: ?v= changes make every deploy add new URLs, so drop the oldest
+   entries once we go over the cap (keys() is in insertion order). */
+async function trim(cache) {
+  try {
+    const keys = await cache.keys();
+    if (keys.length <= 260) return;
+    const drop = keys.length - 220;
+    for (let i = 0; i < drop; i++) await cache.delete(keys[i]);
+  } catch (x) {}
+}
+
+self.addEventListener("fetch", e => {
+  const req = e.request;
+  if (req.method !== "GET") return;
+
+  let url;
+  try { url = new URL(req.url); } catch (x) { return; }
+  if (url.origin !== self.location.origin) return;      // Firebase, analytics, ads…
+  if (url.pathname === "/sw.js") return;                // never cache the worker itself
+  if (req.cache === "no-store" || req.headers.get("range")) return; // audio/video seeking
+
+  const isHtml = req.mode === "navigate" || ((req.headers.get("accept") || "").indexOf("text/html") >= 0);
+
+  if (isHtml) {
+    // network-first: always the freshest page; the copy is only a fallback when offline
+    e.respondWith((async () => {
+      const cache = await caches.open(PAGES);
+      try {
+        const fresh = await fetch(req);
+        if (fresh && fresh.ok) put(cache, req, fresh.clone());
+        return fresh;
+      } catch (x) {
+        const hit = await cache.match(req, { ignoreSearch: true });
+        return hit || Response.error();
+      }
+    })());
+    return;
+  }
+
+  // JSON (daily podcast, data files) is tiny and changes: network-first, cache only as fallback
+  if (/\.json(?:\?|$)/i.test(url.pathname)) {
+    e.respondWith((async () => {
+      const cache = await caches.open(STATIC);
+      try {
+        const fresh = await fetch(req);
+        if (fresh && fresh.ok) put(cache, req, fresh.clone());
+        return fresh;
+      } catch (x) {
+        return (await cache.match(req)) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  if (!STATIC_RE.test(url.pathname)) return;
+
+  // everything else (css/js/fonts/images/audio): instant from cache, refreshed in the background
+  e.respondWith((async () => {
+    const cache = await caches.open(STATIC);
+    const hit = await cache.match(req);
+    const net = fetch(req).then(res => {
+      if (res && res.ok) put(cache, req, res.clone());
+      return res;
+    }).catch(() => null);
+    if (hit) { e.waitUntil(net); return hit; }
+    return (await net) || Response.error();
+  })());
+});
 
 self.addEventListener("push", e => {
   let m = {};
