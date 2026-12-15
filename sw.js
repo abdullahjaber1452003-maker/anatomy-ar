@@ -1,11 +1,14 @@
-// 20261214f
+// 20261215a
 // nursin service worker: 🔔 notifications (chat messages + 📢 news from admin.html) + ⚡ a light cache
 // for the site's own static files. One rule: the page HTML always comes from the network, so a new
 // deploy shows up on the next load; only CSS/JS/fonts/images/audio are served stale-while-revalidate.
 // Bump VER below when the caching logic itself changes (assets carry their own ?v= so files update by URL).
-const VER = "20261214f";
+// OFFLINE: the «الدراسة بلا إنترنت» pack a Pro subscriber downloads (assets/offline.js) - never trimmed,
+// never deleted on updates; only used when the network fails.
+const VER = "20261215a";
 const STATIC = "nursin-static-" + VER;
 const PAGES = "nursin-pages-" + VER;
+const OFFLINE = "nursin-offline-v1";
 const MAX_CACHE_BYTES = 6 * 1024 * 1024; // don't fill the phone with PDFs/audio
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -13,7 +16,7 @@ self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => {
   e.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k.startsWith("nursin-") && k !== STATIC && k !== PAGES).map(k => caches.delete(k)));
+    await Promise.all(keys.filter(k => k.startsWith("nursin-") && k !== STATIC && k !== PAGES && k !== OFFLINE).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });
@@ -40,6 +43,11 @@ async function trim(cache) {
   } catch (x) {}
 }
 
+/* the Pro subscriber's downloaded pack (assets/offline.js): a last resort when the network fails */
+async function offlineMatch(req) {
+  try { const c = await caches.open(OFFLINE); return await c.match(req, { ignoreSearch: true }); } catch (x) { return null; }
+}
+
 self.addEventListener("fetch", e => {
   const req = e.request;
   if (req.method !== "GET") return;
@@ -62,7 +70,7 @@ self.addEventListener("fetch", e => {
         return fresh;
       } catch (x) {
         const hit = await cache.match(req, { ignoreSearch: true });
-        return hit || Response.error();
+        return hit || (await offlineMatch(req)) || Response.error();
       }
     })());
     return;
@@ -77,7 +85,7 @@ self.addEventListener("fetch", e => {
         if (fresh && fresh.ok) put(cache, req, fresh.clone());
         return fresh;
       } catch (x) {
-        return (await cache.match(req)) || Response.error();
+        return (await cache.match(req)) || (await offlineMatch(req)) || Response.error();
       }
     })());
     return;
@@ -94,7 +102,7 @@ self.addEventListener("fetch", e => {
       return res;
     }).catch(() => null);
     if (hit) { e.waitUntil(net); return hit; }
-    return (await net) || Response.error();
+    return (await net) || (await offlineMatch(req)) || Response.error();
   })());
 });
 
