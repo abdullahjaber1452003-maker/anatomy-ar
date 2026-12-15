@@ -573,3 +573,10 @@ body.ui .gcard .gnew{background:#b45309!important;color:#fff!important}
 body.ui .dsapp .tag.k-fill{background:#047857!important;color:#fff!important}
 /* weekly-exam «15 سؤال LT» badge was 4.42:1 */
 body.ui .wk-badge.warn{color:#92400e!important}
+
+/* mobile button text wrapping (prevent "..." clipping on narrow phones) */
+@media(max-width:480px){
+  .trio-mob-subacts{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px!important}
+  .trio-msact{white-space:normal!important;text-align:center!important;line-height:1.3!important;min-height:40px;padding:8px 6px!important}
+  .trio-mact b,.trio-tool b,.trio-subchip b{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;word-break:break-word}
+}

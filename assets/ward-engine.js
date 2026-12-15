@@ -986,8 +986,27 @@
       if (!r.ok) throw 1;
       return r.json();
     }).then(function (j) {
-      var txt = String((j && j.text) || "").trim();
-      ansBox.textContent = txt || "تأكّد من مراجعة النقاط الأساسية لمناوبة " + sh.title + ".";
+      var txt = String((j && j.text) || "").trim() || ("تأكّد من مراجعة النقاط الأساسية لمناوبة " + sh.title + ".");
+      ansBox.innerHTML =
+        '<div style="white-space:pre-line">' + esc(txt) + '</div>' +
+        '<div style="margin-top:8px"><button type="button" class="ward-btn sm" id="ward-ai-save">📝 احفظ بملاحظاتي</button></div>';
+      var sv = d.getElementById("ward-ai-save");
+      if (sv) {
+        sv.onclick = function () {
+          var meta = {
+            refType: "q",
+            refId: "ward_ai_" + Date.now(),
+            refText: "س: " + question + "\nج: " + txt.slice(0, 600),
+            subject: "other",
+            lesson: "محطة التمريض · " + sh.title
+          };
+          if (w.NursinNotes && w.NursinNotes.open) { w.NursinNotes.open(meta); return; }
+          var sc = d.createElement("script");
+          sc.src = "assets/notes.js?v=20261213f";
+          sc.onload = function () { if (w.NursinNotes && w.NursinNotes.open) w.NursinNotes.open(meta); };
+          (d.head || d.body || d.documentElement).appendChild(sc);
+        };
+      }
     }).catch(function () {
       ansBox.textContent = "تعذّر الاتصال بالمساعد حالياً — جرّب فتح محادثة الأستاذ مباشرة أو أعد المحاولة.";
     });

@@ -357,6 +357,33 @@
       var st = !isWrong ? (allSt[wk] || { idx: 0, ans: {}, done: false, score: 0, total: items.length, histSaved: false }) : { idx: 0, ans: {}, done: false, score: 0, total: items.length };
       var curIdx = (!isWrong && st.done) ? items.length : Math.max(0, Math.min(items.length - 1, st.idx | 0));
       var mPick = [];
+      var wrongView = "quiz";
+      var fcIdx = 0;
+      var fcFlipped = false;
+
+      function speakWrongCard(q, flipped, btn) {
+        if (!w.speechSynthesis || typeof w.SpeechSynthesisUtterance !== "function") {
+          if (btn) btn.textContent = "🔇 غير مدعوم";
+          return;
+        }
+        if (w.speechSynthesis.speaking) {
+          w.speechSynthesis.cancel();
+          if (btn) btn.textContent = "🔊 اسمع";
+          return;
+        }
+        var aa = Array.isArray(q.a) ? q.a : [q.a];
+        var rightTxt = aa.map(function (ix) { return (q.o || [])[ix] || ""; }).join(" و ");
+        var txt = "السؤال: " + q.q;
+        if (flipped) txt += ". الجواب الصحيح: " + rightTxt + (q.x ? ". التوضيح: " + q.x : "");
+        var utt = new w.SpeechSynthesisUtterance(txt);
+        utt.lang = "ar-LB";
+        utt.rate = 0.96;
+        utt.onend = function () { if (btn) btn.textContent = "🔊 اسمع"; };
+        utt.onerror = function () { if (btn) btn.textContent = "🔊 اسمع"; };
+        if (btn) btn.textContent = "⏹ إيقاف";
+        w.speechSynthesis.cancel();
+        w.speechSynthesis.speak(utt);
+      }
 
       function saveWeek() {
         if (isWrong) return;
@@ -378,6 +405,61 @@
       }
 
       function draw() {
+        var modeSwitchHtml = isWrong
+          ? '<div style="display:flex;gap:6px;margin-bottom:10px">' +
+              '<button type="button" class="wk-btn sm' + (wrongView === "quiz" ? " pri" : "") + '" id="wk-wv-quiz">📝 حلّ الأسئلة</button>' +
+              '<button type="button" class="wk-btn sm' + (wrongView === "cards" ? " pri" : "") + '" id="wk-wv-cards">🃏 بطاقات صوتية (' + items.length + ')</button>' +
+            '</div>'
+          : "";
+
+        if (isWrong && wrongView === "cards") {
+          if (fcIdx >= items.length) fcIdx = 0;
+          var fq = items[fcIdx];
+          var faa = Array.isArray(fq.a) ? fq.a : [fq.a];
+          var fRight = faa.map(function (ix) { return (fq.o || [])[ix] || ""; }).join(" + ");
+          hostEl.innerHTML =
+            modeSwitchHtml +
+            '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;opacity:.85;margin-bottom:8px">' +
+              '<span>' + esc(fq.examTitle) + '</span>' +
+              '<span style="display:flex;align-items:center;gap:6px"><span>بطاقة ' + (fcIdx + 1) + ' / ' + items.length + '</span><button type="button" class="wk-btn sm" id="wk-fc-tts">🔊 اسمع</button></span>' +
+            '</div>' +
+            '<div class="wk-hcard" style="padding:14px">' +
+              '<p style="font-size:14.5px;font-weight:800;line-height:1.6;margin:0 0 10px">' + esc(fq.q) + '</p>' +
+              (fcFlipped
+                ? '<div class="wk-exp" style="margin-top:0"><b>✅ الجواب الصح:</b> ' + esc(fRight) + (fq.x ? '<br><br><b>💡 التوضيح:</b> ' + esc(fq.x) : '') + '</div>'
+                : '<button type="button" class="wk-btn pri" id="wk-fc-flip" style="width:100%">👁️ اكشف الجواب والتوضيح</button>') +
+            '</div>' +
+            '<div class="wk-acts">' +
+              '<button type="button" class="wk-btn sm" id="wk-fc-note">📝 لملاحظاتي</button>' +
+              '<button type="button" class="wk-btn sm" id="wk-fc-clear">✅ فهمتها (شيل من أخطائي)</button>' +
+              '<button type="button" class="wk-btn pri" id="wk-fc-next">التالي ←</button>' +
+            '</div>';
+          var wvq = hostEl.querySelector("#wk-wv-quiz");
+          if (wvq) wvq.addEventListener("click", function () { wrongView = "quiz"; draw(); });
+          var ftt = hostEl.querySelector("#wk-fc-tts");
+          if (ftt) ftt.addEventListener("click", function () { speakWrongCard(fq, fcFlipped, ftt); });
+          var ffl = hostEl.querySelector("#wk-fc-flip");
+          if (ffl) ffl.addEventListener("click", function () { fcFlipped = true; draw(); });
+          var fnt = hostEl.querySelector("#wk-fc-note");
+          if (fnt) fnt.addEventListener("click", function () { openNoteForQ(fq); });
+          var fcl = hostEl.querySelector("#wk-fc-clear");
+          if (fcl) fcl.addEventListener("click", function () {
+            recordWrong(fq, true);
+            items.splice(fcIdx, 1);
+            fcFlipped = false;
+            if (!items.length) { renderRunner(hostEl, "wrong", onClose); return; }
+            if (fcIdx >= items.length) fcIdx = 0;
+            draw();
+          });
+          var fnx = hostEl.querySelector("#wk-fc-next");
+          if (fnx) fnx.addEventListener("click", function () {
+            fcFlipped = false;
+            fcIdx = (fcIdx + 1) % items.length;
+            draw();
+          });
+          return;
+        }
+
         if (st.done && curIdx >= items.length) {
           var sc = 0;
           for (var i = 0; i < items.length; i++) if (isOkPick(items[i], st.ans[i])) sc++;
@@ -412,6 +494,7 @@
         var pctBar = Math.round(((curIdx + (picked != null ? 1 : 0)) / items.length) * 100);
 
         hostEl.innerHTML =
+          modeSwitchHtml +
           '<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800;opacity:.85;margin-bottom:6px;gap:6px;flex-wrap:wrap">' +
             "<span>" + esc(q.examTitle) + "</span>" +
             '<span style="display:flex;align-items:center;gap:6px"><span>سؤال ' + (curIdx + 1) + " / " + items.length + '</span><button type="button" class="wk-btn sm" id="wk-note-q">📝 إضافة لملاحظاتي</button></span>' +
@@ -429,6 +512,8 @@
             (picked != null ? '<button type="button" class="wk-btn pri" id="wk-next">' + (curIdx + 1 < items.length ? "السؤال التالي ←" : "🏁 عرض النتيجة") + "</button>" : "") +
           "</div>";
 
+        var wvc = hostEl.querySelector("#wk-wv-cards");
+        if (wvc) wvc.addEventListener("click", function () { wrongView = "cards"; fcFlipped = false; draw(); });
         var nq = hostEl.querySelector("#wk-note-q");
         if (nq) nq.addEventListener("click", function () { openNoteForQ(q); });
 

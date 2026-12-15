@@ -344,15 +344,32 @@
           html += '<div class="tc-msg me">' + esc(item.text) + "</div>";
         } else {
           var who = TMAP[item.tid || teacherId] || T;
+          var canSave = item.text && item.text.indexOf("⏳") !== 0;
           html += '<div class="tc-msg ai' + (item.co ? " is-co" : "") + '">' +
             '<div class="tc-mwho"><img src="' + esc(who.av) + '" alt=""><b>' + esc(who.name) + "</b>" +
             (item.co ? '<span class="tc-cobadge">مداخلة</span><button type="button" class="tc-cosw" data-tcswitch="' + esc(who.id) + '">كمّل مع ' + esc(who.name) + " ↗</button>" : "") +
             "</div>" +
-            '<div class="tc-mtxt">' + fmtChat(item.text) + "</div></div>";
+            '<div class="tc-mtxt">' + fmtChat(item.text) + "</div>" +
+            (canSave ? '<div style="margin-top:6px"><button type="button" class="tc-chip" data-tcsave="' + idx + '" style="font-size:11px;padding:4px 9px">📝 احفظ بملاحظاتي</button></div>' : "") +
+            "</div>";
         }
       });
       bodyEl.innerHTML = html;
       bodyEl.scrollTop = bodyEl.scrollHeight;
+    }
+    function saveReplyToNotes(whoName, replyText) {
+      var meta = {
+        refType: "q",
+        refId: "trio_" + Date.now(),
+        refText: whoName + ": " + String(replyText || "").slice(0, 600),
+        subject: "other",
+        lesson: topic.title || "مناقشة الأساتذة"
+      };
+      if (w.NursinNotes && w.NursinNotes.open) { w.NursinNotes.open(meta); return; }
+      var sc = d.createElement("script");
+      sc.src = "assets/notes.js?v=20261213f";
+      sc.onload = function () { if (w.NursinNotes && w.NursinNotes.open) w.NursinNotes.open(meta); };
+      (d.head || d.body || d.documentElement).appendChild(sc);
     }
     function sendUserText(txt, forceDeep) {
       if (!txt) return;
@@ -374,6 +391,16 @@
       });
     }
     container.addEventListener("click", function (e) {
+      var sv = e.target.closest && e.target.closest("[data-tcsave]");
+      if (sv) {
+        var si = +sv.getAttribute("data-tcsave");
+        var msgItem = thread[si];
+        if (msgItem && msgItem.text) {
+          var whoObj = TMAP[msgItem.tid || teacherId] || T;
+          saveReplyToNotes(whoObj.name, msgItem.text);
+        }
+        return;
+      }
       var sw = e.target.closest && e.target.closest("[data-tcswitch]");
       if (sw) {
         openModal(sw.getAttribute("data-tcswitch"), topic);
