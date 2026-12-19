@@ -1,32 +1,34 @@
-/* 📞 «اتصال من ممرضة» - free talk with a nurse, by voice (Abdullah, Dec 19 2026: «يجيني اتصال من ممرض ويسألني شي واتكلم معه عن هالشي» + «حكي حر» + «صوت بس» + «Pro بس»).
-   The card on discuss.html rings like an incoming call (accept / decline), then a full-screen call: the nurse (ليلى) speaks with
-   speechSynthesis, the student answers with the microphone (SpeechRecognition, no typing), and the nurse's replies come from the
-   same AI endpoint as the tutor (assets/tutor.js: POST {messages:[{role,text}], context}) with a nurse persona - if it is offline
-   or fails, a small scripted list keeps the call going. Paid Pro plan only (NursinPro mode «pro»/«admin», never the trial), like
-   the offline pack. No server of our own, nothing saved but the last calls on this phone (nursin_calls_v1). */
+/* 📞 «اتصال من ممرضة» - free talk with a nurse, by voice (Abdullah, Dec 19 2026: «يجيني اتصال من ممرض ويسألني شي واتكلم معه عن هالشي» + «حكي حر» + «صوت بس» + «Pro بس» + «خلي واقعي وطبيعي... يعطيني معلومة يدرسني يفهمني ويبادلني الرأي»).
+   A floating 📞 pill on discuss.html (the page is a full-screen chat app, so the entry is fixed above it) rings like an incoming
+   call (accept / decline), then a full-screen call: the nurse (ليلى) speaks with speechSynthesis (best Arabic female voice the
+   phone has), the student answers with the microphone (SpeechRecognition, live preview, no typing), and the nurse's replies come
+   from the same AI endpoint as the tutor (assets/tutor.js: POST {messages:[{role,text}], context}) with a warm teaching persona
+   (reacts, explains one point, gives an opinion, asks back) - if it is offline or fails, a scripted list keeps the call going.
+   Paid Pro plan only (NursinPro mode «pro»/«admin», never the trial), like the offline pack. No server of our own, nothing saved but
+   the last calls on this phone (nursin_calls_v1). */
 (function (w, d) {
   "use strict";
   var API = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev/";
   var CK = "nursin_calls_v1", KEEP = 5, KEEP_MSG = 10;
   var NURSE = "ليلى", NURSE_ROLE = "ممرضة الجناح الباطني";
   var PERSONA = "أنتِ ممرضة اسمها ليلى بتشتغي بجناح الباطنية بمستشفى بلبنان، وبتحكي بالهاتف مع طالب/ة تمريض. "
-    + "احكي بالعربي اللبناني البسيط مع المصطلحات الطبية بالفرنسي (tension، perfusion، glycémie، sonde...). "
-    + "كوني ودودة وطبيعية، ردودك قصيرة (جملة أو جملتين كتير)، واسألي دايماً سؤال واحد بآخر الرد. "
-    + "إذا الطالب سألك عن شي طبي جاوبيه من أساسيات التمريض، وإذا السؤال خطر (جرعة دواء، تشخيص شخصي) ذكّريه يراجع الطبيب أو المرجع الرسمي. "
-    + "ما تكرري نفسك، وكأنك فعلاً على التلفون: بلا علامات ماركداون، بلا لستات، نص عادي بس.";
+    + "كوني طبيعية ودافئة متل ممرضة حقيقية على التلفون: علّقي على الجواب بجملة قصيرة (أي صح، بصير كتير، فهمت عليك)، "
+    + "بعدها علّميها معلومة صغيرة مفيدة من التمريض، أو عبّري عن رأيك انتِ (برأيي، أنا بشوف إنو...)، وإذا في شي مبهم اسأليها توضح. "
+    + "بعد كل جواب اسألي سؤال واحد بس ترجع للطالب. احكي بالعربي اللبناني البسيط مع المصطلحات الطبية بالفرنسي (tension، perfusion، glycémie، sonde...). "
+    + "ردودك قصيرة: جملتين أو تلاتة كتير، بلا ماركداون وبلا لستات وبلا رموز - نص عادي متل الكلام. "
+    + "إذا الطالب سألك سؤال طبي جاوبيه من أساسيات التمريض، وإذا السؤال خطر (جرعة دواء، تشخيص شخصي) ذكّريه يراجع الطبيب. ما تكرري نفسك.";
   var FALLBACK = [
-    "حكيني شوي - شو أكتر شي شغل عليه هالأسبوع بدراستك؟",
-    "بتشوفي كتير مرضى سكري بالجناح؟ كيف بتتعاملي معهن؟",
-    "بيني وبينك، الـ perfusion كتير بتتعبني... عندك نصيحة؟",
-    "طيب شو أكتر شي بتحسيه صعب بمادة التمريض؟",
-    "يلا أنا رح رجع للجناح... شكراً عالحكي، اتصل فيني وقت بدك."
+    "أي، سمعتك. قلي، شو أكتر شي شاغل بالك بدراستك هالأسبوع؟",
+    "بصير كتير بهالوقت محتاجة تكوني عارفة أساسيات الـ perfusion: راقبي الموقع، السوائل الداخلة والخارجة، وأي redness أو swelling. شو أكتر شي بتنسيه بهالموضوع؟",
+    "بتشوفي كتير مرضى سكري بالجناح؟ أنا برأيي أهم شي التثقيف: الأكل، الحركة، وفحص القدمين. إنت شو بتعملي معهن؟",
+    "بيني وبينك، الـ tension كتير بتتعبني بالأيام المشغولة. عن إنتِ كيف بتاخديها بهدوء؟",
+    "طيب، حلو الحكي معك. أنا رح رجع للجناح، شكراً! في شي كمان بدك تسألي عنه قبل ما سكّر؟"
   ];
 
   function lsGet(k) { try { return JSON.parse(w.localStorage.getItem(k) || "null"); } catch (e) { return null; } }
   function lsSet(k, v) { try { w.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function FR() { return !!(w.Lang && w.Lang.fr); }
   function T(ar, fr) { return FR() && fr ? fr : ar; }
-  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function mode() { var P = w.NursinPro; try { return P && P.status ? P.status().mode : ""; } catch (e) { return ""; } }
   function paid() { var m = mode(); return m === "pro" || m === "admin"; }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
@@ -36,7 +38,11 @@
     if (d.getElementById("callcss")) return;
     var s = d.createElement("style"); s.id = "callcss";
     s.textContent =
-      ".callcard h2{margin:0 0 6px}" +
+      ".callfab{position:fixed;left:14px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9990;display:flex;align-items:center;gap:8px;" +
+      "padding:10px 16px;border:0;border-radius:999px;font:inherit;font-weight:800;font-size:14px;color:#fff;cursor:pointer;" +
+      "background:linear-gradient(135deg,#0f766e,#0d9488);box-shadow:0 8px 22px rgba(15,118,110,.35);-webkit-tap-highlight-color:transparent}" +
+      ".callfab .lock{font-size:13px;opacity:.9}" +
+      "html[data-theme=night] .callfab{background:linear-gradient(135deg,#115e59,#0f766e)}" +
       ".callov{position:fixed;inset:0;z-index:2147483500;display:flex;align-items:center;justify-content:center;padding:18px;color:#fff;" +
       "background:radial-gradient(120% 90% at 50% 0%,#115e59 0%,#0f172a 60%,#020617 100%)}" +
       ".callov[hidden]{display:none}" +
@@ -50,40 +56,33 @@
       ".calltimer{font-variant-numeric:tabular-nums;font-size:13px;opacity:.65}" +
       ".callcap{width:100%;box-sizing:border-box;min-height:56px;max-height:32vh;overflow:auto;text-align:start;font-size:15px;line-height:1.65;" +
       "background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:10px 14px}" +
-      ".callcap p{margin:0 0 6px}.callcap .me{color:#99f6e4;font-style:italic}" +
+      ".callcap p{margin:0 0 6px}.callcap .me{color:#99f6e4;font-style:italic}.callcap .live{opacity:.55}.callcap .sys{color:#fca5a5;font-size:13px}" +
       ".callbtns{display:flex;gap:16px;margin-top:8px}" +
       ".callbtns button{width:62px;height:62px;border-radius:50%;border:0;font-size:24px;cursor:pointer;color:#fff;background:rgba(255,255,255,.16);font-family:inherit}" +
       ".callbtns button.big{width:70px;height:70px;font-size:27px}" +
       ".callbtns #callend{background:#dc2626}.callbtns #callyes{background:#16a34a}" +
-      ".callbtns button.off{background:rgba(220,38,38,.85)}" +
+      ".callbtns #callmic.off{background:rgba(220,38,38,.85)}" +
       ".callbtns button[disabled]{opacity:.4}" +
       ".callnote{font-size:12px;opacity:.6;max-width:100%}";
     d.head.appendChild(s);
   }
 
-  /* ---------- the card on discuss.html ---------- */
+  /* ---------- the floating entry (fixed above the discuss app; .qcard has contain:layout, so it lives on <body>) ---------- */
   function render() {
-    var box = d.getElementById("callcard"); if (!box) return;
-    var ok = paid(), past = lsGet(CK) || [], last = past[0];
-    var h = '<h2>📞 ' + T("اتصال من ممرضة", "Appel d'une infirmière") + ' <span class="protag">PRO</span></h2>';
-    h += '<p class="small">' + T("ممرضة من الجناح بتتصل فيك وبتسألك، وبترد عليها بصوتك - تمرين حكي حر من غير كتابة.",
-      "Une infirmière t'appelle et te pose des questions ; tu réponds à la voix - conversation libre, sans écrire.") + '</p>';
-    if (!ok) {
-      h += '<p class="small">🔒 ' + T("هيدي الميزة لمشتركي خطة الدفع.", "Cette fonction est réservée aux abonnés Pro.") + '</p>';
-      h += '<p><button type="button" class="btn pri" id="callpro">' + T("شوف خطة Pro", "Voir le plan Pro") + '</button></p>';
-    } else {
-      if (last) h += '<p class="small">📞 ' + T("آخر مكالمة: ", "Dernier appel : ") + new Date(last.at).toLocaleDateString() + " · " + Math.max(1, Math.round(last.secs / 60)) + T(" دقيقة", " min") + '</p>';
-      h += '<p><button type="button" class="btn pri" id="callgo">' + T("📞 جرّب مكالمة من ممرضة", "📞 Essayer l'appel") + '</button></p>';
-    }
-    box.innerHTML = h;
-    var b;
-    if ((b = d.getElementById("callpro"))) b.onclick = function () { w.NursinPro.open(T("اتصال من ممرضة", "Appel d'une infirmière")); };
-    if ((b = d.getElementById("callgo"))) b.onclick = ring;
+    css();
+    var ok = paid(), b = d.getElementById("callgo");
+    if (!b) { b = d.createElement("button"); b.type = "button"; b.id = "callgo"; b.className = "callfab"; d.body.appendChild(b); }
+    b.innerHTML = '📞 ' + T("ممرضة", "Infirmière") + (ok ? "" : '<span class="lock" aria-hidden="true">🔒</span>');
+    b.setAttribute("aria-label", T("اتصال من ممرضة", "Appel d'une infirmière"));
+    b.onclick = function () {
+      if (!paid()) { try { w.NursinPro.open(T("اتصال من ممرضة", "Appel d'une infirmière")); } catch (e) {} return; }
+      ring();
+    };
   }
 
   /* ---------- the call overlay ---------- */
   var ov = null, st = "idle", t0 = 0, tickT = 0, ringT = 0, ac = null, rec = null, listening = false, speaking = false, muteTts = false;
-  var hist = [], turn = 0, log = [], fbIdx = 0, lastHeard = 0, idleT = 0, busy = false;
+  var hist = [], log = [], fbIdx = 0, idleT = 0, busy = false, liveEl = null;
 
   function build() {
     if (ov) return;
@@ -104,11 +103,19 @@
   function setState(s) { var e = el("callstate"); if (e) e.textContent = s || ""; }
   function cap(who, text) {
     var c = el("callcap"); if (!c || !text) return;
-    var p = d.createElement("p"); if (who === "me") p.className = "me";
+    var p = d.createElement("p");
+    if (who === "me") p.className = "me"; else if (who === "sys") p.className = "sys";
     p.textContent = (who === "me" ? T("أنت: ", "Toi : ") : who === "sys" ? "⚠️ " : NURSE + ": ") + text;
     c.appendChild(p); c.scrollTop = c.scrollHeight;
-    log.push({ who: who, t: text });
+    if (who !== "live") log.push({ who: who, t: text });
   }
+  function live(text) {
+    var c = el("callcap"); if (!c) return;
+    if (!liveEl) { liveEl = d.createElement("p"); liveEl.className = "live"; c.appendChild(liveEl); }
+    liveEl.textContent = T("أنت: ", "Toi : ") + text;
+    c.scrollTop = c.scrollHeight;
+  }
+  function liveClear() { if (liveEl && liveEl.parentNode) liveEl.parentNode.removeChild(liveEl); liveEl = null; }
   function buttons(list) {
     var b = el("callbtns"); if (!b) return; b.innerHTML = "";
     list.forEach(function (x) {
@@ -146,19 +153,27 @@
   }
   function ringStop() { clearInterval(ringT); ringT = 0; if (ac) { try { ac.close(); } catch (e) {} ac = null; } }
 
-  /* ---------- voice out (the nurse) ---------- */
+  /* ---------- voice out (the nurse): the best Arabic female voice this phone has ---------- */
+  function voiceScore(v) {
+    var n = (v.name || "") + " " + (v.voiceURI || ""), sc = 0;
+    if (/^ar/i.test(v.lang || "")) sc += 10; else return -1;
+    if (/female|woman|girl|salma|hoda|zaynab|layla|laila|amany|sana|nada|mariam|hala|هدى|سلمى|زينب|ليلى|هالة|عائشة/i.test(n)) sc += 5;
+    if (/natural|neural|enhanced|premium|online|wavenet|studio/i.test(n)) sc += 4;   // the nicer cloud/neural voices
+    if (/^ar-(LB|SY|JO|PS|SA|EG)/i.test(v.lang || "")) sc += 1;
+    if (v.localService === false) sc += 1;                                         // network voices are usually better
+    return sc;
+  }
   function pickVoice() {
-    var vs = (w.speechSynthesis && w.speechSynthesis.getVoices()) || [];
-    var ar = vs.filter(function (v) { return /^ar/i.test(v.lang || ""); });
-    var fem = ar.filter(function (v) { return /female|salma|hoda|zaynab|layla|laila|amany|sana|nada|mariam|هدى|سلمى|زينب/i.test(v.name || ""); });
-    return fem[0] || ar[0] || null;
+    var vs = (w.speechSynthesis && w.speechSynthesis.getVoices()) || [], best = null, bs = -1;
+    vs.forEach(function (v) { var s = voiceScore(v); if (s > bs) { bs = s; best = v; } });
+    return best;
   }
   function speak(text, done) {
     cap("nurse", text);
     if (!w.speechSynthesis || muteTts) { setState(""); done && done(); return; }
     try { w.speechSynthesis.cancel(); } catch (e) {}
     var u = new SpeechSynthesisUtterance(text), v = pickVoice();
-    if (v) u.voice = v; u.lang = (v && v.lang) || "ar-SA"; u.rate = 0.98; u.pitch = 1.06;
+    if (v) u.voice = v; u.lang = (v && v.lang) || "ar-SA"; u.rate = 1; u.pitch = 1;
     speaking = true; setState(T("بتحكي…", "Elle parle…")); micPause();
     var ended = false, wd;
     var fin = function () {
@@ -170,7 +185,6 @@
     u.onend = fin; u.onerror = fin;
     try { w.speechSynthesis.speak(u); } catch (e) { fin(); }
   }
-  if (w.speechSynthesis) { try { w.speechSynthesis.onvoiceschanged = function () {}; } catch (e) {} }
 
   /* ---------- voice in (the student, mic only) ---------- */
   function SRc() { return w.SpeechRecognition || w.webkitSpeechRecognition || null; }
@@ -179,29 +193,41 @@
     if (!rec) {
       rec = new C(); rec.lang = "ar-SA"; rec.continuous = true; rec.interimResults = true;
       rec.onresult = function (e) {
-        var fin = "";
-        for (var i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) fin += e.results[i][0].transcript;
-        if (fin) heard(fin.trim());
+        var fin = "", mix = "";
+        for (var i = e.resultIndex; i < e.results.length; i++) {
+          var tx = e.results[i][0].transcript;
+          if (e.results[i].isFinal) fin += tx; else mix += tx;
+        }
+        if (mix) live(mix.trim());
+        if (fin) { liveClear(); heard(fin.trim()); }
       };
       rec.onerror = function (e) {
         if (e.error === "no-speech" || e.error === "aborted") return;
-        if (e.error === "not-allowed" || e.error === "service-not-allowed") { setState(""); cap("sys", T("لازم تسمح للميكروفون من إعدادات المتصفح.", "Autorise le micro dans le navigateur.")); listening = false; return; }
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+          listening = false; micBtn(); setState("");
+          cap("sys", T("لازم تسمح للميكروفون من إعدادات المتصفح.", "Autorise le micro dans le navigateur."));
+          return;
+        }
         setState("");
       };
       rec.onend = function () { if (listening && !speaking) { try { rec.start(); } catch (e) {} } };
     }
-    listening = true;
+    listening = true; micBtn();
     try { rec.start(); } catch (e) {}
     setState(T("بسمعك… احكي", "Je t'écoute…"));
     armIdle();
   }
   function micPause() { if (rec && listening) { try { rec.stop(); } catch (e) {} } }
   function micResume() { if (rec && listening && !speaking) { try { rec.start(); } catch (e) {} } }
-  function micStop() { listening = false; clearTimeout(idleT); if (rec) { try { rec.stop(); } catch (e) {} } }
+  function micStop() { listening = false; clearTimeout(idleT); liveClear(); if (rec) { try { rec.stop(); } catch (e) {} } micBtn(); }
+  function micBtn() {
+    var b = el("callmic"); if (!b) return;
+    b.textContent = listening ? "🎤" : "🔇";
+    b.className = listening ? "" : "off";
+  }
 
   function heard(text) {
     if (!text || busy) return;
-    lastHeard = Date.now();
     cap("me", text);
     hist.push({ role: "user", text: text });
     if (hist.length > KEEP_MSG) hist = hist.slice(-KEEP_MSG);
@@ -210,7 +236,7 @@
   function armIdle() {
     clearTimeout(idleT);
     idleT = setTimeout(function () {
-      if (st !== "live" || speaking) return;
+      if (st !== "live" || speaking || busy) return;
       speak(T("ما سمعتك منيح… في شي؟ احكي أقرب للتلفون.", "Je ne t'entends pas bien… tu parles ? Rapproche-toi du téléphone."), armIdle);
     }, 22000);
   }
@@ -245,9 +271,10 @@
   /* ---------- states ---------- */
   function ring() {
     if (!paid()) { try { w.NursinPro.open(T("اتصال من ممرضة", "Appel d'une infirmière")); } catch (e) {} return; }
-    build(); st = "ring"; hist = []; log = []; fbIdx = 0; turn = 0;
+    build(); st = "ring"; hist = []; log = []; fbIdx = 0;
     ov.hidden = false; ov.className = "callov ring"; d.body.classList.add("callon");
     if (el("callcap")) el("callcap").innerHTML = "";
+    liveClear();
     setState(T("ممرضة بتتصل فيك…", "Une infirmière t'appelle…"));
     var tm = el("calltimer"); if (tm) tm.hidden = true;
     var nt = el("callnote"); if (nt) nt.textContent = "";
@@ -262,24 +289,26 @@
     ov.className = "callov"; st = "live"; t0 = Date.now(); timer(true);
     var tm = el("calltimer"); if (tm) tm.hidden = false;
     buttons([
+      { id: "callmic", icon: "🎤", label: T("الميكروفون", "Micro"), on: function () { if (listening) micStop(); else micStart(); } },
       { id: "callmute", icon: "🔊", label: T("كتم الصوت", "Couper le son"), on: mute },
       { id: "callend", icon: "📴", label: T("إنهاء", "Terminer"), cls: "big", on: end }
     ]);
     var note = el("callnote");
+    if (w.speechSynthesis && !pickVoice()) note.textContent = T("ما في صوت عربي متوفر بهالمتصفح - صوت الممرضة ممكن يكون غريب. جرّب Chrome أو نزّل صوت عربي من إعدادات التلفون.", "Pas de voix arabe sur ce navigateur - la voix peut être étrange. Essaie Chrome ou télécharge une voix arabe dans les réglages du téléphone.");
     if (!SRc()) {
-      // voice-only by design: without the mic recognition there is nothing to answer with
+      // voice-only by design: without mic recognition there is nothing to answer with
       if (note) note.textContent = T("المتصفح ما بيدعم الاستماع للصوت. جرّب Chrome أو Edge على أندرويد.", "Ce navigateur ne reconnaît pas la voix. Essaie Chrome ou Edge sur Android.");
       setState("");
-      speak(T("أهلين؟ … الو؟ ما بسمعك…", "Allô ? … Je ne t'entends pas…"), null);
+      speak(T("ألو؟ … الو؟ ما بسمعك… يمكن الخط سيء.", "Allô ? … Je ne t'entends pas…"), null);
       return;
     }
-    var greet = T("أهلين! معك ليلى، ممرضة من الجناح الباطني. كيف فيني ساعدك اليوم؟", "Allô ! Ici Laila, infirmière du service de médecine. Comment puis-je t'aider ?");
+    var greet = T("ألو؟ أهلين، معك ليلى من جناح الباطنية. كيفك اليوم؟ شو في شي بدك تحكي فيه؟", "Allô ? Ici Laila, infirmière du service de médecine. Comment vas-tu ?");
     hist.push({ role: "assistant", text: greet });
     speak(greet, function () { micStart(); });
   }
   function mute() {
     muteTts = !muteTts;
-    var b = el("callmute"); if (b) { b.textContent = muteTts ? "🔇" : "🔊"; b.className = muteTts ? "off" : ""; }
+    var b = el("callmute"); if (b) b.textContent = muteTts ? "🔇" : "🔊";
     if (muteTts && w.speechSynthesis) { try { w.speechSynthesis.cancel(); } catch (e) {} }
   }
   function end() {
@@ -295,11 +324,10 @@
     st = "idle";
     if (ov) ov.hidden = true;
     d.body.classList.remove("callon");
-    render();
   }
 
   function boot() {
-    if (!d.getElementById("callcard")) return;
+    if (!d.body) return;
     render();
     d.addEventListener("nursin:pro", render);
   }
