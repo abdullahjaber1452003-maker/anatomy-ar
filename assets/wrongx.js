@@ -148,25 +148,69 @@
 
   /* ---------------- the box ---------------- */
   var reg = {}, nreg = 0;
+  function rightLine(q) {
+    var xs = sents(q && q.x);
+    return xs.join(" ");
+  }
   function html(q, k, o) {
-    if (!q || !q.o || k == null || k === q.a || !q.o[k]) return "";
-    o = o || {}; var href = hrefOf(q, o.lid), y = why(q, k, lessonText(href)), id = "wx" + (++nreg);
-    reg[id] = { q: q, k: k, o: o }; seen[q.id] = 1; style(); needPart(id);
-    if (typeof setTimeout === "function") setTimeout(function () { hideOld(d); }, 0);   // 29v: the box replaces the old «❌ الجواب: …» box once it is in the page
-    var h = '<div class="wxb" data-wx="' + id + '" data-wxq="' + esc(q.id) + '" data-nofr>';
-    h += '<p class="wxl wxw" data-wxl>❌ <b>' + T("ليش غلط؟", "Pourquoi faux ? (ليش غلط؟)") + '</b> <span dir="rtl">(' + L.charAt(k) + ") " +
-      esc(y.w || fallback(q)) + "</span></p>";
-    h += '<p class="wxl wxr" data-wxl>✅ <b>' + T("الصح:", "La bonne (الصح) :") + '</b> <span dir="rtl">(' + L.charAt(q.a) + ") " + esc(clip(q.o[q.a], 60)) + (y.r ? " — " + esc(y.r) : "") + "</span></p>";
+    if (!q || !q.o || k == null || !q.o[k]) return "";
+    var isRight = (k === q.a);
+    o = o || {}; var href = hrefOf(q, o.lid), id = "wx" + (++nreg);
+    reg[id] = { q: q, k: k, o: o, isRight: isRight }; seen[q.id] = 1; style(); needPart(id);
+    if (typeof setTimeout === "function") setTimeout(function () { hideOld(d); }, 0);
+    var h = '<div class="wxb' + (isRight ? " wxb-ok" : "") + '" data-wx="' + id + '" data-wxq="' + esc(q.id) + '" data-nofr>';
+    if (isRight) {
+      var xr = rightLine(q);
+      h += '<p class="wxl wxr open" data-wxl>✅ <b>' + T("ليش وكيف هي صح؟", "Pourquoi c'est juste ? (ليش صح؟)") + '</b> <span dir="rtl">(' + L.charAt(q.a) + ") " + esc(q.o[q.a]) + (xr ? " — " + esc(xr) : "") + "</span></p>";
+    } else {
+      var y = why(q, k, lessonText(href)), fullX = rightLine(q);
+      h += '<p class="wxl wxw open" data-wxl>❌ <b>' + T("ليش غلط؟", "Pourquoi faux ? (ليش غلط؟)") + '</b> <span dir="rtl">(' + L.charAt(k) + ") " +
+        esc(y.w || fallback(q)) + "</span></p>";
+      h += '<p class="wxl wxr open" data-wxl>✅ <b>' + T("الصح:", "La bonne (الصح) :") + '</b> <span dir="rtl">(' + L.charAt(q.a) + ") " + esc(q.o[q.a]) + (fullX ? " — " + esc(fullX) : (y.r ? " — " + esc(y.r) : "")) + "</span></p>";
+    }
     h += '<p class="wxa">' + (href ? '<a class="wxlk" href="' + esc(href) + '">📖 ' + T("ارجع للدرس", "Revoir la leçon (ارجع للدرس)") + "</a>" : "") +
-      '<button type="button" class="wxsim" data-wxsim>🔁 ' + T("سؤال شبيه", "Question similaire (سؤال شبيه)") + "</button></p>";
-    return h + '<div class="wxs" aria-live="polite"></div></div>';
+      '<button type="button" class="wxsim" data-wxsim>🔁 ' + T("سؤال شبيه", "Question similaire (سؤال شبيه)") + "</button>" +
+      '<button type="button" class="wxai" data-wxai>🤖 ' + T("وضّحلي أذكى", "Explication IA (وضّحلي)") + "</button></p>";
+    return h + '<div class="wxai-out" aria-live="polite" hidden></div><div class="wxs" aria-live="polite"></div></div>';
+  }
+  function askSmart(b) {
+    var r = reg[b.getAttribute("data-wx")], out = b.querySelector(".wxai-out"), btn = b.querySelector("[data-wxai]");
+    if (!r || !out) return;
+    var q = r.q, api = (w.NursinAsk && w.NursinAsk.API) || "https://summer-forest-fd40.abdullahjaber1452003.workers.dev/";
+    if (!w.fetch || (w.navigator && w.navigator.onLine === false)) {
+      out.hidden = false;
+      out.innerHTML = '<p class="small">⚠️ ما في إنترنت حالياً — التعليل الكامل مكتوب فوق.</p>';
+      return;
+    }
+    if (btn) btn.disabled = true;
+    out.hidden = false;
+    out.innerHTML = '<p class="small">⏳ عم قارنلك بين كل الخيارات…</p>';
+    var opts = (q.o || []).map(function (t, i) { return "(" + L.charAt(i) + ") " + t; }).join(" | ");
+    var prompt = "سؤال تمريض LT:\n" + q.q + "\nالخيارات: " + opts + "\n" +
+      "الطالب اختار: (" + L.charAt(r.k) + ") " + q.o[r.k] + " (" + (r.isRight ? "إجابة صحيحة" : "إجابة خاطئة") + ").\n" +
+      "الإجابة الصحيحة هي: (" + L.charAt(q.a) + ") " + q.o[q.a] + ".\n" +
+      (q.x ? ("الشرح بالموقع: " + q.x + "\n") : "") +
+      "بشكل مختصر وواضح بالعربي اللبناني (وبلا نجوم **):\n1) ليش وكيف الخيار الصحيح (" + L.charAt(q.a) + ") هو الصح سريرياً؟\n2) ليش كل خيار تاني غلط أو مش الأنسب بهالحالة بالذات؟\n3) 💡 علامة سريعة ما بتنساها بالامتحان.";
+    w.fetch(api, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: [{ role: "user", text: prompt }], context: (w.Osman && w.Osman.personaPlain) ? w.Osman.personaPlain() : "أنت أستاذ تمريض LT بلبنان." })
+    }).then(function (res) { if (!res.ok) throw 1; return res.json(); }).then(function (j) {
+      var txt = j && j.text ? String(j.text).replace(/\*\*?/g, "").trim() : "";
+      if (!txt) throw 1;
+      out.innerHTML = '<div class="wxai-card">' + esc(txt).replace(/\n/g, "<br>") + '</div>';
+      if (btn) btn.textContent = "✅ تم التوضيح";
+    }).catch(function () {
+      out.innerHTML = '<p class="small">⚠️ تعذّر الاتصال حالياً، جرّب كمان شوي.</p>';
+      if (btn) btn.disabled = false;
+    });
   }
   function mount(el, q, k, o) {
     if (!el) return null; var h = html(q, k, o); if (!h) return null;
     el.insertAdjacentHTML("beforeend", h); hideOld(el); return el.lastElementChild;
   }
   /* 29v: after a wrong answer the old orange box («❌ الجواب: …» = .expl.w in quiz / retain / sheets, .hzqf.bad in 🚌 and Osman's question) said
-     the same thing as this box → hidden when this box sits right after it. A right answer (no box) keeps the old one as it was. */
+     the same thing as this box → hidden when this box sits right after it. */
   function hasC(e, c) { return (" " + (e && e.className || "") + " ").indexOf(" " + c + " ") > -1; }
   function isOld(e) { return !!e && ((hasC(e, "expl") && hasC(e, "w")) || (hasC(e, "hzqf") && hasC(e, "bad"))); }
   function hideOld(root) {
@@ -237,6 +281,7 @@
   if (d && d.addEventListener) d.addEventListener("click", function (e) {
     var t = e.target; if (!t || !t.closest) return;
     var s = t.closest(".wxb [data-wxsim]"); if (s) { serve(s.closest(".wxb")); return; }
+    var ai = t.closest(".wxb [data-wxai]"); if (ai) { askSmart(ai.closest(".wxb")); return; }
     var o = t.closest(".wxb [data-wxo]"); if (o) { pick(o); return; }
     var a = t.closest(".wxb a.wxlk"); if (a) { sameGo(a, e); return; }
     var l = t.closest(".wxb [data-wxl]"); if (l) l.classList.toggle("open");
@@ -244,12 +289,17 @@
   var styled = false;
   function style() {
     if (styled || !d.createElement) return; styled = true;
-    var c = ".wxold{display:none!important}.wxb{margin-top:8px;padding:8px 10px;border-radius:12px;border:1px dashed #fb923c;background:#fffaf3;font-size:.93em;line-height:1.5;text-align:start}" +
-      ".wxl{margin:0 0 3px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;cursor:pointer}.wxl.open{display:block}" +
-      ".wxa{margin:5px 0 0;display:flex;flex-wrap:wrap;gap:6px}.wxa a,.wxa button{font:inherit;font-size:.92em;padding:5px 11px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:inherit;text-decoration:none;cursor:pointer}" +
-      ".wxa button[disabled]{opacity:.55}.wxsq{margin-top:6px}.wxsqq{margin:4px 0;font-weight:600}.wxo{display:block;width:100%;text-align:start;margin:4px 0;padding:7px 10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:inherit;font:inherit}" +
+    var c = ".wxold{display:none!important}.wxb{margin-top:8px;padding:10px 12px;border-radius:12px;border:1px dashed #fb923c;background:#fffaf3;font-size:.94em;line-height:1.6;text-align:start}" +
+      ".wxb.wxb-ok{border-color:#22c55e;background:#f0fdf4}" +
+      ".wxl{margin:0 0 4px;display:block;overflow:visible;cursor:pointer}" +
+      ".wxa{margin:6px 0 0;display:flex;flex-wrap:wrap;gap:6px}.wxa a,.wxa button{font:inherit;font-size:.92em;padding:5px 11px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;color:inherit;text-decoration:none;cursor:pointer}" +
+      ".wxa button.wxai{border-color:#0f766e;color:#0f766e;font-weight:700}" +
+      ".wxa button[disabled]{opacity:.55}.wxai-out{margin-top:7px}.wxai-card{padding:9px 11px;border-radius:10px;background:#ecfeff;border:1px solid #5eead4;font-size:.94em;line-height:1.65}" +
+      ".wxsq{margin-top:6px}.wxsqq{margin:4px 0;font-weight:600}.wxo{display:block;width:100%;text-align:start;margin:4px 0;padding:7px 10px;border-radius:10px;border:1px solid #cbd5e1;background:#fff;color:inherit;font:inherit}" +
       ".wxo.ok{background:#dcfce7;border-color:#22c55e}.wxo.bad{background:#fee2e2;border-color:#ef4444}.wxo .l{font-weight:700;margin-inline-end:4px}.wxsr{margin:4px 0 0}" +
-      "html[data-theme=night] .wxb{background:#241d14;border-color:#7c5a2e}html[data-theme=night] .wxa a,html[data-theme=night] .wxa button,html[data-theme=night] .wxo{background:#1b232b;border-color:#3a4a58}" +
+      "html[data-theme=night] .wxb{background:#241d14;border-color:#7c5a2e}html[data-theme=night] .wxb.wxb-ok{background:#0f291c;border-color:#16a34a}" +
+      "html[data-theme=night] .wxa a,html[data-theme=night] .wxa button,html[data-theme=night] .wxo{background:#1b232b;border-color:#3a4a58}" +
+      "html[data-theme=night] .wxai-card{background:#0c2d31;border-color:#14b8a6;color:#ecfeff}" +
       "html[data-theme=night] .wxo.ok{background:#14361f}html[data-theme=night] .wxo.bad{background:#3a1a1a}";
     var s = d.createElement("style"); s.id = "wxcss"; s.textContent = c; (d.head || d.documentElement).appendChild(s);
   }

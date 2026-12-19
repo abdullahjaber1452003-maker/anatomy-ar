@@ -381,7 +381,33 @@
       if (qbtn) {
         var ps = qbtn.getAttribute("data-slqo").split(":");
         var ak = ps[0] + ":" + ps[1];
-        if (impAnswerState[ak] == null) { impAnswerState[ak] = +ps[2]; render(host); }
+        if (impAnswerState[ak] == null) {
+          var pickI = +ps[2];
+          impAnswerState[ak] = pickI;
+          var impList = lsGet(IMP_K, []), impItem = impList[+ps[0]], impQ = impItem && impItem.qs && impItem.qs[+ps[1]];
+          if (impQ) {
+            var qid = "imp_" + (impItem.id || ps[0]) + "_" + ps[1];
+            var ok = pickI === impQ.a;
+            try {
+              if (w.Weak && w.Weak.record) w.Weak.record({ id: qid, t: impItem.title || "smart-lab" }, ok);
+              else {
+                var WK = "nursin_weak_v1", wd = lsGet(WK, null);
+                if (!wd || typeof wd.items !== "object" || !wd.items) wd = { v: 1, items: {} };
+                var it = wd.items[qid];
+                if (!ok) {
+                  if (!it) it = wd.items[qid] = { t: impItem.title || "smart-lab", miss: 0, streak: 0 };
+                  it.miss = (it.miss | 0) + 1; it.streak = 0; it.last = Date.now();
+                  lsSet(WK, wd);
+                } else if (it) {
+                  it.streak = (it.streak | 0) + 1; it.last = Date.now();
+                  if (it.streak >= 2) delete wd.items[qid];
+                  lsSet(WK, wd);
+                }
+              }
+            } catch (e2) {}
+          }
+          render(host);
+        }
         return;
       }
       var cpy = e.target.closest && e.target.closest("[data-slcopy]");

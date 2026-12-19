@@ -36,15 +36,18 @@
       ["preventive.html", "🛡️", "الصحة الوقائية (Santé préventive)", "5 دروس: الأجزاء الثلاثة (١ + ٢ + ٣)"],
       ["hemato.html", "🩸", "أمراض الدم (Hématologie)", "4 دروس: تشريح الدم، التقييم، CBC/التخثّر، وملاحظات الدفتر"],
       ["endo.html", "🩺", "الغدد الصمّ والسكري (Endocrinologie)", "12 درس: الدرقية، جارات الدرقية، الكظرية، الكورتيزون، السكري"],
+      ["learn.html", "🧠", "وضع التعلّم الذكي", "ادرس فقرة فقرة مع تثبيت وفحص فوري"],
+      ["ward.html", "🏥", "محطة التمريض الذكية", "صندوق الصبح، الحالات اليومية، وتدريب سريع"],
       ["mindmap.html", "🗺️", "الخرائط الذهنية", "خريطة لكل درس: المادة ← الدرس ← فروعو"],
       ["3d.html", "🧊", "المجسّمات 3D + الدورة الدموية", "قلب، دماغ، عمود قطني، مسار الدم"],
       ["hifzi.html", "🗺️", "حفظي", "الحفظ، نقاط ضعفك والأخطاء الشائعة"],
       ["notes.html", "📒", "ملاحظاتي", "كل ملاحظاتك مرتّبة حسب المادة والدرس"],
       ["highlights.html", "🖍️", "تعليماتي", "كل يلي علّمتو بالقلم، مرتّب حسب المادة واللون"],
       ["tutor.html", "👨‍🏫", "اسأل الأستاذ عثمان", "بيشرحلك أي شي من الدروس"]] },
-    { k: "practice", e: "📝", n: "تمارين", pages: ["quiz.html", "exams.html", "midterm.html", "live.html", "games.html"], items: [
-      ["midterm.html", "🎯", "امتحانات الفصل 14–28/11", "مواعيد كل مادة، عدّ تنازلي، امتحان كامل لكل مادة، وخطة مراجعة"],
-      ["quiz.html", "📝", "الكويز", "356 سؤال بأسلوب الامتحان مع الشرح"],
+    { k: "practice", e: "📝", n: "تمارين", pages: ["quiz.html", "exams.html", "lt-exams.html", "midterm.html", "live.html", "games.html"], items: [
+      ["lt-exams.html", "📜", "دورات شهادة LT الرسمية", "أرشيف 2009–2024 + أسئلة وحالات تفاعلية"],
+      ["midterm.html", "🎯", "امتحانات الفصل والمراجعة", "امتحان كامل لكل مادة وخطة مراجعة"],
+      ["quiz.html", "📝", "الكويز", "أسئلة بأسلوب الامتحان مع الشرح الذكي"],
       ["quiz.html?t=review", "🔁", "مراجعة اليوم", "الأسئلة المستحقة اليوم"],
       ["quiz.html#weak", "🎯", "نقاط ضعفك", "كويز من الأسئلة يلي غلطت فيها"],
       ["games.html", "🎮", "ألعاب", "وصّل، صح ولا غلط بـ ٦٠ ثانية، لعبة الذاكرة"],
@@ -61,7 +64,7 @@
       ["chat.html", "💬", "المحادثات", "رسائل لحالك أو بمجموعة", 1]] },
     { k: "me", e: "👤", n: "أنا", href: "me.html", pages: ["me.html"] }
   ];
-  var LESSON = { "cardio.html": "❤️ القلب", "neuro.html": "🧠 الأعصاب", "henderson.html": "📋 Henderson", "law.html": "⚖️ القانون", "mgmt.html": "🏢 الإدارة", "quality.html": "✅ الجودة والاعتماد", "pharma.html": "💊 الأدوية", "rea.html": "🚑 الإنعاش", "geri.html": "👴 الشيخوخة", "community.html": "🏘️ صحة المجتمع", "preventive.html": "🛡️ الصحة الوقائية", "hemato.html": "🩸 أمراض الدم", "medsurg.html": "🏥 Med-Surg", "3d.html": "🧊 المجسّمات 3D" };
+  var LESSON = { "cardio.html": "❤️ القلب", "neuro.html": "🧠 الأعصاب", "henderson.html": "📋 Henderson", "law.html": "⚖️ القانون", "mgmt.html": "🏢 الإدارة", "quality.html": "✅ الجودة والاعتماد", "pharma.html": "💊 الأدوية", "rea.html": "🚑 الإنعاش", "geri.html": "👴 الشيخوخة", "community.html": "🏘️ صحة المجتمع", "preventive.html": "🛡️ الصحة الوقائية", "hemato.html": "🩸 أمراض الدم", "endo.html": "🩺 الغدد الصمّ والسكري", "medsurg.html": "🏥 Med-Surg", "3d.html": "🧊 المجسّمات 3D" };
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }

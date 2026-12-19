@@ -35,6 +35,57 @@
   function lsGet(k) { try { return JSON.parse(w.localStorage.getItem(k) || "null"); } catch (e) { return null; } }
   function lsSet(k, v) { try { w.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
+  function ltHash(s) {
+    var h = 5381; s = String(s || "");
+    for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+    return h.toString(36);
+  }
+  function ltRecordWeak(q, ok, topicKey) {
+    if (!q || !q.q) return;
+    var qid = "lt_" + (topicKey || "exam") + "_" + ltHash(q.q);
+    try {
+      if (w.Weak && w.Weak.record) { w.Weak.record({ id: qid, t: topicKey || "lt-exams" }, ok); return; }
+      var WK = "nursin_weak_v1", wd = lsGet(WK);
+      if (!wd || typeof wd.items !== "object" || !wd.items) wd = { v: 1, items: {} };
+      var it = wd.items[qid];
+      if (!ok) {
+        if (!it) it = wd.items[qid] = { t: topicKey || "lt-exams", miss: 0, streak: 0 };
+        it.miss = (it.miss | 0) + 1; it.streak = 0; it.last = Date.now();
+        lsSet(WK, wd);
+      } else if (it) {
+        it.streak = (it.streak | 0) + 1; it.last = Date.now();
+        if (it.streak >= 2) delete wd.items[qid];
+        lsSet(WK, wd);
+      }
+    } catch (e) {}
+  }
+  function ltSpeak(txt, btn) {
+    try {
+      if (!w.speechSynthesis || !w.SpeechSynthesisUtterance) return;
+      if (ltSpeak.b === btn) { w.speechSynthesis.cancel(); btn.textContent = "🔊 اسمع"; ltSpeak.b = null; return; }
+      w.speechSynthesis.cancel();
+      var cl = String(txt || "").replace(/[\u2600-\u27BF\uFE0F\u200D]|[\uD83C-\uDBFF][\uDC00-\uDFFF]/g, " ").replace(/\s+/g, " ").trim();
+      var re = /[A-Za-z\u00C0-\u024F][A-Za-z\u00C0-\u024F0-9\-]*(?:[ ,/]+[A-Za-z\u00C0-\u024F0-9\-]+)*/g;
+      var m, at = 0, ps = [];
+      while ((m = re.exec(cl))) {
+        var a = cl.slice(at, m.index).trim();
+        if (a) ps.push({ fr: 0, t: a });
+        ps.push({ fr: 1, t: m[0] });
+        at = m.index + m[0].length;
+      }
+      var z = cl.slice(at).trim();
+      if (z) ps.push({ fr: 0, t: z });
+      if (!ps.length) return;
+      ltSpeak.b = btn; btn.textContent = "⏹️ وقّف";
+      ps.forEach(function (x, i) {
+        var ut = new w.SpeechSynthesisUtterance(x.t);
+        ut.lang = x.fr ? "fr-FR" : "ar-SA"; ut.rate = x.fr ? 0.9 : 0.95;
+        if (i === ps.length - 1) ut.onend = ut.onerror = function () { if (ltSpeak.b === btn) { btn.textContent = "🔊 اسمع"; ltSpeak.b = null; } };
+        w.speechSynthesis.speak(ut);
+      });
+    } catch (e) {}
+  }
+
   function isMulti(q) { return !!(q && (Array.isArray(q.a) || q.multi)); }
   function ansArr(q) { return Array.isArray(q.a) ? q.a.slice().sort(function (a, b) { return a - b; }) : [q.a]; }
   function isOk(q, k) {
@@ -273,14 +324,17 @@
         var partial = !good && multi && pa.length && pa.every(function (x) { return aa.indexOf(x) > -1; });
         fb = '<div class="ltfb' + (good ? "" : " w") + '">' +
           (good ? (multi ? "✅ <b>صح! إجابة كاملة.</b> " : "✅ <b>صح!</b> ") : (partial ? "⚠️ <b>إجابتك ناقصة! الجواب الكامل الصح: " + ansLet(q) + "</b> — " : "❌ <b>الجواب الصح: " + ansLet(q) + "</b> — ")) +
-          esc(q.x || "") + '</div>' +
+          esc(q.x || "") +
+          ((w.speechSynthesis && w.SpeechSynthesisUtterance) ? ' <button type="button" class="btn sm" data-ltsay="fb">🔊 اسمع</button>' : '') +
+          '</div>' +
           '<p style="margin:10px 0 0;text-align:left"><button type="button" class="btn pri" data-ltact="next">' + (st.qi + 1 < qs.length ? "السؤال التالي ←" : (isRetry ? "شوف النتيجة 🎯" : "شوف العلامة /20 🏁")) + '</button></p>';
       }
       qHtml =
         (isRetry ? '<p style="margin:0 0 8px;padding:6px 10px;border-radius:10px;background:rgba(245,158,11,.14);color:#b45309;font-size:12.5px;font-weight:700">🎯 تدريب مركّز على أغلاطك بهالدورة (' + qs.length + ' سؤال)</p>' : '') +
         '<p class="small" style="display:flex;justify-content:space-between;margin:6px 0"><span><b>' + esc(ex.title) + '</b></span><span>سؤال ' + (st.qi + 1) + '/' + qs.length + ' · ✅ ' + okN + '</span></p>' +
         (multi ? '<p style="display:inline-block;margin:0 0 6px;padding:3px 9px;border-radius:999px;background:rgba(15,118,110,.12);color:#0f766e;font-size:12px;font-weight:700">☑️ اختار كل الإجابات الصح (أكثر من خيار)</p>' : '') +
-        '<p style="font-size:16px;font-weight:700;line-height:1.65;margin:4px 0 8px">' + esc(q.q) + '</p>' +
+        '<p style="font-size:16px;font-weight:700;line-height:1.65;margin:4px 0 8px">' + esc(q.q) +
+        ((w.speechSynthesis && w.SpeechSynthesisUtterance) ? ' <button type="button" class="btn sm" data-ltsay="q">🔊 اسمع</button>' : '') + '</p>' +
         opts + subBtn + fb;
     }
 
@@ -454,14 +508,32 @@
           render(root);
         } else {
           st.ans[st.qi] = k;
+          ltRecordWeak(q, isOk(q, k), st.qKey);
           render(root);
         }
+      };
+    });
+    [].forEach.call(root.querySelectorAll("[data-ltsay]"), function (b) {
+      b.onclick = function () {
+        var curQsS = (st.retryQs && st.retryQs.length) ? st.retryQs : (getExamSet(st.qKey).qs || []);
+        var qS = curQsS[st.qi];
+        if (!qS) return;
+        var mode = b.getAttribute("data-ltsay");
+        ltSpeak(mode === "fb" ? (qS.x || "") : qS.q, b);
       };
     });
     [].forEach.call(root.querySelectorAll("[data-ltact]"), function (b) {
       b.onclick = function () {
         var act = b.getAttribute("data-ltact");
-        if (act === "msub") { if (!st.mPick.length) return; st.ans[st.qi] = st.mPick.slice().sort(function (a, b) { return a - b; }); st.mPick = []; render(root); }
+        if (act === "msub") {
+          if (!st.mPick.length) return;
+          var pickM = st.mPick.slice().sort(function (a, b) { return a - b; });
+          st.ans[st.qi] = pickM;
+          var curQsM = (st.retryQs && st.retryQs.length) ? st.retryQs : (getExamSet(st.qKey).qs || []);
+          var qM = curQsM[st.qi];
+          if (qM) ltRecordWeak(qM, isOk(qM, pickM), st.qKey);
+          st.mPick = []; render(root);
+        }
         else if (act === "next") { st.qi++; st.mPick = []; render(root); }
         else if (act === "retry") {
           var curQs = (st.retryQs && st.retryQs.length) ? st.retryQs : (getExamSet(st.qKey).qs || []);

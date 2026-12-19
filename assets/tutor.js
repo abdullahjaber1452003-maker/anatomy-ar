@@ -198,6 +198,15 @@
         var s=document.createElement('button');s.type='button';s.className='btn tspk';s.textContent='🔊 اسمع';s.setAttribute('aria-pressed','false');s.setAttribute('aria-label','اسمع الجواب بالصوت');
         s.addEventListener('click',function(){speak(text,s);});b.appendChild(s);
       }
+      if(role==='assistant'&&!opts.noVoice){
+        var sv=document.createElement('button');sv.type='button';sv.className='btn tspk tsave';sv.textContent='💾 احفظ بملاحظاتي';sv.setAttribute('aria-label','احفظ الرد في ملاحظاتي');
+        sv.addEventListener('click',function(){
+          var clean=String(text||'').replace(/\*\*?/g,'').trim();
+          if(w.NursinNotes&&w.NursinNotes.open){w.NursinNotes.open({title:'شرح الأستاذ عثمان',text:clean});return;}
+          if(w.navigator&&w.navigator.clipboard){w.navigator.clipboard.writeText(clean);sv.textContent='✅ تم النسخ';setTimeout(function(){sv.textContent='💾 احفظ بملاحظاتي';},1800);}
+        });
+        b.appendChild(sv);
+      }
       log.appendChild(d);if(opts.top)log.scrollTop=Math.max(0,d.offsetTop-8);else scroll();return d;
     }
     function renderAll(){

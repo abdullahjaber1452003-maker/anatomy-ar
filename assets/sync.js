@@ -14,7 +14,8 @@
     cleared: "nursin_weekly_cleared_v1",
     wkhist: "nursin_weekly_history_v1",
     ward: "nursin_ward_memory_v1",
-    imp: "nursin_imported_v1"
+    imp: "nursin_imported_v1",
+    ltsol: "nursin_lt_sol_v2"
   };
 
   var pulling = false, pushT = 0, lastPull = 0;
@@ -70,6 +71,7 @@
       wkhist: (Array.isArray(hist) ? hist : []).slice(0, 40),
       ward: lsGet(KEYS.ward, null),
       imp: (lsGet(KEYS.imp, []) || []).slice(0, 20),
+      ltsol: lsGet(KEYS.ltsol, {}),
       notes: collectNotes()
     };
   }
@@ -189,6 +191,17 @@
     var mImp = mergeImp(lsGet(KEYS.imp, []), rem.imp);
     if (mImp.ch) { lsSet(KEYS.imp, mImp.val); anyCh = true; }
 
+    if (rem.ltsol && typeof rem.ltsol === "object") {
+      var locSol = lsGet(KEYS.ltsol, {}) || {}, solCh = false;
+      for (var sf in rem.ltsol) {
+        if (Object.prototype.hasOwnProperty.call(rem.ltsol, sf) && !locSol[sf] && rem.ltsol[sf]) {
+          locSol[sf] = rem.ltsol[sf];
+          solCh = true;
+        }
+      }
+      if (solCh) { lsSet(KEYS.ltsol, locSol); anyCh = true; }
+    }
+
     if (rem.notes && typeof rem.notes === "object") {
       for (var pg in rem.notes) {
         if (!Object.prototype.hasOwnProperty.call(rem.notes, pg)) continue;
@@ -250,7 +263,7 @@
   w.addEventListener("focus", function () { setTimeout(function () { pullNow(false); }, 600); });
   w.addEventListener("storage", function (e) {
     if (!e || !e.key) return;
-    if (e.key === KEYS.learn || e.key === KEYS.weekly || e.key === KEYS.wrong || e.key === KEYS.wkhist || e.key === KEYS.ward || e.key === KEYS.imp || e.key === KEYS.partq || e.key.indexOf("nursin_dknote_v1:") === 0) {
+    if (e.key === KEYS.learn || e.key === KEYS.weekly || e.key === KEYS.wrong || e.key === KEYS.wkhist || e.key === KEYS.ward || e.key === KEYS.imp || e.key === KEYS.partq || e.key === KEYS.ltsol || e.key.indexOf("nursin_dknote_v1:") === 0) {
       schedulePush();
     }
   });
