@@ -259,7 +259,7 @@
       var txt = parts[i++];
       var after = function () { if (my !== speakTok) return; setTimeout(next, 110); };   // a short breath between sentences
       if (netBad < 2 && w.navigator && w.navigator.onLine !== false) {
-        netSay(txt, function (ok) {
+        sayNet(txt, function (ok) {
           if (my !== speakTok) return;
           if (ok) { netBad = 0; return after(); }
           netBad++; if (netBad === 2) { voiceNote(); voiceBtn(); }
@@ -287,6 +287,38 @@
     if (!voxWin) return cb(false);
     var a;
     try { a = new voxWin.Audio(TTS + encodeURIComponent(clean(txt).slice(0, 190))); } catch (e) { return cb(false); }
+    playAudio(a, txt, cb);
+  }
+  /* the same voice fetched by the Service Worker (its request carries no Referer), played from the page itself:
+     the safer path on iPhone, where audio inside a frame can stay locked */
+  var ttsSeq = 0, ttsWait = {};
+  function ttsInit() {
+    if (!w.navigator || !navigator.serviceWorker || !navigator.serviceWorker.addEventListener) return;
+    navigator.serviceWorker.addEventListener("message", function (e) {
+      var m = e.data || {};
+      if (m.type !== "nursin-tts" || m.id == null) return;
+      var f = ttsWait[m.id]; if (!f) return;
+      delete ttsWait[m.id];
+      f(m.fail ? null : m.buf);
+    });
+  }
+  function swSay(txt, cb) {
+    var ctl = w.navigator && navigator.serviceWorker && navigator.serviceWorker.controller;
+    if (!ctl || !ctl.postMessage) return cb(false);
+    var id = ++ttsSeq, done = false;
+    var to = setTimeout(function () { if (done) return; done = true; delete ttsWait[id]; cb(false); }, 6000);
+    ttsWait[id] = function (buf) {
+      if (done) return; done = true; clearTimeout(to);
+      if (!buf) return cb(false);
+      try { playAudio(new Audio(URL.createObjectURL(new Blob([buf], { type: "audio/mpeg" }))), txt, cb); }
+      catch (e) { cb(false); }
+    };
+    try { ctl.postMessage({ type: "nursin-tts", id: id, text: clean(txt) }); } catch (e) { clearTimeout(to); delete ttsWait[id]; cb(false); }
+  }
+  function sayNet(txt, cb) {
+    swSay(txt, function (ok) { if (ok) return cb(true); netSay(txt, cb); });
+  }
+  function playAudio(a, txt, cb) {
     var done = false, wd = setTimeout(function () { fin(false); }, Math.min(20000, 3500 + txt.length * 110));
     function fin(ok) { if (done) return; done = true; clearTimeout(wd); try { a.pause(); } catch (e) {} cb(ok); }
     a.onloadedmetadata = function () {
@@ -335,6 +367,11 @@
       var b = ac2.createBuffer(1, 1, 22050), s = ac2.createBufferSource();
       s.buffer = b; s.connect(ac2.destination); s.start(0);
     } catch (e) {}
+  }
+  /* a silent WAV played inside the tap: iPhone then lets the page play the nurse's audio later */
+  var SILENT = "data:audio/wav;base64,UklGRkQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YSAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==";
+  function unlockMain() {
+    try { var a = new Audio(SILENT); a.volume = 0.01; var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
   }
 
   /* ---------- voice in (the student, mic only) ---------- */
@@ -440,6 +477,7 @@
   function accept() {
     ringStop();
     unlockAudio();                 // iOS: the tap that answers unlocks every later sound
+    unlockMain();
     ov.className = "callov"; st = "live"; t0 = Date.now(); timer(true);
     var tm = el("calltimer"); if (tm) tm.hidden = false;
     var btns = [
@@ -487,6 +525,7 @@
   function boot() {
     if (!d.body) return;
     makeVox();
+    ttsInit();
     render();
     d.addEventListener("nursin:pro", render);
   }
