@@ -248,7 +248,7 @@
         if (my !== speakTok) return;
         speaking = false; micHold = false;
         setState(listening ? T("بسمعك… احكي", "Je t'écoute…") : "");
-        setTimeout(function () { micResume(); }, 220);   // the speaker closes, then the mic opens again
+        setTimeout(function () { micResume(); }, 500);   // give iOS time to release the speaker before the mic reopens
         done && done();
       });
     }, 240);
@@ -256,11 +256,32 @@
 
   /* ---------- voice in (the student, mic only) ---------- */
   function SRc() { return w.SpeechRecognition || w.webkitSpeechRecognition || null; }
+  /* iPhone often refuses start() right after stop() ("audio-capture"). Retry with a backoff instead of
+     declaring the mic dead - that is what used to silence the second turn of the call. */
+  var micFail = 0, micRetryT = 0;
+  function micTryStart(n) {
+    if (!rec || !listening || st !== "live") return;
+    clearTimeout(micRetryT);
+    try { rec.start(); }
+    catch (e) { if (n < 5) micRetryT = setTimeout(function () { micTryStart(n + 1); }, 500 * (n + 1)); }
+  }
+  function micRetry(msg) {
+    micFail++;
+    clearTimeout(micRetryT);
+    if (micFail === 3) cap("sys", msg);
+    if (micFail <= 5) micRetryT = setTimeout(function () {
+      if (!listening || st !== "live") return;
+      try { rec.abort(); } catch (e) {}
+      micTryStart(0);
+    }, 600 + micFail * 200);
+  }
   function micStart() {
     var C = SRc(); if (!C) return;
     if (!rec) {
       rec = new C(); rec.lang = "ar-SA"; rec.continuous = true; rec.interimResults = true;
+      rec.onstart = function () { micFail = 0; setState(T("بسمعك… احكي", "Je t'écoute…")); armIdle(); };
       rec.onresult = function (e) {
+        if (speaking || busy) return;                 // never mistake the nurse's own voice for an answer
         var fin = "", mix = "";
         for (var i = e.resultIndex; i < e.results.length; i++) {
           var tx = e.results[i][0].transcript;
@@ -276,20 +297,25 @@
           cap("sys", T("لازم تسمح للميكروفون من إعدادات المتصفح.", "Autorise le micro dans le navigateur."));
           return;
         }
-        if (e.error === "audio-capture") { cap("sys", T("ما في ميكروفون متاح.", "Aucun micro disponible.")); return; }
-        if (e.error === "network") { setTimeout(function () { if (listening && !speaking) { try { rec.start(); } catch (x) {} } }, 800); return; }
-        setState("");
+        if (e.error === "audio-capture") { micRetry(T("ما في ميكروفون متاح.", "Aucun micro disponible.")); return; }
+        micRetry("");                                 // network or unknown: try again, don't go silent
       };
-      rec.onend = function () { if (listening && !speaking) setTimeout(function () { if (listening && !speaking) { try { rec.start(); } catch (e) {} } }, 150); };
+      rec.onend = function () {
+        if (listening && !speaking && !micHold && st === "live") micTryStart(0);
+      };
     }
-    listening = true; micBtn();
-    try { rec.start(); } catch (e) {}
+    listening = true; micFail = 0; micBtn();
     setState(T("بسمعك… احكي", "Je t'écoute…"));
+    micTryStart(0);
     armIdle();
   }
   function micPause() { if (rec && listening) { try { rec.stop(); } catch (e) {} } }
-  function micResume() { if (micHold) return; if (rec && listening && !speaking) { try { rec.start(); } catch (e) {} } }
-  function micStop() { listening = false; clearTimeout(idleT); liveClear(); if (rec) { try { rec.stop(); } catch (e) {} } micBtn(); }
+  function micResume() { if (micHold) return; if (rec && listening && !speaking) micTryStart(0); }
+  function micStop() {
+    listening = false; clearTimeout(micRetryT); micFail = 0; clearTimeout(idleT); liveClear();
+    if (rec) { try { rec.abort(); } catch (e) {} try { rec.stop(); } catch (e) {} }
+    micBtn();
+  }
   function micBtn() {
     var b = el("callmic"); if (!b) return;
     b.textContent = listening ? "🎤" : "🔇";
@@ -308,7 +334,7 @@
   function armIdle() {
     clearTimeout(idleT);
     idleT = setTimeout(function () {
-      if (st !== "live" || speaking || busy) return;
+      if (st !== "live" || speaking || busy || micFail >= 2) return;
       speak(T("ما سمعتك منيح… في شي؟ احكي أقرب للتلفون.", "Je ne t'entends pas bien… tu parles ? Rapproche-toi du téléphone."), armIdle);
     }, 22000);
   }
