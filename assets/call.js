@@ -182,7 +182,7 @@
         /* a standalone Audio (NOT appended to the frame's DOM) keeps the frame's no-referrer policy for
            its media requests - an element inserted into the DOM sends a Referer and Google returns 404. */
         voxEl = new voxWin.Audio();
-        try { voxEl.playbackRate = 1.15; } catch (e) {}
+        try { voxEl.playbackRate = 1.25; } catch (e) {}
         if (voxPendingUnlock) { voxPendingUnlock = false; unlockVox(); }
       } catch (e) {}
     };
@@ -199,12 +199,29 @@
   }
   function clean(t) { return String(t || "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "").replace(/[*_#`]/g, "").trim(); }
 
-  /* say one whole line through the persistent element; retry with a fresh URL if a request drops.
-     No sentence splitting: one request per reply keeps the voice smooth and avoids being throttled. */
-  function sayOnce(text, my, onDone) {
-    if (my !== speakTok) return onDone();
-    if (!voxEl) { setTimeout(function () { if (my === speakTok) sayOnce(text, my, onDone); }, 300); return; }
-    var q = clean(text).slice(0, 190);
+  /* split a long reply at sentence / clause boundaries so every TTS request stays within the service's
+     ~190-character limit (a longer line used to be cut mid-sentence). */
+  function chunks(text) {
+    var s = clean(text), out = [], rest = s;
+    while (rest.length > 180) {
+      var lim = Math.min(180, rest.length), cut = -1, i;
+      for (i = lim; i > 40; i--) { if (".!?؟…،,;؛".indexOf(rest.charAt(i - 1)) >= 0) { cut = i; break; } }
+      if (cut < 0) for (i = lim; i > 40; i--) { if (/\s/.test(rest.charAt(i - 1))) { cut = i; break; } }
+      if (cut < 0) cut = lim;
+      out.push(rest.slice(0, cut).trim());
+      rest = rest.slice(cut).trim();
+    }
+    if (rest) out.push(rest);
+    return out.length ? out : [""];
+  }
+
+  /* speak one chunk through the persistent element; retry with a fresh URL if a request drops.
+     Once 'playing' fires we wait for 'ended' ONLY (no duration timer: Google's mp3 duration is unreliable
+     and an early timer used to restart the line mid-sentence). */
+  function sayChunk(txt, my, cb) {
+    if (my !== speakTok) return cb(true);
+    if (!voxEl) { setTimeout(function () { if (my === speakTok) sayChunk(txt, my, cb); }, 300); return; }
+    var q = clean(txt).slice(0, 190);
     var url = TTS + encodeURIComponent(q) + "&n=" + (++voxTry);
     var finished = false, started = false, wd;
     function fin(ok) {
@@ -213,28 +230,41 @@
       clearTimeout(wd);
       try { voxEl.pause(); } catch (e) {}
       try { voxEl.removeEventListener("ended", onEnd); voxEl.removeEventListener("error", onErr); voxEl.removeEventListener("playing", onPlaying); } catch (e) {}
-      if (ok) { netBad = 0; onDone(); return; }
+      if (ok) { netBad = 0; cb(true); return; }
       netBad++;
-      if (netBad <= 3 && my === speakTok) setTimeout(function () { sayOnce(text, my, onDone); }, 400 * netBad);
-      else { cap("sys", T("الصوت ما وصل هالمرة، عم أكمّل المكالمة.", "La voix n'est pas passée cette fois, je continue.")); onDone(); }
+      if (netBad <= 3 && my === speakTok) setTimeout(function () { sayChunk(txt, my, cb); }, 400 * netBad);
+      else { cap("sys", T("الصوت ما وصل هالمرة، عم أكمّل المكالمة.", "La voix n'est pas passée cette fois, je continue.")); cb(true); }
     }
     function onEnd() { fin(true); }
     function onErr() { fin(false); }
-    /* Once the clip really starts, wait for 'ended' ONLY. Google's mp3 sometimes reports a wrong
-       (too short) duration - a timer based on it used to fire mid-sentence and restart the line. */
     function onPlaying() {
       if (started || finished) return;
       started = true;
       clearTimeout(wd);
-      wd = setTimeout(function () { fin(false); }, 26000);   // absolute safety net, far past any 190-char clip
+      wd = setTimeout(function () { fin(false); }, 26000);   // absolute safety net
     }
     voxEl.addEventListener("ended", onEnd);
     voxEl.addEventListener("error", onErr);
     voxEl.addEventListener("playing", onPlaying);
-    try { voxEl.playbackRate = 1.15; } catch (e) {}
+    try { voxEl.playbackRate = 1.25; } catch (e) {}
     wd = setTimeout(function () { if (!started) fin(false); }, 10000);   // load timeout, before playback starts
     voxEl.src = url;
     try { var p = voxEl.play(); if (p && p.catch) p.catch(function () { if (!started) fin(false); }); } catch (e) { fin(false); }
+  }
+
+  function sayAll(text, my, done) {
+    var parts = chunks(text), i = 0;
+    function next() {
+      if (my !== speakTok) return done();
+      if (i >= parts.length) return done();
+      var part = parts[i++];
+      sayChunk(part, my, function () {
+        if (my !== speakTok) return done();
+        if (i < parts.length) setTimeout(next, 140);   // a short natural breath between pieces
+        else next();
+      });
+    }
+    next();
   }
 
   function speak(text, done) {
@@ -244,11 +274,11 @@
     speaking = true; micHold = true; setState(T("بتحكي…", "Elle parle…")); micPause();
     setTimeout(function () {                 // the mic closes first, then the speaker opens
       if (my !== speakTok) return;
-      sayOnce(text, my, function () {
+      sayAll(text, my, function () {
         if (my !== speakTok) return;
         speaking = false; micHold = false;
         setState(listening ? T("بسمعك… احكي", "Je t'écoute…") : "");
-        setTimeout(function () { micResume(); }, 500);   // give iOS time to release the speaker before the mic reopens
+        setTimeout(function () { micResume(); }, 500);   // iOS: speaker released before the mic reopens
         done && done();
       });
     }, 240);
@@ -256,72 +286,84 @@
 
   /* ---------- voice in (the student, mic only) ---------- */
   function SRc() { return w.SpeechRecognition || w.webkitSpeechRecognition || null; }
-  /* iPhone often refuses start() right after stop() ("audio-capture"). Retry with a backoff instead of
-     declaring the mic dead - that is what used to silence the second turn of the call. */
   var micFail = 0, micRetryT = 0;
-  function micTryStart(n) {
-    if (!rec || !listening || st !== "live") return;
+  /* A FRESH SpeechRecognition object for every listening turn: on iOS a stopped object often stays silent when
+     started again - that was why the second answer was not heard. Errors retry with a backoff, never give up. */
+  function makeRec() {
+    var C = SRc(); if (!C) return null;
+    var r = new C(); r.lang = "ar-SA"; r.continuous = true; r.interimResults = true;
+    r.onstart = function () { if (rec !== r) return; micFail = 0; setState(T("بسمعك… احكي", "Je t'écoute…")); armIdle(); };
+    r.onresult = function (e) {
+      if (rec !== r || speaking || busy) return;
+      var fin = "", mix = "";
+      for (var i = e.resultIndex; i < e.results.length; i++) {
+        var tx = e.results[i][0].transcript;
+        if (e.results[i].isFinal) fin += tx; else mix += tx;
+      }
+      if (mix) live(mix.trim());
+      if (fin) { liveClear(); heard(fin.trim()); }
+    };
+    r.onerror = function (e) {
+      if (rec !== r) return;
+      if (e.error === "no-speech" || e.error === "aborted") return;
+      if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+        listening = false; micBtn(); setState("");
+        cap("sys", T("لازم تسمح للميكروفون من إعدادات المتصفح.", "Autorise le micro dans le navigateur."));
+        return;
+      }
+      if (e.error === "audio-capture") { micRetry(T("ما في ميكروفون متاح.", "Aucun micro disponible.")); return; }
+      micRetry("");                                 // network or unknown: try again, don't go silent
+    };
+    r.onend = function () {
+      if (rec !== r || !listening || speaking || micHold || st !== "live") return;
+      rec = null;                                   // discard the ended object; next start gets a fresh one
+      setTimeout(function () { if (listening && !speaking && !micHold && st === "live") micTryStart(0); }, 120);
+    };
+    return r;
+  }
+  function dropRec() {
     clearTimeout(micRetryT);
+    var r = rec; rec = null;
+    if (!r) return;
+    try { r.onstart = r.onresult = r.onerror = r.onend = null; } catch (e) {}
+    try { r.abort(); } catch (e) {}
+  }
+  function micTryStart(n) {
+    if (!listening || st !== "live") return;
+    clearTimeout(micRetryT);
+    if (!rec) rec = makeRec();
+    if (!rec) return;
     try { rec.start(); }
-    catch (e) { if (n < 5) micRetryT = setTimeout(function () { micTryStart(n + 1); }, 500 * (n + 1)); }
+    catch (e) { micRetryT = setTimeout(function () { micTryStart(n + 1); }, Math.min(3000, 400 * (n + 1))); }
   }
   function micRetry(msg) {
     micFail++;
     clearTimeout(micRetryT);
     if (micFail === 3) cap("sys", msg);
-    if (micFail <= 5) micRetryT = setTimeout(function () {
+    micRetryT = setTimeout(function () {
       if (!listening || st !== "live") return;
-      try { rec.abort(); } catch (e) {}
+      dropRec();                                    // a clean object on each retry
       micTryStart(0);
-    }, 600 + micFail * 200);
+    }, Math.min(5000, 600 + micFail * 400));
   }
   function micStart() {
-    var C = SRc(); if (!C) return;
-    if (!rec) {
-      rec = new C(); rec.lang = "ar-SA"; rec.continuous = true; rec.interimResults = true;
-      rec.onstart = function () { micFail = 0; setState(T("بسمعك… احكي", "Je t'écoute…")); armIdle(); };
-      rec.onresult = function (e) {
-        if (speaking || busy) return;                 // never mistake the nurse's own voice for an answer
-        var fin = "", mix = "";
-        for (var i = e.resultIndex; i < e.results.length; i++) {
-          var tx = e.results[i][0].transcript;
-          if (e.results[i].isFinal) fin += tx; else mix += tx;
-        }
-        if (mix) live(mix.trim());
-        if (fin) { liveClear(); heard(fin.trim()); }
-      };
-      rec.onerror = function (e) {
-        if (e.error === "no-speech" || e.error === "aborted") return;
-        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
-          listening = false; micBtn(); setState("");
-          cap("sys", T("لازم تسمح للميكروفون من إعدادات المتصفح.", "Autorise le micro dans le navigateur."));
-          return;
-        }
-        if (e.error === "audio-capture") { micRetry(T("ما في ميكروفون متاح.", "Aucun micro disponible.")); return; }
-        micRetry("");                                 // network or unknown: try again, don't go silent
-      };
-      rec.onend = function () {
-        if (listening && !speaking && !micHold && st === "live") micTryStart(0);
-      };
-    }
+    if (!SRc()) return;
     listening = true; micFail = 0; micBtn();
     setState(T("بسمعك… احكي", "Je t'écoute…"));
     micTryStart(0);
     armIdle();
   }
-  function micPause() { if (rec && listening) { try { rec.stop(); } catch (e) {} } }
-  function micResume() { if (micHold) return; if (rec && listening && !speaking) micTryStart(0); }
+  function micPause() { dropRec(); liveClear(); }
+  function micResume() { if (micHold) return; if (listening && !speaking) micTryStart(0); }
   function micStop() {
-    listening = false; clearTimeout(micRetryT); micFail = 0; clearTimeout(idleT); liveClear();
-    if (rec) { try { rec.abort(); } catch (e) {} try { rec.stop(); } catch (e) {} }
-    micBtn();
+    listening = false; micFail = 0; clearTimeout(idleT); liveClear();
+    dropRec(); micBtn();
   }
   function micBtn() {
     var b = el("callmic"); if (!b) return;
     b.textContent = listening ? "🎤" : "🔇";
     b.className = listening ? "" : "off";
   }
-
   function heard(text) {
     var now = Date.now();
     if (!text || busy || now - lastHeardAt < 900) return;   // one final result = one reply (no double answers)
