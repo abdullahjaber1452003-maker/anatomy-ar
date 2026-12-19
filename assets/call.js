@@ -95,7 +95,7 @@
 
   /* ---------- the call overlay ---------- */
   var ov = null, st = "idle", t0 = 0, tickT = 0, ringT = 0, ac = null, rec = null, listening = false, speaking = false, muteTts = false;
-  var hist = [], log = [], fbIdx = 0, idleT = 0, busy = false, liveEl = null, speakTok = 0, voxWin = null, voxFrame = null, voxEl = null, voxTry = 0, micHold = false;
+  var hist = [], log = [], fbIdx = 0, idleT = 0, busy = false, liveEl = null, speakTok = 0, voxWin = null, voxFrame = null, voxEl = null, voxTry = 0, micHold = false, lastHeardAt = 0;
 
   function build() {
     if (ov) return;
@@ -182,7 +182,7 @@
         /* a standalone Audio (NOT appended to the frame's DOM) keeps the frame's no-referrer policy for
            its media requests - an element inserted into the DOM sends a Referer and Google returns 404. */
         voxEl = new voxWin.Audio();
-        try { voxEl.playbackRate = 1.3; } catch (e) {}
+        try { voxEl.playbackRate = 1.15; } catch (e) {}
         if (voxPendingUnlock) { voxPendingUnlock = false; unlockVox(); }
       } catch (e) {}
     };
@@ -206,30 +206,35 @@
     if (!voxEl) { setTimeout(function () { if (my === speakTok) sayOnce(text, my, onDone); }, 300); return; }
     var q = clean(text).slice(0, 190);
     var url = TTS + encodeURIComponent(q) + "&n=" + (++voxTry);
-    var finished = false, wd;
+    var finished = false, started = false, wd;
     function fin(ok) {
       if (finished || my !== speakTok) return;
       finished = true;
       clearTimeout(wd);
       try { voxEl.pause(); } catch (e) {}
-      try { voxEl.removeEventListener("ended", onEnd); voxEl.removeEventListener("error", onErr); voxEl.removeEventListener("loadedmetadata", onMeta); } catch (e) {}
+      try { voxEl.removeEventListener("ended", onEnd); voxEl.removeEventListener("error", onErr); voxEl.removeEventListener("playing", onPlaying); } catch (e) {}
       if (ok) { netBad = 0; onDone(); return; }
       netBad++;
-      if (netBad <= 3 && my === speakTok) setTimeout(function () { sayOnce(text, my, onDone); }, 300 * netBad);
+      if (netBad <= 3 && my === speakTok) setTimeout(function () { sayOnce(text, my, onDone); }, 400 * netBad);
       else { cap("sys", T("الصوت ما وصل هالمرة، عم أكمّل المكالمة.", "La voix n'est pas passée cette fois, je continue.")); onDone(); }
     }
     function onEnd() { fin(true); }
     function onErr() { fin(false); }
-    function onMeta() {
-      try { var dd = +voxEl.duration || 0; if (dd > 0 && dd < 60) { clearTimeout(wd); wd = setTimeout(function () { fin(false); }, dd * 1000 + 2500); } } catch (e) {}
+    /* Once the clip really starts, wait for 'ended' ONLY. Google's mp3 sometimes reports a wrong
+       (too short) duration - a timer based on it used to fire mid-sentence and restart the line. */
+    function onPlaying() {
+      if (started || finished) return;
+      started = true;
+      clearTimeout(wd);
+      wd = setTimeout(function () { fin(false); }, 26000);   // absolute safety net, far past any 190-char clip
     }
     voxEl.addEventListener("ended", onEnd);
     voxEl.addEventListener("error", onErr);
-    voxEl.addEventListener("loadedmetadata", onMeta);
-    try { voxEl.playbackRate = 1.3; } catch (e) {}
-    wd = setTimeout(function () { fin(false); }, 14000);
+    voxEl.addEventListener("playing", onPlaying);
+    try { voxEl.playbackRate = 1.15; } catch (e) {}
+    wd = setTimeout(function () { if (!started) fin(false); }, 10000);   // load timeout, before playback starts
     voxEl.src = url;
-    try { var p = voxEl.play(); if (p && p.catch) p.catch(function () { fin(false); }); } catch (e) { fin(false); }
+    try { var p = voxEl.play(); if (p && p.catch) p.catch(function () { if (!started) fin(false); }); } catch (e) { fin(false); }
   }
 
   function speak(text, done) {
@@ -292,7 +297,9 @@
   }
 
   function heard(text) {
-    if (!text || busy) return;
+    var now = Date.now();
+    if (!text || busy || now - lastHeardAt < 900) return;   // one final result = one reply (no double answers)
+    lastHeardAt = now;
     cap("me", text);
     hist.push({ role: "user", text: text });
     if (hist.length > KEEP_MSG) hist = hist.slice(-KEEP_MSG);
