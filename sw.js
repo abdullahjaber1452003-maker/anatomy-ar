@@ -1,11 +1,11 @@
-// 20261219a
+// 20261219b
 // nursin service worker: 🔔 notifications (chat messages + 📢 news from admin.html) + ⚡ a light cache
 // for the site's own static files. One rule: the page HTML always comes from the network, so a new
 // deploy shows up on the next load; only CSS/JS/fonts/images/audio are served stale-while-revalidate.
 // Bump VER below when the caching logic itself changes (assets carry their own ?v= so files update by URL).
 // OFFLINE: the «الدراسة بلا إنترنت» pack a Pro subscriber downloads (assets/offline.js) - never trimmed,
 // never deleted on updates; only used when the network fails.
-const VER = "20261219a";
+const VER = "20261219b";
 const STATIC = "nursin-static-" + VER;
 const PAGES = "nursin-pages-" + VER;
 const OFFLINE = "nursin-offline-v1";
@@ -120,16 +120,6 @@ let brkT = 0, brkDone = null;
 self.addEventListener("message", e => {
   const m = e.data;
   if (!m || typeof m !== "object") return;
-  /* 📞 the nurse's voice for assets/call.js: fetch the Arabic TTS here (a service-worker request has no
-     Referer, which the voice service requires), then hand the audio bytes back to the page that asked. */
-  if (m.type === "nursin-tts" && m.id != null && m.text) {
-    const src = e.source;
-    e.waitUntil(fetch("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=" + encodeURIComponent(String(m.text).slice(0, 190)))
-      .then(r => { if (!r.ok) throw new Error("http " + r.status); return r.arrayBuffer(); })
-      .then(buf => { try { if (src && src.postMessage) src.postMessage({ type: "nursin-tts", id: m.id, buf }, [buf]); } catch (x) {} })
-      .catch(() => { try { if (src && src.postMessage) src.postMessage({ type: "nursin-tts", id: m.id, fail: 1 }); } catch (x) {} }));
-    return;
-  }
   if (m.type === "nursin-break-cancel") {
     clearTimeout(brkT); brkT = 0;
     if (brkDone) { brkDone(); brkDone = null; }

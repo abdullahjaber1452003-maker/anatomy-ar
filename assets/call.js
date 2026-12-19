@@ -1,33 +1,29 @@
 /* 📞 «اتصال من ممرضة» - free talk with a nurse, by voice (Abdullah, Dec 19 2026: «يجيني اتصال من ممرض ويسألني شي واتكلم معه عن هالشي» + «حكي حر» + «صوت بس» + «Pro بس» + «خلي واقعي وطبيعي... يعطيني معلومة يدرسني يفهمني ويبادلني الرأي» + «زر الاتصال يكون واضح بالصفحة الرئيسية... مختفي تماماً عن زر النقاش»).
    The card on the home page (index.html #callcard) rings like an incoming call (accept / decline), then a full-screen call: the nurse
-   (ليلى) speaks with speechSynthesis (the best Arabic voice this phone has, and the student can switch voices), the student answers
-   with the microphone (SpeechRecognition, live preview, no typing), and the nurse's replies come from the same AI endpoint as the tutor
-   (assets/tutor.js: POST {messages:[{role,text}], context}) with a warm teaching persona (reacts, explains one point, gives an opinion,
-   asks back) - if it is offline or fails, a scripted list keeps the call going. Paid Pro plan only (NursinPro mode «pro»/«admin»,
+   (ليلى) speaks with the site's own Arabic voice (Google TTS inside a no-referrer hidden frame, one request per ≤180-char sentence chunk,
+   1.4x), the student answers with the microphone (SpeechRecognition, fresh recognizer each turn, live preview, no typing), and the nurse's
+   replies come from the same AI endpoint as the tutor (assets/tutor.js: POST {messages:[{role,text}], context}) with a warm, brief
+   teaching persona (answers the last question first, one tip/opinion, one question back) - if it fails twice or the worker is busy, she
+   says honestly that she didn't get the answer and asks to repeat. Paid Pro plan only (NursinPro mode «pro»/«admin»,
    never the trial), like the offline pack. No server of our own, nothing saved but the last calls on this phone (nursin_calls_v1). */
 (function (w, d) {
   "use strict";
   var API = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev/";
-  /* the nurse's voice: the site's own voice (Google's Arabic TTS), the SAME voice on every phone - not the phone's/Siri's.
-     If it can't be reached, the phone's Arabic voice is the fallback, and a soft tone is the last resort (always a sound). */
+  /* the nurse's voice: the site's own voice (Google's Arabic TTS) from a no-referrer frame - the SAME voice on every phone, not the phone's/Siri's.
+     One persistent Audio element is unlocked by the ANSWER tap and reused for the whole call. */
   var TTS = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=";
+  var RATE = 1.4;   // voice speed: loading a new src resets playbackRate to defaultPlaybackRate, so both are set (and re-applied on 'playing')
   var netBad = 0;   // consecutive failures of the site's voice; a fresh attempt is made on every reply
   var CK = "nursin_calls_v1", VK = "nursin_call_voice_v1", KEEP = 5, KEEP_MSG = 10;
   var NURSE = "ليلى", NURSE_ROLE = "ممرضة الجناح الباطني";
   var PERSONA = "أنتِ ممرضة اسمها ليلى بتشتغي بجناح الباطنية بمستشفى بلبنان، وبتحكي بالهاتف مع طالب/ة تمريض. "
-    + "كوني طبيعية ودافئة متل ممرضة حقيقية على التلفون: علّقي على الجواب بجملة قصيرة (أي صح، بصير كتير، فهمت عليك)، "
-    + "بعدها علّميها معلومة صغيرة مفيدة من التمريض، أو عبّري عن رأيك انتِ (برأيي، أنا بشوف إنو...)، وإذا في شي مبهم اسأليها توضح. "
-    + "بعد كل جواب اسألي سؤال واحد بس ترجع للطالب. احكي بالعربي اللبناني البسيط مع المصطلحات الطبية بالفرنسي (tension، perfusion، glycémie، sonde...). "
-    + "ردودك قصيرة: جملتين أو تلاتة كتير، بلا ماركداون وبلا لستات وبلا رموز - نص عادي متل الكلام. "
-    + "استعملي كلمات طبيعية بالحكي: أي، طيب، خليني قللك، يعني، بصير كتير. "
-    + "إذا الطالب سألك سؤال طبي جاوبيه من أساسيات التمريض، وإذا السؤال خطر (جرعة دواء، تشخيص شخصي) ذكّريه يراجع الطبيب. ما تكرري نفسك.";
-  var FALLBACK = [
-    "أي، سمعتك. قلي، شو أكتر شي شاغل بالك بدراستك هالأسبوع؟",
-    "بصير كتير بهالوقت محتاجة تكوني عارفة أساسيات الـ perfusion: راقبي الموقع، السوائل الداخلة والخارجة، وأي redness أو swelling. شو أكتر شي بتنسيه بهالموضوع؟",
-    "بتشوفي كتير مرضى سكري بالجناح؟ أنا برأيي أهم شي التثقيف: الأكل، الحركة، وفحص القدمين. إنت شو بتعملي معهن؟",
-    "بيني وبينك، الـ tension كتير بتتعبني بالأيام المشغولة. عن إنتِ كيف بتاخديها بهدوء؟",
-    "طيب، حلو الحكي معك. أنا رح رجع للجناح، شكراً! في شي كمان بدك تسألي عنه قبل ما سكّر؟"
-  ];
+    + "جاوبي دغري وبوضوح ع آخر سؤال للطالب/ة أولاً، وما تتركي سؤاله وتروحي ع موضوع تاني. إذا الكلام مش واضح أو الكلمة مش مفهومة، اسأليها شو قصدها بدل ما تخمّني. "
+    + "كوني طبيعية ودافئة متل ممرضة حقيقية عالتلفون: ابدأي بردّ قصير (أي صح، بصير كتير، فهمت عليك)، بعدها معلومة صغيرة مفيدة أو رأيكِ (برأيي، أنا بشوف إنو...)، وبعدها سؤال واحد بس يرجّع للطالب. "
+    + "ردودك قصيرة كتير: جملة أو جملتين بس (بين 12 و30 كلمة)، بلا ماركداون وبلا لستات وبلا رموز - نص عادي متل الكلام. "
+    + "احكي بالعربي اللبناني البسيط مع المصطلحات الطبية بالفرنسي (tension، perfusion، glycémie، sonde...). استعملي كلمات طبيعية: أي، طيب، خليني قللك، يعني، بصير كتير. "
+    + "إذا السؤال خطر (جرعة دواء، تشخيص شخصي) ذكّريه يراجع الطبيب. ما تكرري نفسك.";
+  /* the worker answers «صار في مشكلة…» when it is busy / rate-limited: never read that out as if it were the nurse */
+  function busyText(t) { return !t || typeof t !== "string" || /^\s*صار في مشكلة/.test(t); }
 
   function lsGet(k) { try { return JSON.parse(w.localStorage.getItem(k) || "null"); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v == null) w.localStorage.removeItem(k); else w.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -95,7 +91,17 @@
 
   /* ---------- the call overlay ---------- */
   var ov = null, st = "idle", t0 = 0, tickT = 0, ringT = 0, ac = null, rec = null, listening = false, speaking = false, muteTts = false;
-  var hist = [], log = [], fbIdx = 0, idleT = 0, busy = false, liveEl = null, speakTok = 0, voxWin = null, voxFrame = null, voxEl = null, voxTry = 0, micHold = false, lastHeardAt = 0;
+  var hist = [], log = [], idleT = 0, busy = false, liveEl = null, speakTok = 0, voxWin = null, voxFrame = null, voxEl = null, voxTry = 0, micHold = false, lastHeardAt = 0, callGen = 0, voxClean = null;
+
+  /* warm DNS/TLS ahead of the first reply (and the first TTS request) when the call starts ringing */
+  function preconnect(href, cors) {
+    try {
+      if (d.querySelector('link[data-callpc="' + href + '"]')) return;
+      var l = d.createElement("link"); l.rel = "preconnect"; l.href = href;
+      if (cors) l.crossOrigin = "anonymous";
+      l.setAttribute("data-callpc", href); d.head.appendChild(l);
+    } catch (e) {}
+  }
 
   function build() {
     if (ov) return;
@@ -182,7 +188,7 @@
         /* a standalone Audio (NOT appended to the frame's DOM) keeps the frame's no-referrer policy for
            its media requests - an element inserted into the DOM sends a Referer and Google returns 404. */
         voxEl = new voxWin.Audio();
-        try { voxEl.playbackRate = 1.25; } catch (e) {}
+        try { voxEl.defaultPlaybackRate = RATE; voxEl.playbackRate = RATE; } catch (e) {}
         if (voxPendingUnlock) { voxPendingUnlock = false; unlockVox(); }
       } catch (e) {}
     };
@@ -205,7 +211,7 @@
     var s = clean(text), out = [], rest = s;
     while (rest.length > 180) {
       var lim = Math.min(180, rest.length), cut = -1, i;
-      for (i = lim; i > 40; i--) { if (".!?؟…،,;؛".indexOf(rest.charAt(i - 1)) >= 0) { cut = i; break; } }
+      for (i = lim; i > 40; i--) { if (".!?؟…،,;؛\n".indexOf(rest.charAt(i - 1)) >= 0) { cut = i; break; } }
       if (cut < 0) for (i = lim; i > 40; i--) { if (/\s/.test(rest.charAt(i - 1))) { cut = i; break; } }
       if (cut < 0) cut = lim;
       out.push(rest.slice(0, cut).trim());
@@ -224,31 +230,40 @@
     var q = clean(txt).slice(0, 190);
     var url = TTS + encodeURIComponent(q) + "&n=" + (++voxTry);
     var finished = false, started = false, wd;
-    function fin(ok) {
-      if (finished || my !== speakTok) return;
-      finished = true;
-      clearTimeout(wd);
-      try { voxEl.pause(); } catch (e) {}
-      try { voxEl.removeEventListener("ended", onEnd); voxEl.removeEventListener("error", onErr); voxEl.removeEventListener("playing", onPlaying); } catch (e) {}
-      if (ok) { netBad = 0; cb(true); return; }
-      netBad++;
-      if (netBad <= 3 && my === speakTok) setTimeout(function () { sayChunk(txt, my, cb); }, 400 * netBad);
-      else { cap("sys", T("الصوت ما وصل هالمرة، عم أكمّل المكالمة.", "La voix n'est pas passée cette fois, je continue.")); cb(true); }
-    }
     function onEnd() { fin(true); }
     function onErr() { fin(false); }
     function onPlaying() {
       if (started || finished) return;
       started = true;
+      try { voxEl.playbackRate = RATE; } catch (e) {}   // re-apply after the new src finished loading
       clearTimeout(wd);
       wd = setTimeout(function () { fin(false); }, 26000);   // absolute safety net
     }
+    function kill() { if (finished) return; finished = true; unhook(); }
+    function unhook() {
+      clearTimeout(wd);
+      if (voxClean === kill) voxClean = null;
+      try { voxEl.removeEventListener("ended", onEnd); voxEl.removeEventListener("error", onErr); voxEl.removeEventListener("playing", onPlaying); } catch (e) {}
+    }
+    function fin(ok) {
+      if (finished) return;
+      finished = true;
+      unhook();
+      if (my !== speakTok) return;               // superseded (mute / hang-up): stay silent, never touch the new line
+      try { voxEl.pause(); } catch (e) {}
+      if (ok) { netBad = 0; cb(true); return; }
+      netBad++;
+      if (netBad <= 3) setTimeout(function () { sayChunk(txt, my, cb); }, 250 * netBad);
+      else { cap("sys", T("الصوت ما وصل هالمرة، عم أكمّل المكالمة.", "La voix n'est pas passée cette fois, je continue.")); cb(true); }
+    }
+    voxClean = kill;
     voxEl.addEventListener("ended", onEnd);
     voxEl.addEventListener("error", onErr);
     voxEl.addEventListener("playing", onPlaying);
-    try { voxEl.playbackRate = 1.25; } catch (e) {}
+    try { voxEl.defaultPlaybackRate = RATE; voxEl.playbackRate = RATE; } catch (e) {}
     wd = setTimeout(function () { if (!started) fin(false); }, 10000);   // load timeout, before playback starts
     voxEl.src = url;
+    try { voxEl.playbackRate = RATE; } catch (e) {}
     try { var p = voxEl.play(); if (p && p.catch) p.catch(function () { if (!started) fin(false); }); } catch (e) { fin(false); }
   }
 
@@ -260,17 +275,25 @@
       var part = parts[i++];
       sayChunk(part, my, function () {
         if (my !== speakTok) return done();
-        if (i < parts.length) setTimeout(next, 140);   // a short natural breath between pieces
+        if (i < parts.length) setTimeout(next, 50);   // a tiny breath between pieces
         else next();
       });
     }
     next();
   }
 
+  /* stop whatever the nurse's voice is doing right now (mute / hang-up): the old callbacks are unhooked so
+     they can never pause or disturb the next line */
+  function stopVoice() {
+    speakTok++;
+    if (voxClean) { try { voxClean(); } catch (e) {} voxClean = null; }
+    try { if (voxEl) voxEl.pause(); } catch (e) {}
+  }
+
   function speak(text, done) {
     cap("nurse", text);
     var my = ++speakTok;
-    if (muteTts) { setState(""); done && done(); return; }
+    if (muteTts) { setState(listening ? T("بسمعك… احكي", "Je t'écoute…") : ""); done && done(); return; }
     speaking = true; micHold = true; setState(T("بتحكي…", "Elle parle…")); micPause();
     setTimeout(function () {                 // the mic closes first, then the speaker opens
       if (my !== speakTok) return;
@@ -281,12 +304,13 @@
         setTimeout(function () { micResume(); }, 500);   // iOS: speaker released before the mic reopens
         done && done();
       });
-    }, 240);
+    }, 70);
   }
 
   /* ---------- voice in (the student, mic only) ---------- */
   function SRc() { return w.SpeechRecognition || w.webkitSpeechRecognition || null; }
   var micFail = 0, micRetryT = 0;
+  function retryClear() { if (micRetryT) { clearTimeout(micRetryT); micRetryT = 0; } }
   /* A FRESH SpeechRecognition object for every listening turn: on iOS a stopped object often stays silent when
      started again - that was why the second answer was not heard. Errors retry with a backoff, never give up. */
   function makeRec() {
@@ -317,12 +341,13 @@
     r.onend = function () {
       if (rec !== r || !listening || speaking || micHold || st !== "live") return;
       rec = null;                                   // discard the ended object; next start gets a fresh one
-      setTimeout(function () { if (listening && !speaking && !micHold && st === "live") micTryStart(0); }, 120);
+      if (micRetryT) return;                        // a retry is already pending: don't create two recognizers
+      setTimeout(function () { if (listening && !speaking && !micHold && st === "live" && !micRetryT) micTryStart(0); }, 120);
     };
     return r;
   }
   function dropRec() {
-    clearTimeout(micRetryT);
+    retryClear();
     var r = rec; rec = null;
     if (!r) return;
     try { r.onstart = r.onresult = r.onerror = r.onend = null; } catch (e) {}
@@ -330,17 +355,18 @@
   }
   function micTryStart(n) {
     if (!listening || st !== "live") return;
-    clearTimeout(micRetryT);
+    retryClear();
     if (!rec) rec = makeRec();
     if (!rec) return;
     try { rec.start(); }
-    catch (e) { micRetryT = setTimeout(function () { micTryStart(n + 1); }, Math.min(3000, 400 * (n + 1))); }
+    catch (e) { retryClear(); micRetryT = setTimeout(function () { micRetryT = 0; micTryStart(n + 1); }, Math.min(3000, 400 * (n + 1))); }
   }
   function micRetry(msg) {
+    retryClear();
     micFail++;
-    clearTimeout(micRetryT);
     if (micFail === 3) cap("sys", msg);
     micRetryT = setTimeout(function () {
+      micRetryT = 0;
       if (!listening || st !== "live") return;
       dropRec();                                    // a clean object on each retry
       micTryStart(0);
@@ -365,8 +391,11 @@
     b.className = listening ? "" : "off";
   }
   function heard(text) {
+    text = String(text || "").replace(/\s+/g, " ").trim().slice(0, 500);
+    if (!text || busy) return;
+    if (text.replace(/[^\u0600-\u06FFa-zA-Z]/g, "").length < 2) return;   // a stray noise blip, not a question
     var now = Date.now();
-    if (!text || busy || now - lastHeardAt < 900) return;   // one final result = one reply (no double answers)
+    if (now - lastHeardAt < 900) return;                       // one final result = one reply (no double answers)
     lastHeardAt = now;
     cap("me", text);
     hist.push({ role: "user", text: text });
@@ -381,38 +410,51 @@
     }, 22000);
   }
 
-  /* ---------- the nurse's brain: the AI endpoint, else the scripted lines ---------- */
+  /* ---------- the nurse's brain: the AI endpoint (one immediate retry on error/busy), else an honest line ---------- */
   function nurseReply() {
+    var gen = callGen;
     busy = true;
     netBad = 0;                        // every turn gets a fresh try of the site's voice (a one-off failure must not silence the call)
     setState(T("عم تفكّر…", "Elle réfléchit…"));
     aiReply().then(function (txt) {
-      if (st !== "live") { busy = false; return; }
-      if (!txt) { txt = FB(); }
+      if (gen !== callGen || st !== "live") return;   // the call ended / a new call started meanwhile
+      if (!txt) txt = T("ما وصلني جواب ع سؤالك، يمكن الخط عم يقطع. عيديلي السؤال بجملة قصيرة؟", "Je n'ai pas reçu de réponse, la ligne coupe peut-être. Redis-moi ta question en une phrase ?");
       hist.push({ role: "assistant", text: txt });
       if (hist.length > KEEP_MSG) hist = hist.slice(-KEEP_MSG);
-      speak(txt, function () { busy = false; armIdle(); });
+      speak(txt, function () { if (gen !== callGen) return; busy = false; armIdle(); });
     });
   }
-  function FB() {
-    var x = FALLBACK[Math.min(fbIdx, FALLBACK.length - 1)]; fbIdx++;
-    return x;
-  }
   function aiReply() {
-    var ctl = w.AbortController ? new AbortController() : null;
-    var to = setTimeout(function () { if (ctl) ctl.abort(); }, 15000);
-    return fetch(API, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ messages: hist.slice(-8), context: PERSONA }), signal: ctl ? ctl.signal : undefined
-    }).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
-      .then(function (j) { clearTimeout(to); return j && typeof j.text === "string" ? j.text.trim() : ""; })
-      .catch(function () { clearTimeout(to); return ""; });
+    var tries = 0;
+    function once() {
+      tries++;
+      var ctl = w.AbortController ? new AbortController() : null;
+      var to = setTimeout(function () { if (ctl) ctl.abort(); }, tries === 1 ? 8000 : 10000);
+      return fetch(API, {
+        method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: hist.slice(-8), context: PERSONA }), signal: ctl ? ctl.signal : undefined
+      }).then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
+        .then(function (j) {
+          clearTimeout(to);
+          var t = j && typeof j.text === "string" ? j.text.trim() : "";
+          if (busyText(t)) throw new Error("busy");      // «صار في مشكلة…» is a worker notice, not the nurse talking
+          return t;
+        })
+        .catch(function () {
+          clearTimeout(to);
+          if (tries < 2) return new Promise(function (res) { setTimeout(res, 250); }).then(once);
+          return "";
+        });
+    }
+    return once();
   }
 
   /* ---------- states ---------- */
   function ring() {
     if (!paid()) { try { w.NursinPro.open(T("اتصال من ممرضة", "Appel d'une infirmière")); } catch (e) {} return; }
-    build(); st = "ring"; hist = []; log = []; fbIdx = 0; micHold = false;
+    build(); callGen++; st = "ring"; hist = []; log = []; micHold = false; speaking = false; busy = false; muteTts = false;
+    preconnect("https://translate.google.com");
+    preconnect(API.replace(/\/+$/, ""), true);
     ov.hidden = false; ov.className = "callov ring"; d.body.classList.add("callon");
     if (el("callcap")) el("callcap").innerHTML = "";
     liveClear();
@@ -451,13 +493,20 @@
   function mute() {
     muteTts = !muteTts;
     var b = el("callmute"); if (b) b.textContent = muteTts ? "🔇" : "🔊";
-    if (muteTts && w.speechSynthesis) { try { w.speechSynthesis.cancel(); } catch (e) {} speakTok++; speaking = false; micResume(); }
+    if (muteTts && speaking) {
+      // cutting her off mid-line must also release the speaker→mic handoff, otherwise busy/micHold stay stuck
+      stopVoice();
+      speaking = false; micHold = false; busy = false;
+      setState(listening ? T("بسمعك… احكي", "Je t'écoute…") : "");
+      setTimeout(function () { micResume(); }, 350);
+      armIdle();
+    } else if (!muteTts && listening) setState(T("بسمعك… احكي", "Je t'écoute…"));
   }
   function end() {
     ringStop();
-    speakTok++;
-    if (w.speechSynthesis) { try { w.speechSynthesis.cancel(); } catch (e) {} }
-    micStop(); speaking = false; busy = false; clearInterval(tickT);
+    callGen++;
+    stopVoice();
+    micStop(); speaking = false; micHold = false; busy = false; clearInterval(tickT);
     var secs = st === "live" ? Math.max(1, Math.round((Date.now() - t0) / 1000)) : 0;
     if (st === "live" && log.length) {
       var past = lsGet(CK) || [];
