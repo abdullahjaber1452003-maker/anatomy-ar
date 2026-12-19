@@ -163,9 +163,11 @@
   function ringStop() { clearInterval(ringT); ringT = 0; if (ac) { try { ac.close(); } catch (e) {} ac = null; } }
 
   /* ---------- voice out (the nurse): the best Arabic voice this phone has ---------- */
-  function arVoices() { return ((w.speechSynthesis && w.speechSynthesis.getVoices()) || []).filter(function (v) { return /^ar/i.test(v.lang || ""); }); }
+  function allVoices() { return ((w.speechSynthesis && w.speechSynthesis.getVoices()) || []); }
+  function arVoices() { return allVoices().filter(function (v) { return /^ar/i.test(v.lang || ""); }); }
   function voiceScore(v) {
-    var n = (v.name || "") + " " + (v.voiceURI || ""), sc = 10;
+    var n = (v.name || "") + " " + (v.voiceURI || ""), sc = /^ar/i.test(v.lang || "") ? 10 : 0;
+    if (!sc) return -1;
     if (/female|woman|girl|salma|hoda|zaynab|layla|laila|amany|sana|nada|mariam|hala|هدى|سلمى|زينب|ليلى|هالة|عائشة/i.test(n)) sc += 5;
     if (/natural|neural|enhanced|premium|online|wavenet|studio/i.test(n)) sc += 4;   // the nicer cloud/neural voices
     if (/google/i.test(n)) sc += 2;
@@ -173,27 +175,57 @@
     return sc;
   }
   function pickVoice() {
-    var vs = arVoices(); if (!vs.length) return null;
+    var vs = allVoices(); if (!vs.length) return null;
     var saved = lsGet(VK);
     if (saved) { var f = vs.filter(function (v) { return v.voiceURI === saved; })[0]; if (f) return f; }
-    var best = null, bs = -1;
-    vs.forEach(function (v) { var s = voiceScore(v); if (s > bs) { bs = s; best = v; } });
-    return best;
+    var ar = arVoices(), best = null, bs = -1;
+    ar.forEach(function (v) { var s = voiceScore(v); if (s > bs) { bs = s; best = v; } });
+    return best;                                     // no Arabic voice: let the engine choose with lang ar-SA
   }
+  // iPhone loads its voices late (often after the first speech): wait a bit before saying «ما في صوت عربي»
+  function whenVoices(cb) {
+    if (allVoices().length) return cb();
+    var done = false, t = setTimeout(function () { if (!done) { done = true; cb(); } }, 1800);
+    try {
+      var h = function () { if (done) return; done = true; clearTimeout(t); cb(); };
+      if (w.speechSynthesis.addEventListener) w.speechSynthesis.addEventListener("voiceschanged", h);
+      else w.speechSynthesis.onvoiceschanged = h;
+    } catch (e) { if (!done) { done = true; clearTimeout(t); cb(); } }
+  }
+  function voiceList() {
+    var ar = arVoices().sort(function (a, b) { return voiceScore(b) - voiceScore(a); });
+    var rest = allVoices().filter(function (v) { return ar.indexOf(v) < 0 && /^(fr|en)/i.test(v.lang || ""); }).slice(0, 8);
+    return ar.concat(rest);
+  }
+  function voiceName(v) { return v ? (v.name || v.lang) + " (" + v.lang + ")" : T("الصوت الافتراضي", "Voix par défaut"); }
   function cycleVoice() {
-    var vs = arVoices(); if (vs.length < 2) return;
-    var cur = pickVoice(), i = vs.indexOf(cur);
-    var nx = vs[(i + 1) % vs.length];
+    var vs = voiceList(); if (vs.length < 2) return;
+    var cur = pickVoice(), i = vs.indexOf(cur), nx = vs[(i + 1) % vs.length];
     lsSet(VK, nx.voiceURI);
-    cap("sys", T("صوت الممرضة: ", "Voix de l'infirmière : ") + nx.name);
+    cap("sys", T("الصوت: ", "Voix : ") + voiceName(nx));
     previewVoice();
+    voiceBtn(); voiceNote();
   }
   function previewVoice() {
-    var v = pickVoice(); if (!v || !w.speechSynthesis) return;
+    var v = pickVoice(); if (!w.speechSynthesis) return;
     try { w.speechSynthesis.cancel(); } catch (e) {}
     var u = new SpeechSynthesisUtterance(T("أهلين، معك ليلى. كيف فيني ساعدك اليوم؟", "Allô, ici Laila. Comment puis-je t'aider ?"));
-    u.voice = v; u.lang = v.lang; u.rate = 0.95; u.pitch = 1;
+    if (v) { u.voice = v; u.lang = v.lang; } else u.lang = "ar-SA";
+    u.rate = 0.95; u.pitch = 1;
     try { w.speechSynthesis.speak(u); } catch (e) {}
+  }
+  function voiceBtn() {
+    var b = el("callvoice"); if (!b) return;
+    b.hidden = voiceList().length < 2;
+  }
+  function voiceNote() {
+    var n = el("callnote"); if (!n) return;
+    var msg = "";
+    if (w.speechSynthesis && !pickVoice()) msg = T("ما في صوت عربي على هالتلفون - نزّل صوت عربي من: الإعدادات ← تسهيلات الاستخدام ← المحتوى المنطوق ← الأصوات ← العربية، وبعدها اضغط «🎚️» لتختارو. صوت الممرضة هلق ممكن يكون غريب.",
+      "Pas de voix arabe sur ce téléphone - Réglages → Accessibilité → Contenu énoncé → Voix → Arabe, puis « 🎚️ » pour la choisir.");
+    if (!SRc()) msg += (msg ? " " : "") + T("والمتصفح ما بيدعم الاستماع للصوت - جرّب Chrome أو Edge.",
+      "Et ce navigateur ne reconnaît pas la voix - essaie Chrome ou Edge.");
+    n.textContent = msg;
   }
   function sents(t) {
     var out = [], cur = "";
@@ -227,16 +259,18 @@
       var txt = parts[i++];
       var u = new SpeechSynthesisUtterance(txt), v = pickVoice();
       if (v) u.voice = v; u.lang = (v && v.lang) || "ar-SA"; u.rate = 0.95; u.pitch = 1;
-      var ended = false, wd;
+      var ended = false, wd, sw, started = false;
       var nx = function () {
-        if (ended) return; ended = true; clearTimeout(wd);
+        if (ended) return; ended = true; clearTimeout(wd); clearTimeout(sw);
         if (my !== speakTok) return;
         setTimeout(next, 110);   // a short breath between sentences: more human
       };
       // some phones silently drop the utterance (no onend): a watchdog keeps the call going
       wd = setTimeout(nx, Math.min(30000, 2000 + txt.length * 95));
+      sw = setTimeout(function () { if (!started) nx(); }, 2500);   // iOS: a voice that never starts
+      u.onstart = function () { started = true; clearTimeout(sw); };
       u.onend = nx; u.onerror = nx;
-      try { w.speechSynthesis.speak(u); } catch (e) { nx(); }
+      try { w.speechSynthesis.speak(u); if (w.speechSynthesis.paused) w.speechSynthesis.resume(); } catch (e) { nx(); }
     }
     next();
   }
@@ -345,16 +379,16 @@
     var tm = el("calltimer"); if (tm) tm.hidden = false;
     var btns = [
       { id: "callmic", icon: "🎤", label: T("الميكروفون", "Micro"), on: function () { if (listening) micStop(); else micStart(); } },
-      { id: "callmute", icon: "🔊", label: T("كتم الصوت", "Couper le son"), on: mute }
+      { id: "callmute", icon: "🔊", label: T("كتم الصوت", "Couper le son"), on: mute },
+      { id: "callvoice", icon: "🎚️", label: T("غيّر صوت الممرضة", "Changer la voix"), on: cycleVoice }
     ];
-    if (arVoices().length > 1) btns.push({ id: "callvoice", icon: "🎚️", label: T("غيّر صوت الممرضة", "Changer la voix"), on: cycleVoice });
     btns.push({ id: "callend", icon: "📴", label: T("إنهاء", "Terminer"), cls: "big", on: end });
     buttons(btns);
-    var note = el("callnote");
-    if (w.speechSynthesis && !pickVoice()) note.textContent = T("ما في صوت عربي متوفر بهالمتصفح - صوت الممرضة ممكن يكون غريب. جرّب Chrome أو نزّل صوت عربي من إعدادات التلفون.", "Pas de voix arabe sur ce navigateur - la voix peut être étrange. Essaie Chrome ou télécharge une voix arabe dans les réglages du téléphone.");
+    voiceBtn();
+    voiceNote();
+    whenVoices(function () { if (st === "live") { voiceBtn(); voiceNote(); } });
     if (!SRc()) {
       // voice-only by design: without mic recognition there is nothing to answer with
-      if (note) note.textContent += " " + T("والمتصفح ما بيدعم الاستماع للصوت - جرّب Chrome أو Edge على أندرويد.", "Et ce navigateur ne reconnaît pas la voix - essaie Chrome ou Edge sur Android.");
       setState("");
       speak(T("ألو؟ … الو؟ ما بسمعك… يمكن الخط سيء.", "Allô ? … Je ne t'entends pas…"), null);
       return;
