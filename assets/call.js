@@ -8,6 +8,10 @@
 (function (w, d) {
   "use strict";
   var API = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev/";
+  /* the nurse's voice: the site's own voice (Google's Arabic TTS), the SAME voice on every phone - not the phone's/Siri's.
+     If it can't be reached, the phone's Arabic voice is the fallback, and a soft tone is the last resort (always a sound). */
+  var TTS = "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ar&q=";
+  var netBad = 0;   // consecutive TTS failures: after 2 we keep to the phone's Arabic voice for this call
   var CK = "nursin_calls_v1", VK = "nursin_call_voice_v1", KEEP = 5, KEEP_MSG = 10;
   var NURSE = "ليلى", NURSE_ROLE = "ممرضة الجناح الباطني";
   var PERSONA = "أنتِ ممرضة اسمها ليلى بتشتغي بجناح الباطنية بمستشفى بلبنان، وبتحكي بالهاتف مع طالب/ة تمريض. "
@@ -91,7 +95,7 @@
 
   /* ---------- the call overlay ---------- */
   var ov = null, st = "idle", t0 = 0, tickT = 0, ringT = 0, ac = null, rec = null, listening = false, speaking = false, muteTts = false;
-  var hist = [], log = [], fbIdx = 0, idleT = 0, busy = false, liveEl = null, speakTok = 0;
+  var hist = [], log = [], fbIdx = 0, idleT = 0, busy = false, liveEl = null, speakTok = 0, ac2 = null, voxWin = null, voxFrame = null;
 
   function build() {
     if (ov) return;
@@ -192,11 +196,7 @@
       else w.speechSynthesis.onvoiceschanged = h;
     } catch (e) { if (!done) { done = true; clearTimeout(t); cb(); } }
   }
-  function voiceList() {
-    var ar = arVoices().sort(function (a, b) { return voiceScore(b) - voiceScore(a); });
-    var rest = allVoices().filter(function (v) { return ar.indexOf(v) < 0 && /^(fr|en)/i.test(v.lang || ""); }).slice(0, 8);
-    return ar.concat(rest);
-  }
+  function voiceList() { return arVoices().sort(function (a, b) { return voiceScore(b) - voiceScore(a); }); }
   function voiceName(v) { return v ? (v.name || v.lang) + " (" + v.lang + ")" : T("الصوت الافتراضي", "Voix par défaut"); }
   function cycleVoice() {
     var vs = voiceList(); if (vs.length < 2) return;
@@ -216,13 +216,14 @@
   }
   function voiceBtn() {
     var b = el("callvoice"); if (!b) return;
-    b.hidden = voiceList().length < 2;
+    b.hidden = !(netBad >= 1 && voiceList().length > 1);   // the phone's voice is only a backup: offer it only if the site voice failed
   }
   function voiceNote() {
     var n = el("callnote"); if (!n) return;
+    var online = w.navigator && w.navigator.onLine !== false;
     var msg = "";
-    if (w.speechSynthesis && !pickVoice()) msg = T("ما في صوت عربي على هالتلفون - نزّل صوت عربي من: الإعدادات ← تسهيلات الاستخدام ← المحتوى المنطوق ← الأصوات ← العربية، وبعدها اضغط «🎚️» لتختارو. صوت الممرضة هلق ممكن يكون غريب.",
-      "Pas de voix arabe sur ce téléphone - Réglages → Accessibilité → Contenu énoncé → Voix → Arabe, puis « 🎚️ » pour la choisir.");
+    if (!(online && netBad < 2) && !pickVoice()) msg = T("صوت الموقع ما وصل، وما في صوت عربي على هالتلفون - نزّل صوت عربي من: الإعدادات ← تسهيلات الاستخدام ← المحتوى المنطوق ← الأصوات ← العربية.",
+      "La voix du site est injoignable et ce téléphone n'a pas de voix arabe - Réglages → Accessibilité → Contenu énoncé → Voix → Arabe.");
     if (!SRc()) msg += (msg ? " " : "") + T("والمتصفح ما بيدعم الاستماع للصوت - جرّب Chrome أو Edge.",
       "Et ce navigateur ne reconnaît pas la voix - essaie Chrome ou Edge.");
     n.textContent = msg;
@@ -245,8 +246,7 @@
   function speak(text, done) {
     cap("nurse", text);
     var my = ++speakTok;
-    if (!w.speechSynthesis || muteTts) { setState(""); done && done(); return; }
-    try { w.speechSynthesis.cancel(); } catch (e) {}
+    if (muteTts) { setState(""); done && done(); return; }
     speaking = true; setState(T("بتحكي…", "Elle parle…")); micPause();
     var parts = sents(text), i = 0;
     function finAll() {
@@ -257,22 +257,84 @@
       if (my !== speakTok) return;
       if (i >= parts.length) return finAll();
       var txt = parts[i++];
-      var u = new SpeechSynthesisUtterance(txt), v = pickVoice();
-      if (v) u.voice = v; u.lang = (v && v.lang) || "ar-SA"; u.rate = 0.95; u.pitch = 1;
-      var ended = false, wd, sw, started = false;
-      var nx = function () {
-        if (ended) return; ended = true; clearTimeout(wd); clearTimeout(sw);
-        if (my !== speakTok) return;
-        setTimeout(next, 110);   // a short breath between sentences: more human
-      };
-      // some phones silently drop the utterance (no onend): a watchdog keeps the call going
-      wd = setTimeout(nx, Math.min(30000, 2000 + txt.length * 95));
-      sw = setTimeout(function () { if (!started) nx(); }, 2500);   // iOS: a voice that never starts
-      u.onstart = function () { started = true; clearTimeout(sw); };
-      u.onend = nx; u.onerror = nx;
-      try { w.speechSynthesis.speak(u); if (w.speechSynthesis.paused) w.speechSynthesis.resume(); } catch (e) { nx(); }
+      var after = function () { if (my !== speakTok) return; setTimeout(next, 110); };   // a short breath between sentences
+      if (netBad < 2 && w.navigator && w.navigator.onLine !== false) {
+        netSay(txt, function (ok) {
+          if (my !== speakTok) return;
+          if (ok) { netBad = 0; return after(); }
+          netBad++; if (netBad === 2) { voiceNote(); voiceBtn(); }
+          devSay(txt, after);
+        });
+      } else devSay(txt, after);
     }
     next();
+  }
+  /* the site's voice (same on every phone) - falls back to the phone's Arabic voice, then a soft tone: always a sound.
+     The audio plays inside a hidden same-origin iframe whose document is «no-referrer»: the voice service refuses
+     requests that carry a Referer, and this way the rest of the page keeps its normal referrer for ads/analytics. */
+  function makeVox() {
+    if (voxFrame || !d.body) return;
+    voxFrame = d.createElement("iframe");
+    voxFrame.style.cssText = "display:none;width:0;height:0;border:0";
+    voxFrame.setAttribute("aria-hidden", "true");
+    voxFrame.setAttribute("tabindex", "-1");
+    voxFrame.onload = function () { try { voxWin = voxFrame.contentWindow; } catch (e) {} };
+    voxFrame.srcdoc = '<!doctype html><html><head><meta name="referrer" content="no-referrer"></head><body></body></html>';
+    d.body.appendChild(voxFrame);
+  }
+  function clean(t) { return String(t || "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "").replace(/[*_#`]/g, ""); }
+  function netSay(txt, cb) {
+    if (!voxWin) return cb(false);
+    var a;
+    try { a = new voxWin.Audio(TTS + encodeURIComponent(clean(txt).slice(0, 190))); } catch (e) { return cb(false); }
+    var done = false, wd = setTimeout(function () { fin(false); }, Math.min(20000, 3500 + txt.length * 110));
+    function fin(ok) { if (done) return; done = true; clearTimeout(wd); try { a.pause(); } catch (e) {} cb(ok); }
+    a.onloadedmetadata = function () {
+      try {
+        var dd = +a.duration || 0;
+        if (dd > 0 && dd < 120) { clearTimeout(wd); wd = setTimeout(function () { fin(false); }, Math.min(20000, 1000 + dd * 1200)); }
+      } catch (e) {}
+    };
+    a.onended = function () { fin(true); };
+    a.onerror = function () { fin(false); };
+    try { var p = a.play(); if (p && p.catch) p.catch(function () { fin(false); }); } catch (e) { fin(false); }
+  }
+  function devSay(txt, cb) {
+    if (!w.speechSynthesis) return beep(cb);
+    var v = pickVoice();
+    if (!v) return beep(cb);                    // no Arabic voice: never read Arabic in an English/Siri voice
+    var u = new SpeechSynthesisUtterance(txt);
+    u.voice = v; u.lang = v.lang; u.rate = 0.95; u.pitch = 1;
+    var ended = false, wd, sw, started = false;
+    function fin() { if (ended) return; ended = true; clearTimeout(wd); clearTimeout(sw); cb(); }
+    wd = setTimeout(fin, Math.min(30000, 2000 + txt.length * 95));      // a phone that silently drops the utterance
+    sw = setTimeout(function () { if (!started) fin(); }, 2500);        // iOS: a voice that never starts
+    u.onstart = function () { started = true; clearTimeout(sw); };
+    u.onend = fin; u.onerror = fin;
+    try { w.speechSynthesis.speak(u); if (w.speechSynthesis.paused) w.speechSynthesis.resume(); } catch (e) { fin(); }
+  }
+  function beep(cb) {
+    try {
+      var AC = w.AudioContext || w.webkitAudioContext;
+      if (!AC) return cb();
+      if (!ac2) ac2 = new AC();
+      if (ac2.state === "suspended") ac2.resume();
+      var o = ac2.createOscillator(), g = ac2.createGain(), t = ac2.currentTime;
+      o.frequency.value = 640;
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.18);
+      o.connect(g); g.connect(ac2.destination); o.start(t); o.stop(t + 0.2);
+    } catch (e) {}
+    setTimeout(cb, 240);
+  }
+  function unlockAudio() {
+    try {
+      var AC = w.AudioContext || w.webkitAudioContext;
+      if (!AC) return;
+      if (!ac2) ac2 = new AC();
+      if (ac2.state === "suspended") ac2.resume();
+      var b = ac2.createBuffer(1, 1, 22050), s = ac2.createBufferSource();
+      s.buffer = b; s.connect(ac2.destination); s.start(0);
+    } catch (e) {}
   }
 
   /* ---------- voice in (the student, mic only) ---------- */
@@ -297,9 +359,11 @@
           cap("sys", T("لازم تسمح للميكروفون من إعدادات المتصفح.", "Autorise le micro dans le navigateur."));
           return;
         }
+        if (e.error === "audio-capture") { cap("sys", T("ما في ميكروفون متاح.", "Aucun micro disponible.")); return; }
+        if (e.error === "network") { setTimeout(function () { if (listening && !speaking) { try { rec.start(); } catch (x) {} } }, 800); return; }
         setState("");
       };
-      rec.onend = function () { if (listening && !speaking) { try { rec.start(); } catch (e) {} } };
+      rec.onend = function () { if (listening && !speaking) setTimeout(function () { if (listening && !speaking) { try { rec.start(); } catch (e) {} } }, 150); };
     }
     listening = true; micBtn();
     try { rec.start(); } catch (e) {}
@@ -375,6 +439,7 @@
   }
   function accept() {
     ringStop();
+    unlockAudio();                 // iOS: the tap that answers unlocks every later sound
     ov.className = "callov"; st = "live"; t0 = Date.now(); timer(true);
     var tm = el("calltimer"); if (tm) tm.hidden = false;
     var btns = [
@@ -421,6 +486,7 @@
 
   function boot() {
     if (!d.body) return;
+    makeVox();
     render();
     d.addEventListener("nursin:pro", render);
   }
