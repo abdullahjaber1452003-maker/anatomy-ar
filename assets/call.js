@@ -95,7 +95,7 @@
 
   /* ---------- the call overlay ---------- */
   var ov = null, st = "idle", t0 = 0, tickT = 0, ringT = 0, ac = null, rec = null, listening = false, speaking = false, muteTts = false;
-  var hist = [], log = [], fbIdx = 0, idleT = 0, busy = false, liveEl = null, speakTok = 0, ac2 = null, voxWin = null, voxFrame = null;
+  var hist = [], log = [], fbIdx = 0, idleT = 0, busy = false, liveEl = null, speakTok = 0, ac2 = null, voxWin = null, voxFrame = null, micHold = false;
 
   function build() {
     if (ov) return;
@@ -247,11 +247,13 @@
     cap("nurse", text);
     var my = ++speakTok;
     if (muteTts) { setState(""); done && done(); return; }
-    speaking = true; setState(T("بتحكي…", "Elle parle…")); micPause();
+    speaking = true; micHold = true; setState(T("بتحكي…", "Elle parle…")); micPause(); aSession("playback");
     var parts = sents(text), i = 0;
     function finAll() {
       if (my !== speakTok) return;
-      speaking = false; setState(listening ? T("بسمعك… احكي", "Je t'écoute…") : ""); micResume(); done && done();
+      speaking = false; setState(listening ? T("بسمعك… احكي", "Je t'écoute…") : ""); micHold = false;
+      setTimeout(function () { micResume(); }, 280);   // let the speaker close before the mic opens (iPhone keeps one audio session)
+      done && done();
     }
     function next() {
       if (my !== speakTok) return;
@@ -267,7 +269,7 @@
         });
       } else devSay(txt, after);
     }
-    next();
+    setTimeout(next, 260);   // the mic closes first, then the voice starts
   }
   /* the site's voice (same on every phone) - falls back to the phone's Arabic voice, then a soft tone: always a sound.
      The audio plays inside a hidden same-origin iframe whose document is «no-referrer»: the voice service refuses
@@ -283,6 +285,8 @@
     d.body.appendChild(voxFrame);
   }
   function clean(t) { return String(t || "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "").replace(/[*_#`]/g, ""); }
+  /* iOS: one audio session - 'play-and-record' while the mic is open, 'playback' while the nurse talks */
+  function aSession(t) { try { if (w.navigator && navigator.audioSession) navigator.audioSession.type = t; } catch (e) {} }
   function netSay(txt, cb) {
     if (!voxWin) return cb(false);
     var a;
@@ -321,6 +325,7 @@
   function playAudio(a, txt, cb) {
     var done = false, wd = setTimeout(function () { fin(false); }, Math.min(20000, 3500 + txt.length * 110));
     function fin(ok) { if (done) return; done = true; clearTimeout(wd); try { a.pause(); } catch (e) {} cb(ok); }
+    try { a.playbackRate = 1.2; } catch (e) {}   // the voice service speaks a bit slowly: 1.2 sounds like a person
     a.onloadedmetadata = function () {
       try {
         var dd = +a.duration || 0;
@@ -336,7 +341,7 @@
     var v = pickVoice();
     if (!v) return beep(cb);                    // no Arabic voice: never read Arabic in an English/Siri voice
     var u = new SpeechSynthesisUtterance(txt);
-    u.voice = v; u.lang = v.lang; u.rate = 0.95; u.pitch = 1;
+    u.voice = v; u.lang = v.lang; u.rate = 1; u.pitch = 1;
     var ended = false, wd, sw, started = false;
     function fin() { if (ended) return; ended = true; clearTimeout(wd); clearTimeout(sw); cb(); }
     wd = setTimeout(fin, Math.min(30000, 2000 + txt.length * 95));      // a phone that silently drops the utterance
@@ -378,6 +383,7 @@
   function SRc() { return w.SpeechRecognition || w.webkitSpeechRecognition || null; }
   function micStart() {
     var C = SRc(); if (!C) return;
+    aSession("play-and-record");
     if (!rec) {
       rec = new C(); rec.lang = "ar-SA"; rec.continuous = true; rec.interimResults = true;
       rec.onresult = function (e) {
@@ -408,7 +414,7 @@
     armIdle();
   }
   function micPause() { if (rec && listening) { try { rec.stop(); } catch (e) {} } }
-  function micResume() { if (rec && listening && !speaking) { try { rec.start(); } catch (e) {} } }
+  function micResume() { if (micHold) return; if (rec && listening && !speaking) { try { rec.start(); } catch (e) {} } }
   function micStop() { listening = false; clearTimeout(idleT); liveClear(); if (rec) { try { rec.stop(); } catch (e) {} } micBtn(); }
   function micBtn() {
     var b = el("callmic"); if (!b) return;
@@ -434,6 +440,7 @@
   /* ---------- the nurse's brain: the AI endpoint, else the scripted lines ---------- */
   function nurseReply() {
     busy = true;
+    netBad = 0;                        // every turn gets a fresh try of the site's voice (a one-off failure must not silence the call)
     setState(T("عم تفكّر…", "Elle réfléchit…"));
     aiReply().then(function (txt) {
       if (st !== "live") { busy = false; return; }
@@ -461,7 +468,7 @@
   /* ---------- states ---------- */
   function ring() {
     if (!paid()) { try { w.NursinPro.open(T("اتصال من ممرضة", "Appel d'une infirmière")); } catch (e) {} return; }
-    build(); st = "ring"; hist = []; log = []; fbIdx = 0;
+    build(); st = "ring"; hist = []; log = []; fbIdx = 0; micHold = false;
     ov.hidden = false; ov.className = "callov ring"; d.body.classList.add("callon");
     if (el("callcap")) el("callcap").innerHTML = "";
     liveClear();
@@ -478,6 +485,7 @@
     ringStop();
     unlockAudio();                 // iOS: the tap that answers unlocks every later sound
     unlockMain();
+    netBad = 0;
     ov.className = "callov"; st = "live"; t0 = Date.now(); timer(true);
     var tm = el("calltimer"); if (tm) tm.hidden = false;
     var btns = [
