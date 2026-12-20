@@ -2,7 +2,8 @@
    Home page card (#callcard, Pro plans only; never in the discuss tab): rings like an incoming call, then a full-screen call.
    Voice out = the site's own natural Lebanese nurse voice (ar-LB-LaylaNeural, with a Gemini Flash TTS safety net), synthesized
    for free by our own worker in one consistent voice and played through the Web Audio API - no native <audio>, no
-   «google.com» media tile, no device/Siri voice. Each sentence is fetched in parallel so she answers quickly.
+   «google.com» media tile, no device/Siri voice. Each sentence is fetched in parallel so she answers quickly, and a
+   🎚️ pill on the call screen cycles her pace (هادية / عادية / سريعة) - prosody rate on the server, so the pitch stays natural.
    Voice in = the student only, SpeechRecognition (fresh recognizer each turn, live preview, tap mic to interrupt).
    Replies = the same AI endpoint as the tutor with a short warm Lebanese nurse persona; if it fails twice she says so honestly.
    Nothing leaves the phone except the turn text, and only the last 5 calls stay in nursin_calls_v1. */
@@ -14,6 +15,9 @@
      The phone's own voices are never used; the same nurse on every phone. */
   var AUDIO_RATE = 1.0;
   var VOX_RATE = 1.25;                // only for the rare emergency fallback (hidden Google TTS frame)
+  /* her speaking speed: prosody rate on the worker side (keeps the pitch natural), remembered on this phone */
+  var SPEEDS = ["slow", "normal", "fast"], RATE_KEY = "nursin_call_rate_v1";
+  var speed = lsGet(RATE_KEY); if (SPEEDS.indexOf(speed) < 0) speed = "normal";
   var CK = "nursin_calls_v1", VK = "nursin_call_voice_v1", KEEP = 5, KEEP_MSG = 10;
   var NURSE = "ليلى", NURSE_ROLE = "ممرضة الجناح الباطني";
   var IDLE_MS = 38000;                // a gentle «لسا معي؟» only after a long real silence, never at 22s
@@ -38,6 +42,10 @@
   function mode() { var P = w.NursinPro; try { return P && P.status ? P.status().mode : ""; } catch (e) { return ""; } }
   function paid() { var m = mode(); return m === "pro" || m === "admin"; }
   function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function speedName(s) {
+    s = s || speed;
+    return s === "slow" ? T("هادية", "Douce") : s === "fast" ? T("سريعة", "Rapide") : T("عادية", "Normale");
+  }
 
   function svg(n) {
     var p = {
@@ -95,6 +103,10 @@
       ".callstate{font-size:14px;font-weight:600;color:rgba(255,255,255,.88);min-height:22px;display:flex;align-items:center;justify-content:center;gap:6px}" +
       ".calltimer{font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:#ccfbf1;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.1);padding:3px 11px;border-radius:999px}" +
       ".calltimer[hidden]{display:none}" +
+      ".callpills{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}" +
+      ".callspeed{font-family:inherit;font-size:12px;font-weight:700;color:#ccfbf1;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.1);padding:3px 11px;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
+      ".callspeed:active{transform:scale(.95)}" +
+      ".callspeed[hidden]{display:none}" +
       ".callcap{width:100%;min-height:62px;max-height:27vh;overflow:auto;text-align:start;font-size:14.5px;line-height:1.7;background:rgba(2,6,23,.5);border:1px solid rgba(148,163,184,.18);border-radius:18px;padding:10px 14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);scrollbar-width:thin}" +
       ".callcap p{margin:0 0 8px}.callcap p:last-child{margin-bottom:0}" +
       ".callcap .who{font-weight:800;color:#5eead4;margin-inline-end:3px}" +
@@ -198,12 +210,19 @@
       + '<div class="callavwrap"><div class="callav" aria-hidden="true">👩‍⚕️</div></div>'
       + '<div class="callname">' + NURSE + '<small>' + NURSE_ROLE + '</small></div>'
       + '<div class="callstate" id="callstate"></div>'
-      + '<div class="calltimer" id="calltimer" hidden>00:00</div>'
+      + '<div class="callpills"><div class="calltimer" id="calltimer" hidden>00:00</div>'
+      + '<button type="button" class="callspeed" id="callspeed" hidden aria-label="' + T("سرعة صوت ليلى", "Vitesse de la voix") + '">🎚️ ' + speedName() + '</button></div>'
       + '<div class="callcap" id="callcap" aria-live="polite"></div>'
       + '<div class="callbtns" id="callbtns"></div>'
       + '<div class="callnote" id="callnote"></div>'
       + '</div>';
     d.body.appendChild(ov);
+    var spb = el("callspeed"); if (spb) spb.onclick = speedTap;
+  }
+  function speedTap() {
+    speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+    lsSet(RATE_KEY, speed);
+    var sp = el("callspeed"); if (sp) sp.textContent = "🎚️ " + speedName();
   }
   function refreshPhase() {
     if (!ov) return;
@@ -281,6 +300,8 @@
   function timer(on) {
     clearInterval(tickT); tickT = 0;
     var tm = el("calltimer"); if (tm) tm.hidden = !on;
+    var sp = el("callspeed");
+    if (sp) { sp.hidden = !on; if (on) sp.textContent = "🎚️ " + speedName(); }
     if (!on) return;
     tickT = setInterval(function () {
       var s = Math.max(0, Math.round((Date.now() - t0) / 1000));
@@ -344,7 +365,7 @@
   /* ---------- prefetch the greeting while the phone is ringing (so she answers instantly) ---------- */
   function greetText() { return T(GREET_AR, GREET_FR); }
   function prefetchGreet() {
-    var lang = FR() ? "fr" : "ar", text = greetText(), cur = greetCache[lang];
+    var lang = FR() ? "fr" : "ar", text = greetText(), key = lang + ":" + speed, cur = greetCache[key];
     if (cur && cur.promise) return cur.promise;
     var c = ensureAC();
     var entry = { promise: null };
@@ -352,7 +373,7 @@
     var to = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) {} }, 16000);
     entry.promise = fetch(VOICE_API, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: text, lang: lang }),
+      body: JSON.stringify({ text: text, lang: lang, rate: speed }),
       signal: ctl ? ctl.signal : undefined
     }).then(function (r) {
       if (!r.ok) throw new Error("tts " + r.status);
@@ -373,7 +394,7 @@
       clearTimeout(to); entry.promise = null; throw e;
     });
     entry.promise.catch(function () {});
-    greetCache[lang] = entry;
+    greetCache[key] = entry;
     return entry.promise;
   }
   function warm() {
@@ -567,7 +588,7 @@
   function ttsPart(text, c, ctl) {
     return fetch(VOICE_API, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: text, lang: FR() ? "fr" : "ar" }),
+      body: JSON.stringify({ text: text, lang: FR() ? "fr" : "ar", rate: speed }),
       signal: ctl ? ctl.signal : undefined
     }).then(function (r) {
       if (!r.ok) throw new Error("tts " + r.status);
@@ -921,7 +942,7 @@
     var greet = greetText();
     hist = [{ role: "assistant", text: greet }];
     if (el("callcap")) el("callcap").innerHTML = "";
-    var entry = greetCache[FR() ? "fr" : "ar"];
+    var entry = greetCache[(FR() ? "fr" : "ar") + ":" + speed];
     var pre = entry && entry.promise ? entry.promise : prefetchGreet();
     setState(T("بتحكي…", "Elle parle…"), "speak");
     if (!SRc()) {
