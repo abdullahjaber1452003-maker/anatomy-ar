@@ -130,6 +130,12 @@
       "@keyframes callbump{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}" +
       ".callov.live .callwave{opacity:.72}" +
       ".callov.speak .callavwrap::before{animation:callhalo 1.3s ease-in-out infinite}" +
+      ".callov.speak .callav{animation:calltalk .55s ease-in-out infinite alternate}" +
+      "@keyframes calltalk{0%{transform:scale(1) translateY(0) rotate(-1.5deg)}100%{transform:scale(1.06) translateY(-3px) rotate(1.5deg)}}" +
+      ".callov.listen .callav{animation:calllisten 1.8s ease-in-out infinite}" +
+      "@keyframes calllisten{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}" +
+      ".callov.think .callav{animation:callthinkav 1.4s ease-in-out infinite}" +
+      "@keyframes callthinkav{0%,100%{transform:rotate(-2deg) scale(.98)}50%{transform:rotate(2deg) scale(1.02)}}" +
       ".callov.speak .callwave{opacity:1}" +
       ".callov.speak .callwave i{animation:callbar .82s ease-in-out infinite;background:#5eead4}" +
       ".callov.speak .callwave i:nth-child(2){animation-delay:.12s}.callov.speak .callwave i:nth-child(3){animation-delay:.24s}.callov.speak .callwave i:nth-child(4){animation-delay:.36s}.callov.speak .callwave i:nth-child(5){animation-delay:.48s}" +
@@ -324,9 +330,14 @@
   }
   function acResume() {
     var c = ensureAC(); if (!c) return null;
-    try { if (c.state === "suspended") { var p = c.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
+    try { if (c.state === "suspended" || c.state === "interrupted") { var p = c.resume(); if (p && p.catch) p.catch(function () {}); } } catch (e) {}
     return c;
   }
+  try {
+    d.addEventListener("visibilitychange", function () {
+      if (!d.hidden && on && !muted && !muteTts) { acResume(); }
+    });
+  } catch (e) {}
   function sessionType(t) { try { if (w.navigator && w.navigator.audioSession) w.navigator.audioSession.type = t; } catch (e) {} }
   function ringStart() {
     var c = acResume(); if (!c) return;
