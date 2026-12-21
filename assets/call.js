@@ -95,7 +95,7 @@
       ".callavwrap::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 120deg,#5eead4,#38bdf8,#10b981,#5eead4);opacity:.82;filter:blur(1.5px);box-shadow:0 0 32px -4px rgba(94,234,212,.6)}" +
       ".callavwrap::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:1.5px solid rgba(153,246,228,.35);pointer-events:none}" +
       ".callav{width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 35% 22%,#e6fffa 0%,#99f6e4 42%,#134e4a 100%);display:grid;place-items:center;font-size:52px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.55),0 14px 32px -10px rgba(0,0,0,.55);position:relative;z-index:1;overflow:hidden}" +
-      ".callav img,.callav2 img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}" +
+      ".callav img,.callav2 img{width:100%;height:100%;object-fit:cover;object-position:center 68%;transform:scale(1.28);border-radius:50%;display:block}" +
       ".callname{font-weight:800;font-size:20px;line-height:1.28;color:#fff}" +
       ".callstate{font-size:13px;font-weight:600;color:rgba(204,251,241,.92);min-height:18px}" +
       /* Waveform */
