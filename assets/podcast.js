@@ -3,11 +3,16 @@
    • بيولّد حوار بودكاست طويل وممتع بين «الأستاذ عثمان» و«سارة» على ٤ فصول متتالية (١٥–٢٠ دقيقة استماع):
      ١) المقدمة والأساسيات  ٢) التفاصيل السريرية  ٣) حالة مريض ودور التمريض  ٤) فخاخ الامتحان والملخّص + سؤال تثبيت.
    • أول ما يجهز الفصل الأول (خلال ثواني) بيقدر الطالب يبلّش يسمع فوراً، وباقي الفصول بتتجهّز بالخلفية وتنضاف تلقائياً.
-   • بيحفظ مكان التوقّف بكل حلقة، وبيدعم ملفات MP3 (إذا وُجدت) أو صوت الجهاز العربي بتقطيع ذكي يمنع التوقف المفاجئ. */
+   • بيحفظ مكان التوقّف بكل حلقة (ويتزامن سحابياً عبر sync.js)، وبيدعم ملفات MP3 أو الصوت الطبيعي عبر Worker (/tts)
+     مع سرعة هادية/عادية/سريعة، وصوت الجهاز فقط كخيار احتياطي أوفلاين. */
 (function (w, d) {
   "use strict";
   var API = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev/";
-  var PK = "nursin_pod_v1", AIK = "nursin_pod_ai_v1", POSK = "nursin_pod_pos_v1";
+  var VOICE_API = API.replace(/\/+$/, "") + "/tts";
+  var PK = "nursin_pod_v1", AIK = "nursin_pod_ai_v1", POSK = "nursin_pod_pos_v1", RATEK = "nursin_pod_rate_v1";
+  var SPEEDS = ["slow", "normal", "fast"];
+  var SPEED_NUM = { slow: 0.9, normal: 1.0, fast: 1.25 };
+  var SPEED_LBL = { slow: "هادية", normal: "عادية", fast: "سريعة" };
   var CHAPTERS = [
     { id: 1, name: "١. المقدمة والأساسيات والمصطلحات", prompt: "ابدأوا حلقة بودكاست تمريضي طبيعي وممتع باللهجة اللبنانية المبسطة والمفهومة مع المصطلحات الفرنسية الطبية ومعناها بالعربي. هذا هو الفصل الأول (المقدمة والأساسيات): ترحيب سريع من سارة بالأستاذ عثمان، شرح الفكرة الأساسية للدرس بأسلوب قصصي واضح، وأهم المصطلحات الفرنسية ومعانيها. اكتب ١٤ إلى ١٦ تبادل حواري غني ومفصّل (كل مداخلة ٢ إلى ٤ جمل واضحة)." },
     { id: 2, name: "٢. التفاصيل السريرية والأعراض والأرقام", prompt: "كمّلوا نفس حلقة البودكاست — هذا الفصل الثاني (التفاصيل السريرية): ادخلوا بعمق بالأعراض، الأسباب، الآلية، الأرقام أو القيم الطبيعية، والفروقات الأساسية بالدرس مع أمثلة سهلة للتذكر. لا تعيدوا الترحيب. اكتب ١٤ إلى ١٦ تبادل حواري غني ومفصّل (كل مداخلة ٢ إلى ٤ جمل)." },
@@ -30,7 +35,7 @@
   function hash(s) { var h = 2166136261; s = String(s || ""); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul ? Math.imul(h, 16777619) : (h * 16777619) | 0; } return h >>> 0; }
   function subjInfo(s) {
     var S = (w.NLESSONS && w.NLESSONS.subjects) || {};
-    var EMO = { cardio: "🫀", neuro: "🧠", henderson: "📋", medsurg: "🏥", rea: "🚑", pharma: "💊", law: "⚖️", mgmt: "🏢", quality: "✅", geri: "👴", comm: "🏘️", prev: "🛡️" };
+    var EMO = { cardio: "🫀", neuro: "🧠", henderson: "📋", medsurg: "🏥", rea: "🚑", pharma: "💊", law: "⚖️", mgmt: "🏢", quality: "✅", geri: "👴", comm: "🏘️", prev: "🛡️", hemato: "🩸", endo: "🩺" };
     return { ar: (S[s] && S[s].ar) || s, e: EMO[s] || (S[s] && S[s].e) || "🎙️" };
   }
   function pickDailyLesson(day) {
@@ -102,7 +107,12 @@
     try { d.dispatchEvent(new CustomEvent("nursin:podcast", { detail: { id: id } })); } catch (e) {}
   }
   function getPos(id) { var o = lsGet(POSK) || {}; return o[id] | 0; }
-  function setPos(id, idx) { var o = lsGet(POSK) || {}; o[id] = idx | 0; lsSet(POSK, o); }
+  function setPos(id, idx) {
+    var o = lsGet(POSK) || {};
+    o[id] = idx | 0;
+    lsSet(POSK, o);
+    try { d.dispatchEvent(new CustomEvent("nursin:podcast", { detail: { id: id, pos: idx | 0 } })); } catch (e) {}
+  }
 
   /* ---------------- Home card ---------------- */
   function homeHtml() {
@@ -218,9 +228,11 @@
     nextChapter(startCh);
   }
 
-  /* ---------------- Hybrid Player (MP3 + Chunked Web Speech API) ---------------- */
+  /* ---------------- Hybrid Player (MP3 + Worker Neural Voice + Device Fallback) ---------------- */
   var root = null, curEp = null, subFilter = "all";
-  var playing = false, mode = "tts", rate = 1, lineIdx = 0, au = null, ttsTimer = 0, arVoice = null, speakToken = 0;
+  var speed = lsGet(RATEK); if (SPEEDS.indexOf(speed) < 0) speed = "normal";
+  var playing = false, mode = "tts", rate = SPEED_NUM[speed] || 1, lineIdx = 0;
+  var au = null, ttsAu = null, ttsUrl = "", ttsCtl = null, ttsTimer = 0, arVoice = null, speakToken = 0, usingNeural = true;
 
   function pickVoice() {
     if (!w.speechSynthesis || !w.speechSynthesis.getVoices) return null;
@@ -249,10 +261,16 @@
     var m = Math.floor(s / 60); s %= 60;
     return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
   }
+  function clearTtsAudio() {
+    if (ttsCtl) { try { ttsCtl.abort(); } catch (e) {} ttsCtl = null; }
+    if (ttsAu) { try { ttsAu.pause(); ttsAu.src = ""; } catch (e) {} ttsAu = null; }
+    if (ttsUrl) { try { if (w.URL && w.URL.revokeObjectURL) w.URL.revokeObjectURL(ttsUrl); } catch (e) {} ttsUrl = ""; }
+  }
   function stopAll() {
     playing = false;
     speakToken++;
     clearTimeout(ttsTimer);
+    clearTtsAudio();
     try { if (w.speechSynthesis) w.speechSynthesis.cancel(); } catch (e) {}
     if (au) { try { au.pause(); } catch (e) {} }
   }
@@ -303,28 +321,75 @@
     updateUI();
     var lineEl = root && root.querySelector('.podline[data-idx="' + idx + '"]');
     if (lineEl && lineEl.scrollIntoView) try { lineEl.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {}
-    if (!w.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") return;
     var tok = ++speakToken;
-    try { w.speechSynthesis.cancel(); } catch (e) {}
-    var L = curEp.lines[idx], parts = chunkText(L.tx, 170), pi = 0;
-    if (!parts.length) { ttsTimer = setTimeout(function () { if (playing && tok === speakToken) speakLine(idx + 1); }, 150); return; }
-    arVoice = arVoice || pickVoice();
-    function sayNext() {
+    clearTtsAudio();
+    try { if (w.speechSynthesis) w.speechSynthesis.cancel(); } catch (e) {}
+    var L = curEp.lines[idx];
+    var cleanTx = String(L.tx || "").replace(/[*#`>_~]/g, " ").replace(/\s+/g, " ").trim();
+    if (!cleanTx) { ttsTimer = setTimeout(function () { if (playing && tok === speakToken) speakLine(idx + 1); }, 150); return; }
+
+    function fallbackDevice() {
       if (!playing || mode !== "tts" || tok !== speakToken) return;
-      if (pi >= parts.length) {
-        ttsTimer = setTimeout(function () { if (playing && tok === speakToken) speakLine(idx + 1); }, 260);
-        return;
+      if (!w.speechSynthesis || typeof SpeechSynthesisUtterance === "undefined") { playing = false; updateUI(); return; }
+      usingNeural = false;
+      var parts = chunkText(cleanTx, 170), pi = 0;
+      arVoice = arVoice || pickVoice();
+      function sayNext() {
+        if (!playing || mode !== "tts" || tok !== speakToken) return;
+        if (pi >= parts.length) {
+          ttsTimer = setTimeout(function () { if (playing && tok === speakToken) speakLine(idx + 1); }, 260);
+          return;
+        }
+        var u = new SpeechSynthesisUtterance(parts[pi++]);
+        if (arVoice) u.voice = arVoice;
+        u.lang = (arVoice && arVoice.lang) || "ar-LB";
+        u.rate = rate;
+        u.pitch = L.sp === "سارة" ? 1.12 : 0.94;
+        u.onend = function () { sayNext(); };
+        u.onerror = function () { if (tok === speakToken) { playing = false; updateUI(); } };
+        w.speechSynthesis.speak(u);
       }
-      var u = new SpeechSynthesisUtterance(parts[pi++]);
-      if (arVoice) u.voice = arVoice;
-      u.lang = (arVoice && arVoice.lang) || "ar-LB";
-      u.rate = rate;
-      u.pitch = L.sp === "سارة" ? 1.12 : 0.94;
-      u.onend = function () { sayNext(); };
-      u.onerror = function () { if (tok === speakToken) { playing = false; updateUI(); } };
-      w.speechSynthesis.speak(u);
+      sayNext();
     }
-    sayNext();
+
+    if (!w.fetch || !w.Blob || !w.URL || (w.navigator && w.navigator.onLine === false)) { fallbackDevice(); return; }
+    var ctl = w.AbortController ? new w.AbortController() : null;
+    ttsCtl = ctl;
+    var to = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) {} }, 14000);
+    fetch(VOICE_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: cleanTx.slice(0, 580), lang: "ar", rate: speed }),
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (r) {
+      clearTimeout(to);
+      if (!r.ok) throw new Error("tts " + r.status);
+      return r.blob();
+    }).then(function (blob) {
+      if (!playing || mode !== "tts" || tok !== speakToken) return;
+      if (ttsCtl === ctl) ttsCtl = null;
+      usingNeural = true;
+      var url = w.URL.createObjectURL(blob);
+      ttsUrl = url;
+      var a = new Audio(url);
+      ttsAu = a;
+      a.addEventListener("ended", function () {
+        if (tok !== speakToken) return;
+        clearTtsAudio();
+        ttsTimer = setTimeout(function () { if (playing && tok === speakToken) speakLine(idx + 1); }, 220);
+      });
+      a.addEventListener("error", function () {
+        if (tok !== speakToken) return;
+        clearTtsAudio();
+        fallbackDevice();
+      });
+      var pr = a.play();
+      if (pr && pr.catch) pr.catch(function () { if (tok === speakToken) { clearTtsAudio(); fallbackDevice(); } });
+    }, function () {
+      clearTimeout(to);
+      if (ttsCtl === ctl) ttsCtl = null;
+      if (playing && mode === "tts" && tok === speakToken) fallbackDevice();
+    });
   }
   function startMP3(ep) {
     if (au) { try { au.pause(); } catch (e) {} }
@@ -373,8 +438,11 @@
     }
     updateUI();
   }
-  function setRate(r) {
-    rate = r;
+  function setSpeed(sp) {
+    if (SPEEDS.indexOf(sp) < 0) sp = "normal";
+    speed = sp;
+    rate = SPEED_NUM[sp] || 1;
+    lsSet(RATEK, sp);
     if (au) au.playbackRate = rate;
     if (playing && mode === "tts") speakLine(lineIdx);
     render();
@@ -435,7 +503,7 @@
     var h = '<section class="podhero">' +
       '<div class="podtop">' +
       '<span class="podbadge">' + esc(curEp.e) + " " + (isToday ? "حلقة اليوم · " : "") + esc(curEp.subj) + " · " + esc(durTxt) + (isDone ? " ✅" : "") + '</span>' +
-      '<span class="podmode">' + (mode === "mp3" ? "🎧 صوت طبيعي (MP3)" : curEp.ai ? "✨ حلقة يومية تلقائية (١٥–٢٠ د)" : "🗣️ صوت الجهاز + نص متزامن") + '</span></div>' +
+      '<span class="podmode">' + (mode === "mp3" ? "🎧 صوت طبيعي (MP3)" : usingNeural ? "🎙️ صوت طبيعي" : "🗣️ صوت الجهاز (أوفلاين)") + '</span></div>' +
       '<h1>' + esc(curEp.title) + '</h1>' +
       '<p class="podsub">حوار معمّق بين الأستاذ عثمان وسارة · <a href="' + esc(curEp.href) + '">اقرا الدرس كامل ←</a></p>';
 
@@ -451,7 +519,7 @@
       '<button type="button" class="btn sm" data-podprev title="السابق">' + (mode === "mp3" ? "⏪ ١٥ث" : "⏮️") + '</button>' +
       '<button type="button" class="btn sm" data-podnext title="التالي">' + (mode === "mp3" ? "١٥ث ⏩" : "⏭️") + '</button>' +
       '<div class="podprog"><div class="podbar" data-podbar><i></i></div><span class="podtm"></span></div>' +
-      '<button type="button" class="btn sm" data-podrate>' + rate + 'x</button>' +
+      '<button type="button" class="btn sm" data-podrate>🎚️ ' + SPEED_LBL[speed] + '</button>' +
       '</div>';
 
     if (curEp.lines && curEp.lines.length) {
@@ -511,7 +579,7 @@
       if (sel) createCustomEpisode(+sel.value);
       return;
     }
-    if ((b = t.closest("[data-podrate]"))) { var rs = [1, 1.25, 1.5], ni = (rs.indexOf(rate) + 1) % rs.length; setRate(rs[ni]); return; }
+    if ((b = t.closest("[data-podrate]"))) { var ni = (SPEEDS.indexOf(speed) + 1) % SPEEDS.length; setSpeed(SPEEDS[ni]); return; }
     if ((b = t.closest("[data-podprev]"))) {
       if (mode === "mp3" && au) au.currentTime = Math.max(0, au.currentTime - 15);
       else { lineIdx = Math.max(0, lineIdx - 1); if (playing) speakLine(lineIdx); else updateUI(); }

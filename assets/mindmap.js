@@ -7,8 +7,8 @@
    Local only: no Firestore, no ads, no animation. Remembers the last subject (localStorage nursin_mm_v1). ES2017-safe (iOS 12). */
 (function (w, d) {
   var KEY = "nursin_mm_v1";
-  var EMO = { cardio: "🫀", neuro: "🧠", henderson: "🧩", medsurg: "💉", rea: "🚑", pharma: "💊", law: "⚖️", mgmt: "🏢", quality: "✅", geri: "👴", comm: "🏘️" };
-  var ORDER = ["cardio", "neuro", "henderson", "medsurg", "pharma", "rea", "geri", "comm", "law", "mgmt", "quality"];
+  var EMO = { cardio: "🫀", neuro: "🧠", henderson: "🧩", medsurg: "💉", rea: "🚑", pharma: "💊", law: "⚖️", mgmt: "🏢", quality: "✅", geri: "👴", comm: "🏘️", hemato: "🩸", endo: "🩺" };
+  var ORDER = ["cardio", "neuro", "henderson", "medsurg", "pharma", "rea", "geri", "comm", "hemato", "endo", "law", "mgmt", "quality"];
   var MS = ["cardio", "neuro", "henderson", "medsurg"];                 // 🏥 Med-Surg (القلب، الأعصاب، Henderson، التسريب + دروس 6/11)
   var HUE = ["#0f766e", "#7c3aed", "#c2410c", "#be123c", "#1d4ed8", "#4d7c0f", "#b45309", "#0e7490", "#a21caf", "#047857", "#4338ca", "#9f1239"];
   var TAG = (function () { var s = d && d.currentScript && d.currentScript.src, m = s && /[?&]v=([\w-]+)/.exec(s); return m ? m[1] : ""; })();

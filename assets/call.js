@@ -871,8 +871,53 @@
       });
     });
   }
+  function buildContext() {
+    var out = PERSONA;
+    try {
+      var NL = w.NLESSONS;
+      if (NL && NL.subjects && NL.list && NL.list.length) {
+        var counts = {}, i, x;
+        for (i = 0; i < NL.list.length; i++) {
+          x = NL.list[i];
+          counts[x.s] = (counts[x.s] | 0) + 1;
+        }
+        var subs = [];
+        for (var sk in NL.subjects) {
+          if (Object.prototype.hasOwnProperty.call(NL.subjects, sk)) {
+            var S = NL.subjects[sk];
+            subs.push((S.ar || sk) + (S.fr ? " (" + S.fr + ")" : "") + (counts[sk] ? " [" + counts[sk] + " دروس]" : ""));
+          }
+        }
+        if (subs.length) out += "\nمواد الموقع اللي بتعرفيها وبتقدري تسألي وتجاوبي منها: " + subs.join("، ") + ".";
+      }
+      var res = lsGet("nursin_resume_v1");
+      if (res && res.t) out += "\nآخر درس كان عم يقرأه الطالب: «" + String(res.t).slice(0, 70) + "».";
+      var wk = NL && NL.weekLes ? NL.weekLes() : null, wkNames = [];
+      if (wk && NL && NL.list) {
+        for (var ws in wk) {
+          if (!Object.prototype.hasOwnProperty.call(wk, ws)) continue;
+          var arr = wk[ws] || [];
+          for (var j = 0; j < arr.length && wkNames.length < 5; j++) {
+            for (var k = 0; k < NL.list.length; k++) {
+              var it = NL.list[k];
+              if ((it.s + ":" + (it.l || it.t)) === arr[j]) { wkNames.push(it.n); break; }
+            }
+          }
+        }
+      }
+      if (wkNames.length) out += "\nدروس هالأسبوع المثبّتة للطالب: " + wkNames.join("، ") + ".";
+      if (w.NursinWeak && w.NursinWeak.top) {
+        var wt = w.NursinWeak.top(3) || [], wn = [];
+        for (var m = 0; m < wt.length; m++) if (wt[m] && wt[m].t) wn.push(wt[m].t);
+        if (wn.length) out += "\nنقاط ضعف الطالب الحالية (ركّزي عليها بشكل لطيف إذا ناسبت الحوار): " + wn.join("، ") + ".";
+      }
+      out += "\nإذا سألك الطالب عن أي درس أو مصطلح طبي أو فحص أو دواء من مواد الموقع (القلب، الأعصاب، Henderson، Med-Surg، الإنعاش، الأدوية، أمراض الدم، الغدد الصماء والسكري، الشيخوخة، صحة المجتمع، الصحة الوقائية، القانون، الإدارة، الجودة)، جاوبي بدقة سريرية سريعة ومختصرة بلهجة لبنانية طبيعية.";
+    } catch (e) {}
+    return out;
+  }
   function aiReply(gen, turn) {
     var tries = 0;
+    var ctx = buildContext();
     function once() {
       tries++;
       var ctl = w.AbortController ? new AbortController() : null;
@@ -880,7 +925,7 @@
       var to = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) {} }, tries === 1 ? 9000 : 11000);
       return fetch(API, {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: hist.slice(-8), context: PERSONA }), signal: ctl ? ctl.signal : undefined
+        body: JSON.stringify({ messages: hist.slice(-8), context: ctx }), signal: ctl ? ctl.signal : undefined
       }).then(function (r) {
         if (!r.ok) throw new Error("http " + r.status);
         return r.json();

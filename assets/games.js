@@ -133,7 +133,17 @@
     if (b) b.addEventListener("click", fire);
     if (ms) t = setTimeout(fire, ms);
   }
-  function addMiss(m) { if (replaying) return; for (var j = 0; j < miss.length; j++) if (miss[j].k === m.k) { miss[j].y = m.y; return; } miss.push(m); }
+  function recWeak(m) {
+    try {
+      var W = w.NursinWeak;
+      if (!W || !W.record) return;
+      var rv = m && m.rv ? m.rv : {};
+      var q0 = rv.q && typeof rv.q === "object" ? rv.q : (rv.t === "fill" ? rv.b : rv);
+      var t = (q0 && q0.t) || (sel !== "all" ? sel : "");
+      if (t) W.record(t, false, (q0 && q0.l) || "");
+    } catch (e) {}
+  }
+  function addMiss(m) { if (replaying) return; recWeak(m); for (var j = 0; j < miss.length; j++) if (miss[j].k === m.k) { miss[j].y = m.y; return; } miss.push(m); }
   // 🙋 «اسأل عثمان» (Nov 1 2026, assets/ask.js): a timed game is graded, so only here, on the round's mistakes (answered), never mid-round
   function askSlot(m) {
     var X = w.NursinAsk, rv = m.rv || {}; if (!X) return "";
