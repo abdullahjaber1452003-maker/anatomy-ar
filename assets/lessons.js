@@ -141,6 +141,8 @@
     { s: "comm", t: "comm", l: "c4", n: "الصحة العامة والتخطيط الصحي، الأوبئة والأمراض المعدية", href: "community.html#c4", added: "2026-10-30" },
     { s: "comm", t: "comm", l: "c5", n: "التثقيف الصحي والصحة النفسية في المجتمع", href: "community.html#c5", added: "2026-10-30" },
     { s: "comm", t: "comm", l: "c6", n: "التعاون بين القطاعات والتحديات المستقبلية", href: "community.html#c6", added: "2026-10-30" },
+    { s: "comm", t: "comm", l: "c7", n: "الصحة الوقائية ٢: السرطان، أمراض القلب، التدخين والإدمان", href: "community.html#c7", added: "2026-10-31" },
+    { s: "comm", t: "comm", l: "c8", n: "الصحة الوقائية ٣: علم المناعة واللقاحات والفحوصات", href: "community.html#c8", added: "2026-10-31" },
     { s: "medsurg", t: "medsurg", l: "iv", n: "💉 التسريب الوريدي (Perfusion)", href: "medsurg.html#iv", added: "2026-10-30" },
     { s: "medsurg", t: "medsurg", l: "csh", n: "🩸 زراعة الخلايا الجذعية المكوّنة للدم (Transplantation de cellules souches hématopoïétiques)", href: "medsurg.html#csh", added: "2026-11-06" },
     { s: "medsurg", t: "medsurg", l: "fdv", n: "🕊️ رعاية نهاية الحياة (Soins de fin de vie)", href: "medsurg.html#fdv", added: "2026-11-06" },

@@ -11,7 +11,7 @@
 (function (w, d) {
   "use strict";
   var K = "nursin_rsch_v1", DAY = 864e5, I = [1, 3, 7, 14, 30, 60], CAP = 6;
-  var EXD = { prev: "2026-11-14", rea: "2026-11-14", psych: "2026-11-21", geri: "2026-11-21", quality: "2026-11-21", comm: "2026-11-28", pharma: "2026-11-28" }, EXD0 = "2026-11-16";
+  var EXD = { prev: "2026-11-14", rea: "2026-11-14", mgmt: "2026-11-18", cardio: "2026-11-20", psych: "2026-11-21", geri: "2026-11-21", quality: "2026-11-21", neuro: "2026-11-25", comm: "2026-11-28", pharma: "2026-11-28" }, EXD0 = "2026-11-16";
   function FR() { return !!(w.Lang && w.Lang.fr); }
   function T(ar, fr) { return FR() && fr ? fr : ar; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
