@@ -1,26 +1,22 @@
 /* 📞 «اتصال من ممرضة» - free talk with a nurse, by voice (Abdullah, Dec 19 2026).
    Home page card (#callcard, Pro plans only; never in the discuss tab): rings like an incoming call, then a full-screen call.
-   Voice out = the site's own natural Lebanese nurse voice (ar-LB-LaylaNeural, with a Gemini Flash TTS safety net), synthesized
-   for free by our own worker in one consistent voice and played through the Web Audio API - no native <audio>, no
-   «google.com» media tile, no device/Siri voice. Each sentence is fetched in parallel so she answers quickly, and a
-   🎚️ pill on the call screen cycles her pace (هادية / عادية / سريعة) - prosody rate on the server, so the pitch stays natural.
-   Voice in = the student only, SpeechRecognition (fresh recognizer each turn, live preview, tap mic to interrupt).
-   Replies = the same AI endpoint as the tutor with a short warm Lebanese nurse persona; if it fails twice she says so honestly.
-   Nothing leaves the phone except the turn text, and only the last 5 calls stay in nursin_calls_v1. */
+   Upgraded Dec 21 2026:
+   - Sleek dark teal glassmorphic call UI matching the new design (live badge, 3-way speed pill, quick chips, floating bar).
+   - Interactive tappable choice buttons ([[opt1|opt2|opt3]]) stripped before TTS and rendered under the caption card.
+   - Full site lesson knowledge + weak points + recent/pinned lessons via buildContext().
+   - Screen Wake Lock + MediaSession + fixed visibilitychange resume (keeps screen awake & auto-resumes when returning).
+   - Smart microphone permission check with one-time Safari Allow guidance (strict ES5 for iOS 12+). */
 (function (w, d) {
   "use strict";
   var API = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev/";
   var VOICE_API = API.replace(/\/+$/, "") + "/tts";
-  /* the worker picks the voice (Lebanese Arabic / French) and returns ready MP3 or WAV audio.
-     The phone's own voices are never used; the same nurse on every phone. */
   var AUDIO_RATE = 1.0;
-  var VOX_RATE = 1.25;                // only for the rare emergency fallback (hidden Google TTS frame)
-  /* her speaking speed: prosody rate on the worker side (keeps the pitch natural), remembered on this phone */
+  var VOX_RATE = 1.25;
   var SPEEDS = ["slow", "normal", "fast"], RATE_KEY = "nursin_call_rate_v1";
   var speed = lsGet(RATE_KEY); if (SPEEDS.indexOf(speed) < 0) speed = "slow";
-  var CK = "nursin_calls_v1", VK = "nursin_call_voice_v1", KEEP = 5, KEEP_MSG = 10;
+  var CK = "nursin_calls_v1", KEEP = 5, KEEP_MSG = 10;
   var NURSE = "ليلى", NURSE_ROLE = "ممرضة الجناح الباطني";
-  var IDLE_MS = 38000;                // a gentle «لسا معي؟» only after a long real silence, never at 22s
+  var IDLE_MS = 38000;
   var GREET_AR = "ألو؟ أهلين، معك ليلى من جناح الباطنية. كيفك اليوم؟ شو في شي بدك تحكي فيه؟";
   var GREET_FR = "Allô ? Ici Laila, infirmière du service de médecine. Comment vas-tu ? De quoi veux-tu parler ?";
   var FAIL_AR = "ما وصلني جواب ع سؤالك، يمكن الخط عم يقطع. عيديلي السؤال بجملة قصيرة؟";
@@ -31,10 +27,10 @@
     + "كوني دايماً هادية، لطيفة، ومهضومة متل ممرضة حقيقية قريبة من القلب عالتلفون: ابدي بردّ قصير فيه إحساس وتفاعل طبيعي (يا الله!، أي والله معك حق، أهلين فيكِ، حبيبي/حبيبتي، طيب اسمعيني، خليني قللك)، عبّري عن انفعال لطيف عند اللزوم (فرح، تعاطف، طمأنينة)، بعدها معلومة صغيرة مفيدة أو رأيكِ الشخصي، وبعدها سؤال واحد بس يرجّع للطالب/ة. "
     + "ردودك قصيرة كتير: جملة أو جملتين بس (بين 12 و30 كلمة)، بلا ماركداون وبلا لستات وبلا رموز وبلا إيموجي - نص عادي متل الكلام. "
     + "احكي بالعربي اللبناني البسيط مع المصطلحات الطبية بالفرنسي (tension، perfusion، glycémie، thyroïde، sonde...). استعملي تعابير طبيعية متنوعة وما تكرري نفس البداية كل مرة. "
+    + "ميزة تفاعلية مهمة: إذا طرحتي سؤال اختيار من متعدد أو سألتي الطالب يختار بين خيارات (مثلاً 2 لـ 4 احتمالات)، أضيفي الخيارات بآخر السطر تماماً بهالصيغة فقط بدون إيموجي: [[خيار 1|خيار 2|خيار 3]] — وما تكتبيهم جوّا النص نفسه أو تعيديهم بأرقام. "
     + "إذا السؤال خطر (جرعة دواء، تشخيص شخصي) ذكّريه يراجع الطبيب. ما تقولي إنك ذكاء اصطناعي ولا تذكري إنك مسجلة، كوني ليلى الممرضة وبس.";
-  /* the worker answers «صار في مشكلة…» when it is busy / rate-limited: never read that out as if it were the nurse */
-  function busyText(t) { return !t || typeof t !== "string" || /^\s*صار في مشكلة/.test(t); }
 
+  function busyText(t) { return !t || typeof t !== "string" || /^\s*صار في مشكلة/.test(t); }
   function lsGet(k) { try { return JSON.parse(w.localStorage.getItem(k) || "null"); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v == null) w.localStorage.removeItem(k); else w.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function FR() { return !!(w.Lang && w.Lang.fr); }
@@ -60,13 +56,11 @@
     return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false">' + (p[n] || "") + "</svg>";
   }
 
-  /* ---------- styles ---------- */
+  /* ---------- styles (sleek dark teal glassmorphic design) ---------- */
   function css() {
     if (d.getElementById("callcss")) return;
     var s = d.createElement("style"); s.id = "callcss";
     s.textContent =
-      /* the global card refresh (body.ui .qcard / html.uion body.ui .qcard) sets background, border, radius and shadow
-         with !important; this selector is deliberately heavier so the nurse-call card keeps its dark teal identity */
       "html body .callcard.callcard.callcard.callcard.callcard,.callcard{position:relative;overflow:hidden;background:linear-gradient(135deg,#0f766e 0%,#115e59 52%,#0b3b3a 100%)!important;border:0!important;border-radius:22px!important;color:#f0fdfa!important;padding:18px 20px!important;box-shadow:0 16px 36px -22px rgba(15,118,110,.85)!important}" +
       ".callcard *{box-sizing:border-box}" +
       ".callcard::after{content:'';position:absolute;inset-inline-end:-46px;top:-70px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(94,234,212,.32),rgba(94,234,212,0) 68%);pointer-events:none}" +
@@ -88,67 +82,93 @@
       ".callcard .callcta{background:#fff!important;color:#0f766e!important;border:0!important;font-weight:800!important;border-radius:999px!important;padding:10px 20px!important;display:inline-flex!important;align-items:center;gap:7px;box-shadow:0 8px 20px -10px rgba(0,0,0,.45);cursor:pointer}" +
       ".callcard .callcta:hover{background:#f0fdfa!important}" +
       ".callcard .callcta .ic{width:18px;height:18px}" +
-      ".callov{position:fixed;inset:0;z-index:2147483500;display:flex;align-items:center;justify-content:center;padding:14px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));color:#fff;direction:inherit;overflow:hidden;" +
-      "background:radial-gradient(120% 85% at 50% 0%,#115e59 0%,#0f172a 56%,#020617 100%)}" +
+      /* Full-screen call overlay */
+      ".callov{position:fixed;inset:0;z-index:2147483500;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(16px + env(safe-area-inset-bottom,0px));color:#f0fdfa;direction:inherit;overflow:hidden;" +
+      "background:radial-gradient(110% 70% at 50% 10%,#158f83 0%,#0d4e4a 45%,#062626 100%)}" +
       ".callov[hidden]{display:none}" +
       "body.callon{overflow:hidden}" +
-      ".callin{width:min(420px,100%);max-height:100%;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;position:relative;z-index:1}" +
-      ".callwave{display:flex;align-items:center;justify-content:center;gap:4px;height:24px;opacity:.35;transition:opacity .3s}" +
-      ".callwave i{display:block;width:4px;height:18px;border-radius:99px;background:#5eead4;transform:scaleY(.28);transition:background .3s}" +
-      ".callavwrap{position:relative;width:112px;height:112px;display:grid;place-items:center}" +
-      ".callavwrap::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 180deg,#2dd4bf,#0f766e,#5eead4,#0f766e);opacity:.55;filter:blur(1px)}" +
-      ".callav{width:100px;height:100px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#134e4a,#0f172a 75%);display:grid;place-items:center;font-size:48px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.16),0 14px 30px -12px rgba(0,0,0,.6);position:relative;z-index:1}" +
-      ".callname{font-weight:800;font-size:20px;line-height:1.3;margin-top:2px}" +
-      ".callname small{display:block;font-weight:600;font-size:12.5px;color:#99f6e4;opacity:.9;margin-top:2px}" +
-      ".callstate{font-size:14px;font-weight:600;color:rgba(255,255,255,.88);min-height:22px;display:flex;align-items:center;justify-content:center;gap:6px}" +
-      ".calltimer{font-variant-numeric:tabular-nums;font-size:12px;font-weight:700;color:#ccfbf1;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.1);padding:3px 11px;border-radius:999px}" +
-      ".calltimer[hidden]{display:none}" +
-      ".callpills{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap}" +
-      ".callspeed{font-family:inherit;font-size:12px;font-weight:700;color:#ccfbf1;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.1);padding:3px 11px;border-radius:999px;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
-      ".callspeed:active{transform:scale(.95)}" +
-      ".callspeed[hidden]{display:none}" +
-      ".callcap{width:100%;min-height:62px;max-height:27vh;overflow:auto;text-align:start;font-size:14.5px;line-height:1.7;background:rgba(2,6,23,.5);border:1px solid rgba(148,163,184,.18);border-radius:18px;padding:10px 14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);scrollbar-width:thin}" +
-      ".callcap p{margin:0 0 8px}.callcap p:last-child{margin-bottom:0}" +
-      ".callcap .who{font-weight:800;color:#5eead4;margin-inline-end:3px}" +
-      ".callcap .me .who{color:#fde68a}.callcap .me{color:#fef3c7}.callcap .live{color:rgba(255,255,255,.58);font-style:italic}.callcap .live .who{color:rgba(253,230,138,.8)}" +
-      ".callcap .sys{color:#fca5a5;font-size:13px;background:rgba(127,29,29,.25);border-radius:10px;padding:5px 9px}" +
-      ".callbtns{display:flex;align-items:flex-start;justify-content:center;gap:20px;margin-top:4px;width:100%}" +
-      ".callbwrap{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:66px}" +
-      ".callbtns button{width:58px;height:58px;border-radius:50%;border:0;cursor:pointer;color:#fff;background:rgba(255,255,255,.13);display:grid;place-items:center;padding:0;font-family:inherit;transition:transform .12s,background .2s;-webkit-tap-highlight-color:transparent}" +
-      ".callbtns button:active{transform:scale(.93)}" +
-      ".callbtns button .ic{width:25px;height:25px;pointer-events:none}" +
-      ".callbwrap.big button{width:70px;height:70px}.callbwrap.big button .ic{width:30px;height:30px}" +
-      ".callbwrap .callblb{font-size:11px;font-weight:600;color:rgba(255,255,255,.72);line-height:1.25}" +
-      ".callbtns button.red{background:#dc2626;box-shadow:0 10px 22px -10px rgba(220,38,38,.9)}" +
-      ".callbtns button.green{background:#16a34a;box-shadow:0 10px 22px -10px rgba(22,163,74,.9)}" +
-      ".callbtns button.off{background:rgba(220,38,38,.85)}" +
-      ".callbtns button.hot{background:rgba(45,212,191,.28);box-shadow:0 0 0 4px rgba(45,212,191,.18)}" +
-      ".callnote{font-size:11.5px;color:rgba(255,255,255,.55);max-width:100%;line-height:1.5;min-height:16px}" +
+      ".callin{width:min(420px,100%);height:100%;max-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;text-align:center;position:relative;z-index:1}" +
+      ".callhdr{width:100%;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:2px}" +
+      ".callhdr-t{font-size:13.5px;font-weight:700;color:rgba(240,253,250,.92);letter-spacing:.2px}" +
+      ".callhero{display:flex;flex-direction:column;align-items:center;gap:8px;flex:none}" +
+      ".callbadge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#ecfdf5;background:rgba(16,185,129,.28);border:1px solid rgba(110,231,183,.55);padding:3px 11px;border-radius:999px;box-shadow:0 4px 12px -4px rgba(16,185,129,.55)}" +
+      ".callbadge i{width:7px;height:7px;border-radius:50%;background:#34d399;display:inline-block;animation:calllive 1.6s ease-in-out infinite}" +
+      ".callbadge[hidden]{display:none}" +
+      ".callavwrap{position:relative;width:126px;height:126px;display:grid;place-items:center}" +
+      ".callavwrap::before{content:'';position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 120deg,#5eead4,#38bdf8,#10b981,#5eead4);opacity:.78;filter:blur(1.5px);box-shadow:0 0 32px -4px rgba(94,234,212,.6)}" +
+      ".callavwrap::after{content:'';position:absolute;inset:-8px;border-radius:50%;border:1.5px solid rgba(153,246,228,.35);pointer-events:none}" +
+      ".callav{width:110px;height:110px;border-radius:50%;background:radial-gradient(circle at 35% 22%,#e6fffa 0%,#99f6e4 42%,#134e4a 100%);display:grid;place-items:center;font-size:56px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.55),0 14px 32px -10px rgba(0,0,0,.55);position:relative;z-index:1}" +
+      ".callname{font-weight:800;font-size:21px;line-height:1.3;color:#fff}" +
+      ".callstate{font-size:13px;font-weight:600;color:rgba(204,251,241,.9);min-height:18px}" +
+      /* Waveform */
+      ".callwave{display:flex;align-items:center;justify-content:center;gap:5px;height:28px;opacity:.45;transition:opacity .3s;flex:none}" +
+      ".callwave i{display:block;width:4px;height:22px;border-radius:99px;background:linear-gradient(180deg,#5eead4,#38bdf8);transform:scaleY(.24);transition:background .3s}" +
+      /* Unified Timer + 3-way Speed bar */
+      ".callbar{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);flex:none}" +
+      ".callbar[hidden]{display:none}" +
+      ".calltimer{font-variant-numeric:tabular-nums;font-size:12.5px;font-weight:700;color:#ecfdf5;display:inline-flex;align-items:center;gap:4px;padding-inline:6px;white-space:nowrap}" +
+      ".callsep{width:1px;height:18px;background:rgba(255,255,255,.2);flex:none}" +
+      ".callspdgrp{display:flex;align-items:center;gap:3px;flex:1;justify-content:space-around}" +
+      ".callspd{flex:1;border:0;background:transparent;color:rgba(240,253,250,.78);font-family:inherit;font-size:12px;font-weight:700;padding:5px 8px;border-radius:999px;cursor:pointer;transition:all .15s;-webkit-tap-highlight-color:transparent}" +
+      ".callspd.on{background:#10b981;color:#fff;box-shadow:0 3px 10px -2px rgba(16,185,129,.7)}" +
+      /* Caption card + Quick chips + Interactive choices */
+      ".callmid{width:100%;flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;justify-content:center}" +
+      ".callcapwrap{width:100%;display:flex;flex-direction:column;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:20px;padding:12px 14px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);max-height:36vh}" +
+      ".callcap{width:100%;min-height:48px;max-height:24vh;overflow:auto;text-align:start;font-size:15px;line-height:1.72;scrollbar-width:thin}" +
+      ".callcap p{margin:0 0 7px}.callcap p:last-child{margin-bottom:0}" +
+      ".callcap .who{font-weight:800;color:#5eead4;margin-inline-end:4px}" +
+      ".callcap .me .who{color:#fde68a}.callcap .me{color:#fef3c7}.callcap .live{color:rgba(255,255,255,.65);font-style:italic}.callcap .live .who{color:rgba(253,230,138,.85)}" +
+      ".callcap .sys{color:#fde68a;font-size:12.5px;background:rgba(15,23,42,.38);border-radius:10px;padding:6px 10px}" +
+      ".callqchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-start}" +
+      ".callqchips[hidden]{display:none}" +
+      ".callqchip{display:inline-flex;align-items:center;gap:4px;font-family:inherit;font-size:11.5px;font-weight:700;color:#ecfdf5;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.2);padding:5px 11px;border-radius:999px;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
+      ".callqchip:active{transform:scale(.96)}" +
+      ".callopts{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;width:100%}" +
+      ".callopts[hidden]{display:none}" +
+      ".callopt{flex:1 1 44%;min-width:120px;font-family:inherit;font-size:13.5px;font-weight:700;color:#064e3b;background:rgba(240,253,250,.94);border:0;border-radius:14px;padding:9px 12px;cursor:pointer;box-shadow:0 6px 14px -8px rgba(0,0,0,.45);transition:transform .12s,background .15s;-webkit-tap-highlight-color:transparent}" +
+      ".callopt:active{transform:scale(.96)}" +
+      ".callopt.pick{background:#10b981;color:#fff}" +
+      ".callopt:disabled{opacity:.72;cursor:default}" +
+      /* Bottom floating action dock */
+      ".calldock{width:100%;padding:12px 18px 10px;border-radius:28px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);flex:none}" +
+      ".callbtns{display:flex;align-items:center;justify-content:space-around;gap:14px;width:100%}" +
+      ".callbwrap{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:68px}" +
+      ".callbtns button{width:56px;height:56px;border-radius:50%;border:0;cursor:pointer;color:#0f766e;background:rgba(240,253,250,.92);display:grid;place-items:center;padding:0;font-family:inherit;transition:transform .12s,background .2s;-webkit-tap-highlight-color:transparent;box-shadow:0 8px 20px -10px rgba(0,0,0,.5)}" +
+      ".callbtns button:active{transform:scale(.92)}" +
+      ".callbtns button .ic{width:24px;height:24px;pointer-events:none}" +
+      ".callbwrap.big button{width:68px;height:68px}.callbwrap.big button .ic{width:29px;height:29px}" +
+      ".callbwrap .callblb{font-size:11px;font-weight:700;color:rgba(240,253,250,.85);line-height:1.2}" +
+      ".callbtns button.red{background:#ef4444;color:#fff;box-shadow:0 10px 24px -8px rgba(239,68,68,.9)}" +
+      ".callbtns button.green{background:#10b981;color:#fff;box-shadow:0 10px 24px -8px rgba(16,185,129,.9)}" +
+      ".callbtns button.off{background:rgba(220,38,38,.88);color:#fff}" +
+      ".callbtns button.hot{background:#5eead4;color:#064e3b;box-shadow:0 0 0 5px rgba(94,234,212,.25)}" +
+      ".callnote{font-size:11px;color:rgba(204,251,241,.72);margin-top:6px;line-height:1.4;min-height:14px}" +
+      /* Animations */
       ".callov.ring .callavwrap::before{animation:callhalo 1.6s ease-in-out infinite}" +
       ".callov.ring .callavwrap{animation:callbump 1.6s ease-in-out infinite}" +
-      "@keyframes callhalo{0%,100%{opacity:.45;transform:scale(1)}50%{opacity:.95;transform:scale(1.08)}}" +
+      "@keyframes callhalo{0%,100%{opacity:.55;transform:scale(1)}50%{opacity:1;transform:scale(1.07)}}" +
       "@keyframes callbump{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}" +
-      ".callov.live .callwave{opacity:.72}" +
-      ".callov.speak .callavwrap::before{animation:callhalo 1.3s ease-in-out infinite}" +
+      ".callov.live .callwave{opacity:.78}" +
+      ".callov.speak .callavwrap::before{animation:callhalo 1.2s ease-in-out infinite}" +
       ".callov.speak .callav{animation:calltalk .55s ease-in-out infinite alternate}" +
-      "@keyframes calltalk{0%{transform:scale(1) translateY(0) rotate(-1.5deg)}100%{transform:scale(1.06) translateY(-3px) rotate(1.5deg)}}" +
+      "@keyframes calltalk{0%{transform:scale(1) translateY(0)}100%{transform:scale(1.045) translateY(-2px)}}" +
       ".callov.listen .callav{animation:calllisten 1.8s ease-in-out infinite}" +
-      "@keyframes calllisten{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}" +
+      "@keyframes calllisten{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}" +
       ".callov.think .callav{animation:callthinkav 1.4s ease-in-out infinite}" +
-      "@keyframes callthinkav{0%,100%{transform:rotate(-2deg) scale(.98)}50%{transform:rotate(2deg) scale(1.02)}}" +
+      "@keyframes callthinkav{0%,100%{transform:rotate(-1.5deg) scale(.99)}50%{transform:rotate(1.5deg) scale(1.01)}}" +
       ".callov.speak .callwave{opacity:1}" +
-      ".callov.speak .callwave i{animation:callbar .82s ease-in-out infinite;background:#5eead4}" +
-      ".callov.speak .callwave i:nth-child(2){animation-delay:.12s}.callov.speak .callwave i:nth-child(3){animation-delay:.24s}.callov.speak .callwave i:nth-child(4){animation-delay:.36s}.callov.speak .callwave i:nth-child(5){animation-delay:.48s}" +
-      ".callov.listen .callwave{opacity:.85}" +
-      ".callov.listen .callwave i{background:#99f6e4;animation:callbar 1.5s ease-in-out infinite}" +
-      ".callov.listen .callwave i:nth-child(2){animation-delay:.2s}.callov.listen .callwave i:nth-child(3){animation-delay:.4s}.callov.listen .callwave i:nth-child(4){animation-delay:.6s}.callov.listen .callwave i:nth-child(5){animation-delay:.8s}" +
-      "@keyframes callbar{0%,100%{transform:scaleY(.26)}50%{transform:scaleY(1)}}" +
-      ".callov.think .callwave i{animation:callthink 1.2s ease-in-out infinite;background:#fde68a;opacity:.85}" +
-      ".callov.think .callwave i:nth-child(2){animation-delay:.15s}.callov.think .callwave i:nth-child(3){animation-delay:.3s}.callov.think .callwave i:nth-child(4){animation-delay:.45s}.callov.think .callwave i:nth-child(5){animation-delay:.6s}" +
-      "@keyframes callthink{0%,100%{transform:scaleY(.22);opacity:.4}50%{transform:scaleY(.62);opacity:.9}}" +
+      ".callov.speak .callwave i{animation:callbar .78s ease-in-out infinite}" +
+      ".callov.speak .callwave i:nth-child(2){animation-delay:.1s}.callov.speak .callwave i:nth-child(3){animation-delay:.2s}.callov.speak .callwave i:nth-child(4){animation-delay:.3s}.callov.speak .callwave i:nth-child(5){animation-delay:.4s}.callov.speak .callwave i:nth-child(6){animation-delay:.5s}.callov.speak .callwave i:nth-child(7){animation-delay:.6s}" +
+      ".callov.listen .callwave{opacity:.9}" +
+      ".callov.listen .callwave i{animation:callbar 1.45s ease-in-out infinite}" +
+      ".callov.listen .callwave i:nth-child(2){animation-delay:.18s}.callov.listen .callwave i:nth-child(3){animation-delay:.36s}.callov.listen .callwave i:nth-child(4){animation-delay:.54s}.callov.listen .callwave i:nth-child(5){animation-delay:.72s}.callov.listen .callwave i:nth-child(6){animation-delay:.9s}.callov.listen .callwave i:nth-child(7){animation-delay:1.08s}" +
+      "@keyframes callbar{0%,100%{transform:scaleY(.22)}50%{transform:scaleY(1)}}" +
+      ".callov.think .callwave i{animation:callthink 1.15s ease-in-out infinite;background:#fde68a;opacity:.85}" +
+      ".callov.think .callwave i:nth-child(2){animation-delay:.14s}.callov.think .callwave i:nth-child(3){animation-delay:.28s}.callov.think .callwave i:nth-child(4){animation-delay:.42s}.callov.think .callwave i:nth-child(5){animation-delay:.56s}" +
+      "@keyframes callthink{0%,100%{transform:scaleY(.2);opacity:.4}50%{transform:scaleY(.6);opacity:.9}}" +
       ".callov.muted .callav{filter:grayscale(.35)}" +
-      "@media (max-height:640px){.callin{gap:5px}.callavwrap{width:88px;height:88px}.callav{width:78px;height:78px;font-size:38px}.callname{font-size:18px}.callcap{max-height:22vh;font-size:13.5px;padding:8px 12px;min-height:48px}.callbtns button{width:54px;height:54px}.callbwrap.big button{width:64px;height:64px}.callnote{display:none}}" +
-      "@media (max-width:360px){.callcard .callhead{gap:10px}.callcard .callav2{width:54px;height:54px;font-size:28px}.callbtns{gap:12px}}";
+      "@media (max-height:660px){.callavwrap{width:96px;height:96px}.callav{width:84px;height:84px;font-size:44px}.callname{font-size:18px}.callcap{max-height:19vh;font-size:14px}.calldock{padding:9px 14px 8px}.callbtns button{width:50px;height:50px}.callbwrap.big button{width:60px;height:60px}.callnote{display:none}}" +
+      "@media (max-width:360px){.callcard .callhead{gap:10px}.callcard .callav2{width:54px;height:54px;font-size:28px}.callopt{flex:1 1 100%}}";
     d.head.appendChild(s);
   }
 
@@ -172,7 +192,7 @@
       h += '<h2>' + T("اتصال من ممرضة", "Appel d'une infirmière") + ' <span class="protag">PRO</span></h2>';
       h += '<p class="callsub">' + NURSE + ' · ' + NURSE_ROLE + ' <span class="callon2"><i></i>' + T("متاحة الآن", "Disponible") + '</span></p>';
       h += '<p class="small calldesc">' + desc + '</p>';
-      h += '<div class="callchips"><span>🎙️ ' + T("صوت بس", "Voix seule") + '</span><span>💬 ' + T("حكي حر", "Discussion libre") + '</span><span>⚡ ' + T("بدون كتابة", "Sans écrire") + '</span></div>';
+      h += '<div class="callchips"><span>🎙️ ' + T("صوت بس", "Voix seule") + '</span><span>🎯 ' + T("أسئلة وخيارات", "Choix interactifs") + '</span><span>⚡ ' + T("بدون كتابة", "Sans écrire") + '</span></div>';
       if (last) h += '<p class="calllast">📞 ' + T("آخر مكالمة: ", "Dernier appel : ") + new Date(last.at).toLocaleDateString() + ' · ' + Math.max(1, Math.round(last.secs / 60)) + T(" دقيقة", " min") + '</p>';
       h += '<button type="button" class="btn pri callcta" id="callgo">' + svg("phone") + T("اتصل بممرضة", "Appeler l'infirmière") + '</button>';
       h += '</div></div>';
@@ -183,17 +203,17 @@
     if ((b = d.getElementById("callgo"))) b.onclick = ring;
   }
 
-  /* ---------- the call overlay ---------- */
+  /* ---------- state ---------- */
   var ov = null, st = "idle", t0 = 0, tickT = 0, ringT = 0;
   var hist = [], log = [], busy = false, liveEl = null, speakTok = 0, turnTok = 0, callGen = 0;
-  var curPhase = "", btnsMode = "";
-  var muteTts = false;
+  var curPhase = "", btnsMode = "", muteTts = false, micHintShown = false;
+  var wakeLock = null;
 
   /* audio state (Web Audio) */
   var voiceAC = null, voiceGain = null, voiceSrc = [], nextAt = 0, voiceAbort = null, voiceDrainT = 0, voiceHasAudio = false;
   var greetCache = {};
 
-  /* legacy emergency fallback (hidden Google TTS frame, only if our own voice is unreachable) */
+  /* legacy emergency fallback */
   var voxWin = null, voxFrame = null, voxEl = null, voxTry = 0, voxBad = 0, voxClean = null, voxPendingUnlock = false;
 
   /* mic / idle state */
@@ -207,28 +227,127 @@
       l.setAttribute("data-callpc", href); d.head.appendChild(l);
     } catch (e) {}
   }
+
+  /* ---------- Screen Wake Lock + MediaSession ---------- */
+  function reqWakeLock() {
+    try {
+      if (w.navigator && w.navigator.wakeLock && typeof w.navigator.wakeLock.request === "function" && !wakeLock && st === "live") {
+        w.navigator.wakeLock.request("screen").then(function (lk) {
+          wakeLock = lk;
+          lk.addEventListener("release", function () { if (wakeLock === lk) wakeLock = null; });
+        }, function () {});
+      }
+    } catch (e) {}
+  }
+  function relWakeLock() {
+    try { if (wakeLock && wakeLock.release) wakeLock.release().catch(function () {}); } catch (e) {}
+    wakeLock = null;
+  }
+  function setupMediaSession() {
+    try {
+      if (w.navigator && "mediaSession" in w.navigator && typeof w.MediaMetadata === "function") {
+        w.navigator.mediaSession.metadata = new w.MediaMetadata({
+          title: NURSE + " · " + NURSE_ROLE,
+          artist: "nursin.store",
+          album: T("مكالمة تعليمية", "Appel éducatif")
+        });
+      }
+    } catch (e) {}
+  }
+
+  /* ---------- Smart Mic Permission Check (no forced bypass; clear Safari guide) ---------- */
+  function checkMicPerm() {
+    try {
+      if (!w.navigator || !w.navigator.permissions || !w.navigator.permissions.query) return;
+      w.navigator.permissions.query({ name: "microphone" }).then(function (res) {
+        if (res && res.state === "denied" && !micHintShown) {
+          micHintShown = true;
+          cap("sys", T("الميكروفون محظور بالمتصفح. لتشغيله تلقائياً دائماً: افتح إعدادات الموقع (AA أو القفل جنب العنوان) ← الميكروفون ← سماح.",
+            "Le micro est bloqué. Pour l'activer toujours : réglages du site ← Micro ← Autoriser."));
+        }
+      }, function () {});
+    } catch (e) {}
+  }
+
+  /* ---------- UI Build ---------- */
+  function speedBarHtml() {
+    return SPEEDS.map(function (sp) {
+      return '<button type="button" class="callspd' + (sp === speed ? " on" : "") + '" data-callspd="' + sp + '">' + speedName(sp) + "</button>";
+    }).join("");
+  }
   function build() {
     if (ov) return;
     css();
     ov = d.createElement("div"); ov.id = "callov"; ov.className = "callov"; ov.hidden = true;
     ov.innerHTML = '<div class="callin">'
-      + '<div class="callwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>'
+      + '<div class="callhdr"><div class="callhdr-t">' + T("مكالمة تعليمية · دراسة التمريض", "Appel éducatif · Soins infirmiers") + '</div></div>'
+      + '<div class="callhero">'
+      + '<span class="callbadge" id="callbadge" hidden><i></i>' + T("متصلة الآن", "En ligne") + '</span>'
       + '<div class="callavwrap"><div class="callav" aria-hidden="true">👩‍⚕️</div></div>'
-      + '<div class="callname">' + NURSE + '<small>' + NURSE_ROLE + '</small></div>'
+      + '<div class="callname">' + NURSE + ' · ' + NURSE_ROLE + '</div>'
       + '<div class="callstate" id="callstate"></div>'
-      + '<div class="callpills"><div class="calltimer" id="calltimer" hidden>00:00</div>'
-      + '<button type="button" class="callspeed" id="callspeed" hidden aria-label="' + T("سرعة صوت ليلى", "Vitesse de la voix") + '">🎚️ ' + speedName() + '</button></div>'
+      + '</div>'
+      + '<div class="callwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>'
+      + '<div class="callbar" id="callbar" hidden>'
+      + '<span class="calltimer" id="calltimer">⏱ 00:00</span>'
+      + '<span class="callsep" aria-hidden="true"></span>'
+      + '<div class="callspdgrp" id="callspdgrp">' + speedBarHtml() + '</div>'
+      + '</div>'
+      + '<div class="callmid">'
+      + '<div class="callcapwrap">'
       + '<div class="callcap" id="callcap" aria-live="polite"></div>'
+      + '<div class="callqchips" id="callqchips" hidden>'
+      + '<a class="callqchip" id="callleslink" href="#" hidden>📖 ' + T("افتح الدرس المرتبط", "Ouvrir la leçon") + '</a>'
+      + '<button type="button" class="callqchip" id="callhint">💡 ' + T("تلميح سريع", "Indice rapide") + '</button>'
+      + '</div>'
+      + '</div>'
+      + '<div class="callopts" id="callopts" hidden></div>'
+      + '</div>'
+      + '<div class="calldock">'
       + '<div class="callbtns" id="callbtns"></div>'
       + '<div class="callnote" id="callnote"></div>'
+      + '</div>'
       + '</div>';
     d.body.appendChild(ov);
-    var spb = el("callspeed"); if (spb) spb.onclick = speedTap;
+    var grp = el("callspdgrp");
+    if (grp) grp.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest ? e.target.closest("[data-callspd]") : null;
+      if (!b) return;
+      var sp = b.getAttribute("data-callspd");
+      if (SPEEDS.indexOf(sp) < 0) return;
+      speed = sp; lsSet(RATE_KEY, speed); syncSpeedBtns();
+    });
+    var hb = el("callhint");
+    if (hb) hb.onclick = function () {
+      if (st !== "live" || busy) return;
+      if (speaking) interrupt();
+      setTimeout(function () {
+        if (st === "live" && !busy && !speaking) heard(T("عطيني تلميح سريع عن آخر سؤال أو موضوع عم نحكي فيه", "Donne-moi un petit indice"));
+      }, 80);
+    };
+    var oc = el("callopts");
+    if (oc) oc.addEventListener("click", function (e) {
+      var b = e.target && e.target.closest ? e.target.closest(".callopt") : null;
+      if (!b || b.disabled) return;
+      var val = b.getAttribute("data-val") || "";
+      if (!val) return;
+      b.className = "callopt pick";
+      var all = oc.querySelectorAll(".callopt");
+      for (var i = 0; i < all.length; i++) all[i].disabled = true;
+      if (speaking || busy) interrupt();
+      setTimeout(function () {
+        clearOpts();
+        if (st === "live") heard(val);
+      }, 120);
+    });
   }
-  function speedTap() {
-    speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
-    lsSet(RATE_KEY, speed);
-    var sp = el("callspeed"); if (sp) sp.textContent = "🎚️ " + speedName();
+  function syncSpeedBtns() {
+    var grp = el("callspdgrp"); if (!grp) return;
+    var bs = grp.querySelectorAll("[data-callspd]");
+    for (var i = 0; i < bs.length; i++) {
+      var on = bs[i].getAttribute("data-callspd") === speed;
+      bs[i].className = "callspd" + (on ? " on" : "");
+    }
   }
   function refreshPhase() {
     if (!ov) return;
@@ -243,6 +362,60 @@
     var e = el("callstate"); if (e) e.textContent = s || "";
     if (p !== undefined) setPhase(p);
     updateBtns();
+  }
+  function clearOpts() {
+    var oc = el("callopts");
+    if (oc) { oc.innerHTML = ""; oc.hidden = true; }
+  }
+  function showOpts(list) {
+    var oc = el("callopts"); if (!oc) return;
+    if (!list || !list.length) { clearOpts(); return; }
+    oc.innerHTML = "";
+    for (var i = 0; i < list.length && i < 4; i++) {
+      var btn = d.createElement("button");
+      btn.type = "button"; btn.className = "callopt";
+      btn.textContent = list[i]; btn.setAttribute("data-val", list[i]);
+      oc.appendChild(btn);
+    }
+    oc.hidden = false;
+  }
+  function parseChoices(raw) {
+    var s = String(raw || ""), opts = [];
+    var m = /\[\[([^\]]+)\]\]/.exec(s);
+    if (m) {
+      var parts = m[1].split("|");
+      for (var i = 0; i < parts.length; i++) {
+        var tx = String(parts[i] || "").replace(/^\s+|\s+$/g, "");
+        if (tx) opts.push(tx);
+      }
+      s = s.replace(m[0], "").replace(/\s+/g, " ").trim();
+    }
+    return { text: s, opts: opts };
+  }
+  function updateLessonLink(text) {
+    var lnk = el("callleslink"), chips = el("callqchips");
+    if (!lnk || !chips) return;
+    var NL = w.NLESSONS, found = null, res = lsGet("nursin_resume_v1");
+    var t = String(text || "").toLowerCase();
+    if (NL && NL.subjects) {
+      for (var k in NL.subjects) {
+        if (!Object.prototype.hasOwnProperty.call(NL.subjects, k)) continue;
+        var S = NL.subjects[k];
+        if ((S.ar && t.indexOf(S.ar.split(" ")[0].toLowerCase()) >= 0) || (S.fr && t.indexOf(S.fr.split(" ")[0].toLowerCase()) >= 0)) {
+          found = { href: S.page, label: S.ar || k };
+          break;
+        }
+      }
+    }
+    if (!found && res && res.u && res.t) found = { href: res.u, label: String(res.t).slice(0, 26) };
+    if (found && found.href) {
+      lnk.href = found.href;
+      lnk.textContent = "📖 " + T("افتح الدرس: ", "Leçon : ") + found.label;
+      lnk.hidden = false;
+    } else {
+      lnk.hidden = true;
+    }
+    chips.hidden = (st !== "live");
   }
   function cap(who, text) {
     var c = el("callcap"); if (!c || !text) return;
@@ -293,29 +466,31 @@
       mb.className = off ? "off" : (hot ? "hot" : "");
       var mlabel = hot ? T("قاطع واحكي", "Interrompre") : (listening ? T("المايك", "Micro") : T("شغّل المايك", "Activer le micro"));
       mb.setAttribute("aria-label", mlabel);
-      if (ml) ml.textContent = off ? T("المايك مكتوم", "Micro coupé") : mlabel;
+      if (ml) ml.textContent = off ? T("مكتوم", "Coupé") : mlabel;
     }
     if (mu) {
       mu.innerHTML = muteTts ? svg("volOff") : svg("vol");
       mu.className = muteTts ? "off" : "";
-      var ulabel = muteTts ? T("شغّل الصوت", "Activer le son") : T("كتم الصوت", "Couper le son");
+      var ulabel = muteTts ? T("شغّل الصوت", "Son") : T("كتم الصوت", "Silence");
       mu.setAttribute("aria-label", ulabel);
       if (ul) ul.textContent = ulabel;
     }
   }
   function timer(on) {
     clearInterval(tickT); tickT = 0;
-    var tm = el("calltimer"); if (tm) tm.hidden = !on;
-    var sp = el("callspeed");
-    if (sp) { sp.hidden = !on; if (on) sp.textContent = "🎚️ " + speedName(); }
+    var bar = el("callbar"), bd = el("callbadge"), chips = el("callqchips"), tm = el("calltimer");
+    if (bar) bar.hidden = !on;
+    if (bd) bd.hidden = !on;
+    if (chips) chips.hidden = !on;
+    if (on) syncSpeedBtns();
     if (!on) return;
     tickT = setInterval(function () {
       var s = Math.max(0, Math.round((Date.now() - t0) / 1000));
-      if (tm) tm.textContent = pad(Math.floor(s / 60)) + ":" + pad(s % 60);
+      if (tm) tm.textContent = "⏱ " + pad(Math.floor(s / 60)) + ":" + pad(s % 60);
     }, 1000);
   }
 
-  /* ---------- audio context + ringtone (created inside the ring tap, reused for the voice) ---------- */
+  /* ---------- audio context + ringtone ---------- */
   function AC() { return w.AudioContext || w.webkitAudioContext || null; }
   function ensureAC() {
     if (voiceAC && voiceAC.state !== "closed") return voiceAC;
@@ -335,7 +510,11 @@
   }
   try {
     d.addEventListener("visibilitychange", function () {
-      if (!d.hidden && on && !muted && !muteTts) { acResume(); }
+      if (!d.hidden && st === "live") {
+        if (!muteTts) acResume();
+        reqWakeLock();
+        if (listening && !speaking && !busy) setTimeout(function () { micResume(); }, 250);
+      }
     });
   } catch (e) {}
   function sessionType(t) { try { if (w.navigator && w.navigator.audioSession) w.navigator.audioSession.type = t; } catch (e) {} }
@@ -373,7 +552,7 @@
     voiceAC = null; voiceGain = null; voiceHasAudio = false;
   }
 
-  /* ---------- prefetch the greeting while the phone is ringing (so she answers instantly) ---------- */
+  /* ---------- prefetch greeting ---------- */
   function greetText() { return T(GREET_AR, GREET_FR); }
   function prefetchGreet() {
     var lang = FR() ? "fr" : "ar", text = greetText(), key = lang + ":" + speed, cur = greetCache[key];
@@ -413,9 +592,7 @@
     try { fetch(API, { cache: "no-store" }).catch(function () {}); } catch (e) {}
   }
 
-  /* ---------- legacy emergency fallback: hidden no-referrer frame with Google's Arabic TTS ----------
-     Loaded once at boot but never given a real src until the primary voice fails twice; a single Audio element lives
-     inside the frame and is unlocked by the ANSWER tap (iOS keeps it playable for the whole call). */
+  /* ---------- legacy emergency fallback ---------- */
   var SILENT = "data:audio/wav;base64,UklGRqQ+AABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YYA+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
   function makeVox() {
     if (voxFrame || !d.body) return;
@@ -439,9 +616,8 @@
     try { voxEl.src = SILENT; var p = voxEl.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
   }
   function clean(t) {
-    return String(t || "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "").replace(/[\uFE0E\uFE0F]/g, "").replace(/[*_#`]/g, "").replace(/\s+/g, " ").trim();
+    return String(t || "").replace(/\[\[[^\]]*\]\]/g, "").replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]/g, "").replace(/[\uFE0E\uFE0F]/g, "").replace(/[*_#`]/g, "").replace(/\s+/g, " ").trim();
   }
-  /* split long replies at sentence / clause boundaries for the fallback service's 180-char limit */
   function voxChunks(text) {
     var s = clean(text), out = [], rest = s;
     while (rest.length > 175) {
@@ -505,10 +681,7 @@
     next();
   }
 
-  /* ---------- primary voice: site-provided neural voice (MP3/WAV from our worker) -> Web Audio buffers ----------
-     No native <audio> element (no «google.com» media tile) and never a phone/Siri voice; the same nurse on every phone.
-     All sentences are requested from the worker in parallel, so she starts talking as soon as the first sentence is
-     ready while the next ones are already decoded and queued (tiny natural breath between sentences). */
+  /* ---------- primary voice (Worker neural TTS -> Web Audio) ---------- */
   function clipParts(s, LIM) {
     var out = [], rest = s;
     while (rest.length > LIM) {
@@ -536,20 +709,17 @@
     }
     if (start < s.length) { var tail = s.slice(start).trim(); if (tail) sents.push(tail); }
     if (!sents.length) return [s];
-    /* very short fragments join the next sentence so her melody stays natural */
     var merged = [];
     for (i = 0; i < sents.length; i++) {
       if (sents[i].length < 16 && i + 1 < sents.length && sents[i].length + 1 + sents[i + 1].length <= 170) {
         sents[i + 1] = sents[i] + " " + sents[i + 1];
       } else merged.push(sents[i]);
     }
-    /* long sentences are cut at clause punctuation / spaces (each part is well under the worker's 600 limit) */
     var parts = [];
     for (i = 0; i < merged.length; i++) {
       var chunks = merged[i].length > 170 ? clipParts(merged[i], 170) : [merged[i]];
       for (j = 0; j < chunks.length; j++) parts.push(chunks[j]);
     }
-    /* max 4 parallel requests per turn: merge the shortest adjacent pair(s) */
     while (parts.length > 4) {
       var best = -1, bestLen = 1e9;
       for (i = 0; i < parts.length - 1; i++) {
@@ -637,7 +807,6 @@
       if (voiceAbort === ctl) voiceAbort = null;
       if (my === speakTok) cb(ok);
     }
-    /* interrupted / ended: drop this turn's timers too, never retry an aborted request */
     if (ctl && ctl.signal) ctl.signal.addEventListener("abort", function () {
       if (my !== speakTok) { done = true; clearTimeout(firstTimer); clearTimeout(absTimer); if (voiceAbort === ctl) voiceAbort = null; }
     });
@@ -663,7 +832,6 @@
       }, function () {
         if (done || my !== speakTok) return;
         if (!started) return finish(false);
-        /* a later sentence failed: let what is already scheduled play out, then say so softly */
         cap("sys", T("كمّلنا الجملة اللي وصلت، عيديلي آخر شي إذا بدك.", "La fin de la phrase n'est pas arrivée, redis-moi la fin si tu veux."));
         waitDrain(my, function () { finish(true); });
       });
@@ -701,9 +869,11 @@
     if (voxClean) { try { voxClean(); } catch (e) {} voxClean = null; }
     try { if (voxEl) voxEl.pause(); } catch (e) {}
   }
-  function speak(text, done, pre) {
+  function speak(text, done, pre, opts) {
     text = clean(text) || text;
     cap("nurse", text);
+    updateLessonLink(text);
+    showOpts(opts || []);
     var my = ++speakTok;
     if (muteTts) {
       setState(T("ردّت ليلى (الصوت مكتوم)", "Laila a répondu (son coupé)"), listening ? "listen" : "live");
@@ -726,7 +896,7 @@
     }, 60);
   }
 
-  /* ---------- voice in: the student only (fresh recognizer each turn, live preview, tap mic to interrupt) ---------- */
+  /* ---------- voice in (SpeechRecognition) ---------- */
   function SRc() { return w.SpeechRecognition || w.webkitSpeechRecognition || null; }
   function retryClear() { if (micRetryT) { clearTimeout(micRetryT); micRetryT = 0; } }
   function makeRec() {
@@ -754,7 +924,11 @@
       if (e.error === "no-speech" || e.error === "aborted") return;
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         listening = false; clearTimeout(idleT); idleT = 0; setState("", "live");
-        cap("sys", T("لازم تسمح للميكروفون من إعدادات المتصفح.", "Autorise le micro dans le navigateur."));
+        if (!micHintShown) {
+          micHintShown = true;
+          cap("sys", T("لتفعيل المايك تلقائياً دائماً: افتح إعدادات الموقع بالمتصفح (AA أو القفل جنب العنوان) ← الميكروفون ← سماح.",
+            "Pour activer le micro toujours : réglages du site ← Micro ← Autoriser."));
+        }
         updateBtns(); return;
       }
       if (e.error === "audio-capture") { micRetry(T("ما في ميكروفون متاح.", "Aucun micro disponible.")); return; }
@@ -812,17 +986,19 @@
     if (listening) micStop(); else if (SRc()) micStart();
   }
   function interrupt() {
-    if (!SRc()) return;
     turnTok++;
     if (aiCtl) { try { aiCtl.abort(); } catch (e) {} aiCtl = null; }
     stopVoice();
     speaking = false; micHold = false; busy = false;
     dropRec(); liveClear(); clearTimeout(idleT); idleT = 0;
-    listening = true; micFail = 0;
-    lastHeardAt = Date.now();
-    setState(T("احكي… بسمعك", "Je t'écoute…"), "listen");
-    micTryStart(0);
-    armIdle(); updateBtns();
+    if (SRc()) {
+      listening = true; micFail = 0;
+      lastHeardAt = Date.now();
+      setState(T("احكي… بسمعك", "Je t'écoute…"), "listen");
+      micTryStart(0);
+      armIdle();
+    }
+    updateBtns();
   }
   function heard(text) {
     text = String(text || "").replace(/\s+/g, " ").trim().slice(0, 500);
@@ -831,6 +1007,7 @@
     var now = Date.now();
     if (text === lastFinalTxt && now - lastFinalAt < 2500) return;
     lastHeardAt = now; lastFinalAt = now; lastFinalTxt = text; idleNudged = 0;
+    clearOpts();
     cap("me", text);
     hist.push({ role: "user", text: text });
     if (hist.length > KEEP_MSG) hist = hist.slice(-KEEP_MSG);
@@ -855,20 +1032,21 @@
     speak(T("ألو؟ لسا معي؟ إذا في شي اسألني براحتك.", "Allô ? Tu es toujours là ? Demande-moi ce que tu veux."), function () { armIdle(); });
   }
 
-  /* ---------- the nurse's brain: the AI endpoint (one immediate retry on error/busy), else an honest line ---------- */
+  /* ---------- the nurse's brain ---------- */
   function nurseReply() {
     var gen = callGen, turn = ++turnTok;
     busy = true; updateBtns();
     setState(T("عم تفكّر…", "Elle réfléchit…"), "think");
-    aiReply(gen, turn).then(function (txt) {
+    aiReply(gen, turn).then(function (raw) {
       if (gen !== callGen || turn !== turnTok || st !== "live") return;
-      if (!txt) txt = T(FAIL_AR, FAIL_FR);
+      var parsed = parseChoices(raw || T(FAIL_AR, FAIL_FR));
+      var txt = parsed.text || T(FAIL_AR, FAIL_FR);
       hist.push({ role: "assistant", text: txt });
       if (hist.length > KEEP_MSG) hist = hist.slice(-KEEP_MSG);
       speak(txt, function () {
         if (gen !== callGen || turn !== turnTok) return;
         busy = false; updateBtns(); armIdle();
-      });
+      }, null, parsed.opts);
     });
   }
   function buildContext() {
@@ -951,20 +1129,18 @@
     if (!paid()) { try { w.NursinPro.open(T("اتصال من ممرضة", "Appel d'une infirmière")); } catch (e) {} return; }
     build();
     callGen++; turnTok++; speakTok++;
-    st = "ring"; hist = []; log = []; micHold = false; speaking = false; busy = false; muteTts = false; listening = false;
+    st = "ring"; hist = []; log = []; micHold = false; speaking = false; busy = false; muteTts = false; listening = false; micHintShown = false;
     lastHeardAt = 0; lastFinalAt = 0; lastFinalTxt = ""; idleNudged = 0; curPhase = ""; btnsMode = "ring";
-    stopVoice(); stopSources();
+    stopVoice(); stopSources(); clearOpts();
     if (aiCtl) { try { aiCtl.abort(); } catch (e) {} aiCtl = null; }
     clearTimeout(idleT); idleT = 0; timer(false);
-    greetCache = {};
-    voxBad = 0; voxTry = 0;
+    greetCache = {}; voxBad = 0; voxTry = 0;
     elsReset();
     ov.hidden = false; refreshPhase(); d.body.classList.add("callon");
     if (el("callcap")) el("callcap").innerHTML = "";
     liveClear();
     var nt = el("callnote"); if (nt) nt.textContent = "";
     setState(T("ممرضة بتتصل فيك…", "Une infirmière t'appelle…"), "ring");
-    var tm = el("calltimer"); if (tm) tm.hidden = true;
     buttons([
       { id: "callno", icon: svg("hang"), label: T("رفض", "Refuser"), cls: "red", on: end },
       { id: "callyes", icon: svg("phone"), label: T("ردّ", "Répondre"), cls: "green big", on: accept }
@@ -975,25 +1151,24 @@
     prefetchGreet();
     warm();
   }
-  function elsReset() {
-    var c = el("callcap"); if (c) c.scrollTop = 0;
-  }
+  function elsReset() { var c = el("callcap"); if (c) c.scrollTop = 0; }
   function accept() {
     ringStop();
     callGen++;
-    var my = ++speakTok;
     ensureAC(); acResume(); sessionType("play-and-record");
     unlockVox();
     st = "live"; t0 = Date.now(); timer(true);
-    var tm = el("calltimer"); if (tm) tm.hidden = false;
+    setupMediaSession();
+    reqWakeLock();
+    checkMicPerm();
     btnsMode = "call";
     curPhase = "live";
     buttons([
       { id: "callmic", icon: svg("mic"), label: T("المايك", "Micro"), on: micTap },
       { id: "callend", icon: svg("hang"), label: T("إنهاء", "Terminer"), cls: "red big", on: end },
-      { id: "callmute", icon: svg("vol"), label: T("كتم الصوت", "Couper le son"), on: mute }
+      { id: "callmute", icon: svg("vol"), label: T("كتم الصوت", "Silence"), on: mute }
     ]);
-    var nt = el("callnote"); if (nt) nt.textContent = T("احكي عادي… وإذا بدك تقاطع ليلى اضغط عالمايك 🎤", "Parle normalement… pour couper Laila, touche le micro 🎤");
+    var nt = el("callnote"); if (nt) nt.textContent = T("احكي عادي أو اختار من الأزرار… واضغط عالمايك للمقاطعة 🎤", "Parle ou choisis un bouton · touche le micro pour couper 🎤");
     refreshPhase(); updateBtns();
     var greet = greetText();
     hist = [{ role: "assistant", text: greet }];
@@ -1002,7 +1177,6 @@
     var pre = entry && entry.promise ? entry.promise : prefetchGreet();
     setState(T("بتحكي…", "Elle parle…"), "speak");
     if (!SRc()) {
-      // voice-only by design: without mic recognition there is nothing to answer with
       setState("", "live");
       speak(greet, null, pre);
       return;
@@ -1031,6 +1205,7 @@
     clearTimeout(idleT); idleT = 0; retryClear();
     listening = false; micFail = 0; micPause(); speaking = false; micHold = false; busy = false;
     clearInterval(tickT); tickT = 0;
+    relWakeLock();
     var secs = st === "live" ? Math.max(1, Math.round((Date.now() - t0) / 1000)) : 0;
     if (st === "live" && log.length) {
       var past = lsGet(CK) || [];
@@ -1038,7 +1213,7 @@
       lsSet(CK, past.slice(0, KEEP));
     }
     st = "idle"; curPhase = ""; btnsMode = ""; muteTts = false;
-    closeAC(); sessionType("auto");
+    closeAC(); sessionType("auto"); clearOpts();
     if (ov) { ov.hidden = true; ov.className = "callov"; }
     d.body.classList.remove("callon");
     liveClear();
