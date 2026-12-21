@@ -1,3 +1,11 @@
 User-agent: *
 Allow: /
+Disallow: /admin.html
+Disallow: /chat.html
+Disallow: /friends.html
+Disallow: /me.html
+Disallow: /classes.html
+Disallow: /notes.html
+Disallow: /highlights.html
+Disallow: /suggest.html
 Sitemap: https://nursin.store/sitemap.xml

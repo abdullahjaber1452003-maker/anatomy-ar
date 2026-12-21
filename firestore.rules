@@ -50,13 +50,28 @@ service cloud.firestore {
     }
     match /friendCodes/{code} {
       allow read: if signedIn();
-      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+      allow create: if signedIn()
+        && code.matches('^[A-Z0-9]{6}$')
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid;
       allow update, delete: if false;
     }
     match /challenges/{cid} {
       // written as two == checks (not `in [from, to]`) so the list queries where("to","==",uid) / where("from","==",uid) pass
       allow read: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
-      allow create: if signedIn() && request.resource.data.from == request.auth.uid;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['from', 'to', 'fromName', 'toName', 'seed', 'qids', 'fromScore', 'toScore', 'fromBonus', 'toBonus', 'createdAt'])
+        && request.resource.data.from == request.auth.uid
+        && request.resource.data.to is string && request.resource.data.to.size() > 0 && request.resource.data.to != request.auth.uid
+        && request.resource.data.fromName is string && request.resource.data.fromName.size() < 40
+        && request.resource.data.toName is string && request.resource.data.toName.size() < 40
+        && request.resource.data.seed is int && request.resource.data.seed >= 0
+        && request.resource.data.qids is list && request.resource.data.qids.size() >= 1 && request.resource.data.qids.size() <= 20
+        && (!('fromScore' in request.resource.data) || request.resource.data.fromScore == null || request.resource.data.fromScore == 0)
+        && (!('toScore' in request.resource.data) || request.resource.data.toScore == null || request.resource.data.toScore == 0)
+        && (!('fromBonus' in request.resource.data) || request.resource.data.fromBonus == false)
+        && (!('toBonus' in request.resource.data) || request.resource.data.toBonus == false)
+        && request.resource.data.createdAt == request.time;
       // v11: after creating it, each player may only write HIS score + winner bonus (never the questions, names or the other's score)
       allow update: if signedIn() && (request.auth.uid == resource.data.from || request.auth.uid == resource.data.to)
         && (request.auth.uid == resource.data.from
@@ -260,7 +275,12 @@ service cloud.firestore {
           && (!('last' in resource.data) || resource.data.last == null || resource.data.last.by != request.auth.uid
               || request.time > resource.data.last.at + duration.value(1, 's'));   // one message per second per person
       }
-      allow read, create: if signedIn();
+      allow read: if signedIn();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['type', 'name', 'updatedAt'])
+        && request.resource.data.type == 'global'
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 80
+        && request.resource.data.updatedAt == request.time;
       allow update: if signedIn() && (
         (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last', 'updatedAt']) && lastOk())
         || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last']) && request.resource.data.last == null));   // clear the preview after a delete
