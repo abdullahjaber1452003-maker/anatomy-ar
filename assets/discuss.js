@@ -414,21 +414,25 @@
   function search(cur, text, only) {
     var T = toks(text), u = Object.keys(setOf(T)); if (!u.length) return null;
     var tot = 0; u.forEach(function (t) { tot += idfOf(t); });
-    var P = vocab().P, best = null, bs = 0;
+    var P = vocab().P, best = null, bs = 0, curBest = null;
     for (var i = 0; i < P.length; i++) {
       var p = P[i]; if (only && p.id !== only) continue;
       var ps = setOf(p.k), s = 0, m = 0;
       for (var j = 0; j < u.length; j++) if (ps[u[j]]) { s += idfOf(u[j]); m++; }
       if (!m) continue;
       s = s / Math.pow(Math.max(8, p.k.length) / 8, 0.25);
-      if (p.id === cur) s *= 1.15;
+      if (p.id === cur) { s *= 1.15; if (!curBest || s > curBest.raw) curBest = { id: p.id, t: p.t, h: p.h, m: m, raw: s }; }   // Dec 21: the lesson I'm discussing wins when it has the answer
       if (s > bs) { bs = s; best = { id: p.id, t: p.t, h: p.h, m: m, raw: 0 }; best.raw = s; }
     }
+    function coverOf(b) {
+      var c2 = 0, p2 = null;
+      for (var k2 = 0; k2 < P.length; k2++) if (P[k2].t === b.t && P[k2].id === b.id) { p2 = setOf(P[k2].k); break; }
+      u.forEach(function (t) { if (p2 && p2[t]) c2 += idfOf(t); });
+      return c2 / tot;
+    }
+    if (curBest && coverOf(curBest) >= 0.5) return curBest;   // stay in the lesson being studied when it covers the question
     if (!best) return null;
-    var cover = 0; var ps0 = null;
-    for (var k = 0; k < P.length; k++) if (P[k].t === best.t && P[k].id === best.id) { ps0 = setOf(P[k].k); break; }
-    u.forEach(function (t) { if (ps0 && ps0[t]) cover += idfOf(t); });
-    if (cover < tot * 0.5) return null;
+    if (coverOf(best) < 0.5) return null;
     return best;
   }
 
