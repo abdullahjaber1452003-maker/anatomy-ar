@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const SITE = path.join(__dirname, '..');
-const read = f => fs.readFileSync(path.join(SITE, f), 'utf8');
+const read = f => fs.readFileSync(path.join(SITE, f), 'utf8').replace(/\r\n/g, '\n');   // a CRLF checkout (Windows) must read like the LF sources the checks were written on
 const PQ_ADDED = new Set(JSON.parse(read('assets/partq-data.js').match(/added:(\[[^\]]*\])/)[1]));   // 📝 29c: questions written for «كويز هالجزء» (counted apart in the older per-lesson size checks)
 const notPQ = q => !PQ_ADDED.has(q.id);
 const pages = ['index.html','cardio.html','neuro.html','henderson.html','quiz.html','3d.html','about.html','privacy.html','credits.html','404.html','friends.html','exams.html','live.html','tutor.html','classes.html','law.html','mgmt.html','quality.html','pharma.html','games.html','rea.html','hifzi.html','me.html','notes.html','geri.html','community.html','medsurg.html','highlights.html'];
@@ -1682,7 +1682,7 @@ test('✂️ smaller lessons + 📖 one small lesson a day + ⚖️ law always A
 
 test('🏫 classes: classmates codes + ➕ add friend, 💬 class group chat, 📤 invite for every member, admin-only create + rules v11 (Oct 27, 1:56–1:58 PM)', async () => {
   if (!fs.existsSync('/home/user/tab/files')) return;   // the deploy files live on Abdullah's machine, not in the repo
-  const C = await import(path.join(SITE, 'assets/classes.js'));
+  const C = await import(require('node:url').pathToFileURL(path.join(SITE, 'assets/classes.js')).href);
   assert.strictEqual(C.canCreate({ email: 'abdullahjaber1452003@gmail.com', emailVerified: true }), true);
   assert.strictEqual(C.canCreate({ email: 'abdullahjaber1452003@gmail.com', emailVerified: false }), false);
   assert.strictEqual(C.canCreate({ email: 'x@gmail.com', emailVerified: true }), false);
@@ -1693,7 +1693,7 @@ test('🏫 classes: classmates codes + ➕ add friend, 💬 class group chat, �
   assert.ok(cj.includes('mateCode(m.uid, me)') && cj.includes('➕ أضف صديق') && cj.includes('A.addFriend(b.dataset.code)'), 'classmates codes + add friend');
   assert.ok(cj.includes('chatIn();') && cj.includes('await chatOut(A.user.uid)') && cj.includes('chatOut(m.uid)'), 'chat follows the class (join / leave / removed)');
   assert.ok(read('assets/fb.js').includes('addFriend: raw => addFriend(raw)'), 'friends add exported to pages');
-  const ch = await import(path.join(SITE, 'assets/chat.js'));
+  const ch = await import(require('node:url').pathToFileURL(path.join(SITE, 'assets/chat.js')).href);
   assert.strictEqual(ch.classChatId('abc'), 'cls-abc');
   const chs = read('assets/chat.js'); assert.ok(chs.includes('c.type === "class"') && chs.includes('openClassChat') && chs.includes('مجموعة الصف عم تتجهّز'), 'class chat in the chats page, calm until rules v11');
   // rules v11 = v10 + admin-only class create + class chat (file for Abdullah to publish; the live rules file stays v10 until he does)
@@ -1858,7 +1858,7 @@ test('⚖️ light days (Oct 27, 6:24 PM: «أهدافك اليوم 4/17»): one
 
 test('🔔 admin «مين مفعّل الإشعارات» (Oct 27, 5:20 PM) + «⚙️ لوحة الأدمن» button', async () => {
   if (!fs.existsSync('/home/user/tab/files')) return;   // the deploy files live on Abdullah's machine, not in the repo
-  const A = await import(path.join(SITE, 'assets/admin.js'));
+  const A = await import(require('node:url').pathToFileURL(path.join(SITE, 'assets/admin.js')).href);
   const r = A.pushRows([{ id: 'a', name: 'Zed', code: 'AB12' }, { id: 'b', name: 'Ali' }, { id: 'c', name: 'Maya' }], { a: { k1: 's', k2: 's' }, c: {}, x: { k: 's' } });
   assert.strictEqual(r.on, 2); assert.strictEqual(r.total, 4);
   assert.deepStrictEqual(r.rows.map(x => [x.id, x.on, x.n]), [['x', true, 1], ['a', true, 2], ['b', false, 0], ['c', false, 0]], 'enabled first, a subscriber with no profile still listed, empty d = off');
@@ -1887,7 +1887,7 @@ test('➕ «ضيف طالب» (Oct 27, 9:28 PM): only the admin adds a student b
   // only the admin sees it — the same check that hides «صف جديد»
   assert.ok(js.includes("(isAdminUser(A.user) ? '<div class=\"cadminadd\"><button class=\"btn pri\" id=\"caddopen\" type=\"button\">➕ ضيف طالب</button>"), 'admin-only button on the class page');
   assert.ok(js.includes('if (isAdminUser(A.user)) initAdminAdd();') && js.includes('if (!isAdminUser(A.user) || !C || !C.cid) return;'), 'gated twice');
-  const m = await import(path.join(SITE, 'assets/classes.js'));
+  const m = await import(require('node:url').pathToFileURL(path.join(SITE, 'assets/classes.js')).href);
   assert.strictEqual(m.canCreate({ email: m.ADMIN_EMAIL, emailVerified: true }), true); assert.strictEqual(m.isAdminUser({ email: 'x@gmail.com', emailVerified: true }), false);
   // friend code → uid, duplicate and unknown-code messages, one transaction for member + myClasses + chat
   assert.ok(js.includes('F.doc(A.db, "friendCodes", code)') && js.includes('"❌ ما في طالب بهالكود. تأكّد من كود أصحابي."') && js.includes('"ℹ️ هالطالب موجود بهالصف من قبل."'), 'unknown code + already a member');
@@ -1911,7 +1911,7 @@ test('🔔 admin alerts fixed (Oct 27, 9:28 PM): missed new accounts caught up o
   assert.ok(f.includes('else catchupPing(u, d);') && f.includes('pingAdmin(u, true, true);') && f.includes('sessionStorage.setItem(CATCHUP_KEY, u.uid)'), 'once per session, only for accounts with createdAt');
   // b: class joins
   assert.ok(js.includes('pingJoined(api.user, cid);') && js.indexOf('pingJoined(api.user, cid);') < js.indexOf('return { cid, name };\n  } catch (e) { if (!denied(e)) console.warn("nursin: class join"'), 'joinWithCode (code + invite link + nav card) alerts after a real join');
-  const m = await import(path.join(SITE, 'assets/classes.js'));
+  const m = await import(require('node:url').pathToFileURL(path.join(SITE, 'assets/classes.js')).href);
   const calls = []; const user = { getIdToken: async () => 'TOK' };
   globalThis.fetch = async (u, o) => { calls.push([u, o && o.body]); return { ok: true, json: async () => ({ ok: true, newuser: true, joined: calls.length && fetch.v7 }) }; };
   fetch.v7 = false; assert.strictEqual(await m.pingJoined(user, 'C1'), false); assert.strictEqual(calls.length, 1, 'a worker without /admin/joined (v6) gets no POST');
@@ -1925,7 +1925,7 @@ test('🔔 admin alerts fixed (Oct 27, 9:28 PM): missed new accounts caught up o
 
 test('🟢 who is online (Oct 27, 10:04 + 11:07 PM): heartbeat every ~60 s while visible, online = 2 min, dots by names, home chip → list → 💬 DM, rules v13', async () => {
   if (!fs.existsSync('/home/user/tab/files')) return;   // the deploy files live on Abdullah's machine, not in the repo
-  const m = await import(path.join(SITE, 'assets/presence.js'));
+  const m = await import(require('node:url').pathToFileURL(path.join(SITE, 'assets/presence.js')).href);
   const now = 1_800_000_000_000, ts = ms => ({ toMillis: () => ms });
   assert.strictEqual(m.BEAT_MS, 60000); assert.strictEqual(m.ONLINE_MS, 120000);
   assert.strictEqual(m.isOnline(ts(now - 30000), now), true); assert.strictEqual(m.isOnline(ts(now - 119000), now), true);
@@ -1966,7 +1966,7 @@ test('🟢 who is online (Oct 27, 10:04 + 11:07 PM): heartbeat every ~60 s while
 
 test('⚔️ تحدي اليوم + ⏱️ وقت الدرس اليوم + 🧭 home reorg (Oct 28): fair daily draw, own-doc scores, active study time, essentials first, rules v14', async () => {
   if (!fs.existsSync('/home/user/tab/files')) return;   // the deploy files live on Abdullah's machine, not in the repo
-  const d = await import(path.join(SITE, 'assets/duel.js')), s = await import(path.join(SITE, 'assets/studytime.js'));
+  const d = await import(require('node:url').pathToFileURL(path.join(SITE, 'assets/duel.js')).href), s = await import(require('node:url').pathToFileURL(path.join(SITE, 'assets/studytime.js')).href);
   // the draw: deterministic, everyone paired once, odd one rests, winners meet non-qualified challengers
   const u = ['a', 'b', 'c', 'd', 'e'];
   const r1 = d.draw('cls', '2026-10-28', u, {}), r2 = d.draw('cls', '2026-10-28', u.slice().reverse(), {});
@@ -2073,7 +2073,7 @@ test('🏠 home tiles + 🎨 themes + ✏️ prize presets + 🧹 quiz page (Oct
   assert.ok(!/adx|ad-slot|position\s*:/.test(dark), 'the dark re-map never touches ads or layout');
   assert.ok(!/position\s*:\s*(fixed|sticky)/.test(css.slice(css.indexOf('.adx{'))), 'new fixed sheets before .adx');
   // ✏️ prize presets first, free text last, same option allowed on several ranks
-  const d = await import(path.join(SITE, 'assets/duel.js'));
+  const d = await import(require('node:url').pathToFileURL(path.join(SITE, 'assets/duel.js')).href);
   for (const i of [0, 1, 2]) { const P = d.prizePresets(i); assert.strictEqual(P.length, 8); assert.ok(P.includes('👑 تاج جنب الاسم لمدة أسبوع') && P.includes('🎁 جائزة من الأستاذ (بالصف)') && P.every(x => x.length <= 80)); }
   assert.ok(d.prizePresets(0).includes('⭐ +100 نقطة إضافية') && d.prizePresets(2).includes('🏅 شارة برونزية عالبروفايل'));
   const dj = read('assets/duel.js'); assert.ok(!dj.includes('prompt(') && dj.includes('✍️ غير شي…') && dj.indexOf('prizePresets(i)') < dj.indexOf('value="*"'), 'presets, then «غير شي»');
@@ -2168,7 +2168,7 @@ test('⚠️ common mistakes fold under «درس اليوم» + 📖 lesson read
   assert.ok(css.includes('.cmarr::after{content:"▾"') && css.includes('.cmfold[open]>summary .cmarr::after{content:"▴"}'), '▾ / ▴');
   assert.ok(q.includes('D.getElementById("cmcnt")'), 'count follows the live list');
   // ⏱️ shared per-browser record: two tabs never count the same second
-  const s = await import(path.join(SITE, 'assets/studytime.js'));
+  const s = await import(require('node:url').pathToFileURL(path.join(SITE, 'assets/studytime.js')).href);
   for (const pg of ['cardio.html', 'neuro.html', 'henderson.html', 'law.html', 'mgmt.html', 'quality.html', 'pharma.html', '3d.html']) assert.strictEqual(s.mayCount(pg, true, false, 5000), true, 'reading ' + pg);
   assert.strictEqual(s.mayCount('cardio.html', false, true, 5000), false, 'hidden tab'); assert.strictEqual(s.mayCount('cardio.html', true, true, 91000), false, 'no scroll/tap for > 90 s');
   const D = '2026-10-29', r = s.recFor(null, D), t0 = 1e12;
@@ -2196,7 +2196,7 @@ test('⚠️ common mistakes fold under «درس اليوم» + 📖 lesson read
 });
 
 test('🏆 weekly knockout (Oct 29, 1:06 PM «متل بطولة كرة القدم»): Monday bracket, bye, one round a day, tie = re-paired, no-show, final → champion', async () => {
-  const D = await import(path.join(SITE, 'assets/duel.js'));
+  const D = await import(require('node:url').pathToFileURL(path.join(SITE, 'assets/duel.js')).href);
   const mem = ['A', 'B', 'C', 'D', 'E'].map(u => ({ uid: u, jd: '2026-10-20' }));
   const docs = [], doc = (d, uid, s) => docs.push({ uid, d, s, n: 5 });
   let B = D.bracket('c1', mem, docs, '2026-11-02');
@@ -2604,7 +2604,7 @@ test('🃏 Henderson lesson 2 cards / summary use lesson 2 only; PDCA heading «
   const h = read('henderson.html'), i1 = h.indexOf('l=h1'), i2 = h.indexOf('<h3>الحاجات ٨–١٤</h3>'), i3 = h.indexOf('l=h2');
   assert.ok(i1 > 0 && i1 < i2 && i2 < i3, 'lesson 1 quiz → lesson 2 heading → lesson 2 quiz');
   const qd = read('assets/quality-data.js'); assert.ok(qd.includes('<h3>أولًا: Deming / دورة PDCA</h3>') && !qd.includes('دورة شيوهارت Deming'), 'heading');
-  const vm = require('node:vm'); const ctx = { window: {}, document: { addEventListener() {} } }; ctx.window = ctx;
+  const vm = require('node:vm'); const ctx = { window: {}, document: { addEventListener() {} }, setTimeout, clearTimeout }; ctx.window = ctx;
   const lj = read('assets/lang.js'), hash = new Function('s', lj.match(/function hash\(s\) \{([^\n]*)\}\n/)[1]);
   const w = {}; new Function('window', qd)(w); const q2 = w.QUALITY.lessons.find(x => x.k === 'q2').html.replace(/\s+/g, ' ').trim();
   assert.ok(read('assets/fr/quality.js').includes('"' + hash(q2) + '"'), 'fr/quality.js key = hash of the new q2 html');
