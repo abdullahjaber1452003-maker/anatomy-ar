@@ -63,27 +63,28 @@
     if (d.getElementById("callcss")) return;
     var s = d.createElement("style"); s.id = "callcss";
     s.textContent =
-      "html body .callcard.callcard.callcard.callcard.callcard,.callcard{position:relative;overflow:hidden;background:linear-gradient(135deg,#0f766e 0%,#115e59 52%,#0b3b3a 100%)!important;border:0!important;border-radius:22px!important;color:#f0fdfa!important;padding:18px 20px!important;box-shadow:0 16px 36px -22px rgba(15,118,110,.85)!important}" +
+      "html body .callcard.callcard.callcard.callcard.callcard,.callcard{position:relative;overflow:hidden;background:linear-gradient(135deg,#0f766e 0%,#115e59 52%,#0b3b3a 100%)!important;border:0!important;border-radius:18px!important;color:#f0fdfa!important;padding:10px 12px!important;box-shadow:0 16px 36px -22px rgba(15,118,110,.85)!important}" +
       ".callcard *{box-sizing:border-box}" +
-      ".callcard::after{content:'';position:absolute;inset-inline-end:-46px;top:-70px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(94,234,212,.32),rgba(94,234,212,0) 68%);pointer-events:none}" +
-      ".callcard .callhead{display:flex;align-items:flex-start;gap:14px;position:relative;z-index:1}" +
-      ".callcard .callav2{position:relative;flex:none;width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:33px;background:linear-gradient(145deg,rgba(255,255,255,.24),rgba(255,255,255,.08));border:2px solid rgba(153,246,228,.55);box-shadow:0 0 0 6px rgba(94,234,212,.1);overflow:hidden}" +
-      ".callcard .calldot{position:absolute;inset-inline-end:1px;bottom:3px;width:13px;height:13px;border-radius:50%;background:#34d399;border:2px solid #115e59;box-shadow:0 0 0 2px rgba(52,211,153,.25)}" +
+      ".callcard::after{content:'';position:absolute;inset-inline-end:-46px;top:-70px;width:150px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(94,234,212,.32),rgba(94,234,212,0) 68%);pointer-events:none}" +
+      ".callcard .callhead{display:flex;align-items:center;gap:10px;position:relative;z-index:1}" +
+      ".callcard .callav2{position:relative;flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:linear-gradient(145deg,rgba(255,255,255,.24),rgba(255,255,255,.08));border:2px solid rgba(153,246,228,.55);box-shadow:0 0 0 4px rgba(94,234,212,.1);overflow:hidden}" +
+      ".callcard .calldot{position:absolute;inset-inline-end:0;bottom:1px;width:11px;height:11px;border-radius:50%;background:#34d399;border:2px solid #115e59}" +
       ".callcard .calltx{flex:1;min-width:0}" +
-      ".callcard h2{margin:0 0 4px;font-size:19px;line-height:1.35;color:#fff!important;display:flex;align-items:center;gap:8px;flex-wrap:wrap}" +
-      ".callcard .protag{background:#99f6e4;color:#0f766e;font-size:10px;font-weight:800;letter-spacing:.6px;padding:3px 8px;border-radius:999px;vertical-align:middle}" +
-      ".callcard .callsub{margin:0 0 7px;font-size:13px;font-weight:700;color:#ccfbf1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}" +
-      ".callcard .callon2{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;color:#bbf7d0;background:rgba(6,78,59,.45);padding:2px 8px;border-radius:999px}" +
-      ".callcard .callon2 i{width:7px;height:7px;border-radius:50%;background:#4ade80;display:inline-block;animation:calllive 1.8s ease-in-out infinite}" +
+      ".callcard h2{margin:0 0 1px;font-size:15px;line-height:1.35;color:#fff!important;display:flex;align-items:center;gap:6px;flex-wrap:wrap}" +
+      ".callcard .protag{background:#99f6e4;color:#0f766e;font-size:9px;font-weight:800;letter-spacing:.6px;padding:2px 7px;border-radius:999px;vertical-align:middle}" +
+      ".callcard .callsub{margin:0;font-size:11px;font-weight:700;color:#ccfbf1;display:flex;align-items:center;gap:6px;flex-wrap:wrap}" +
+      ".callcard .callon2{display:inline-flex;align-items:center;gap:5px;font-size:10px;font-weight:600;color:#bbf7d0;background:rgba(6,78,59,.45);padding:1px 7px;border-radius:999px}" +
+      ".callcard .callon2 i{width:6px;height:6px;border-radius:50%;background:#4ade80;display:inline-block;animation:calllive 1.8s ease-in-out infinite}" +
       "@keyframes calllive{0%,100%{opacity:1}50%{opacity:.35}}" +
       ".callcard .calldesc{margin:0 0 10px;font-size:13.5px;line-height:1.75;color:rgba(240,253,250,.88)!important}" +
       ".callcard .callchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}" +
       ".callcard .callchips span{font-size:11.5px;font-weight:600;color:#d1fae5;background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.12);padding:3px 9px;border-radius:999px}" +
-      ".callcard .calllast{margin:0 0 8px;font-size:12px;color:rgba(240,253,250,.7)}" +
-      ".callcard .callnote2{margin:0 0 10px;font-size:13px;color:#fde68a}" +
-      ".callcard .callcta{background:#fff!important;color:#0f766e!important;border:0!important;font-weight:800!important;border-radius:999px!important;padding:10px 20px!important;display:inline-flex!important;align-items:center;gap:7px;box-shadow:0 8px 20px -10px rgba(0,0,0,.45);cursor:pointer}" +
+      ".callcard .calllast{margin:2px 0 0;font-size:10.5px;color:rgba(240,253,250,.72)}" +
+      ".callcard .callnote2{margin:2px 0 0;font-size:11px;color:#fde68a;display:flex;align-items:center;gap:4px}" +
+      ".callcard .callnote2 .ic{width:13px;height:13px}" +
+      ".callcard .callcta{flex:none;background:#fff!important;color:#0f766e!important;border:0!important;font-weight:800!important;font-size:12.5px!important;border-radius:999px!important;padding:8px 13px!important;display:inline-flex!important;align-items:center;gap:5px;box-shadow:0 8px 20px -10px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap}" +
       ".callcard .callcta:hover{background:#f0fdfa!important}" +
-      ".callcard .callcta .ic{width:18px;height:18px}" +
+      ".callcard .callcta .ic{width:15px;height:15px}" +
       /* Full-screen call overlay */
       ".callov{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;z-index:2147483500;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:calc(10px + env(safe-area-inset-top,0px)) 16px calc(14px + env(safe-area-inset-bottom,0px));color:#f0fdfa;direction:inherit;overflow:hidden;background-color:#062626;" +
       "background-image:radial-gradient(110% 70% at 50% 10%,#158f83 0%,#0d4e4a 45%,#062626 100%)}" +
@@ -168,7 +169,7 @@
       "@keyframes callthink{0%,100%{transform:scaleY(.2);opacity:.4}50%{transform:scaleY(.6);opacity:.9}}" +
       ".callov.muted .callav{filter:grayscale(.35)}" +
       "@media (max-height:660px){.callavwrap{width:92px;height:92px}.callav{width:80px;height:80px;font-size:42px}.callname{font-size:18px}.callcap{font-size:13.5px}.calldock{padding:9px 14px 8px}#callov .callbtns button{width:48px;height:48px;min-height:48px!important}#callov .callbwrap.big button{width:58px;height:58px;min-height:58px!important}.callnote{display:none}}" +
-      "@media (max-width:360px){.callcard .callhead{gap:10px}.callcard .callav2{width:54px;height:54px;font-size:28px}#callov .callopt{flex:1 1 100%}}";
+      "@media (max-width:360px){.callcard .callhead{gap:7px}.callcard .callav2{width:34px;height:34px;font-size:17px}.callcard h2{font-size:13.5px}.callcard .callsub{font-size:10px}.callcard .callcta{padding:7px 10px!important;font-size:11.5px!important}#callov .callopt{flex:1 1 100%}}";
     d.head.appendChild(s);
   }
 
@@ -177,26 +178,16 @@
     var box = d.getElementById("callcard"); if (!box) return;
     css();
     var ok = paid(), past = lsGet(CK) || [], last = past[0], h;
-    var desc = T("ممرضة حقيقية الطابع بتتصل فيك عالتلفون: بتحكيك وبتسألك، وإنت بترد عليها بصوتك بس - حكي حر وطبيعي.",
-      "Une infirmière t'appelle : elle te parle et te questionne, tu réponds uniquement à la voix - une conversation libre et naturelle.");
-    if (!ok) {
-      h = '<div class="callhead"><span class="callav2" aria-hidden="true"><img src="assets/nurse-laila.jpg" alt=""><i class="calldot"></i></span><div class="calltx">';
-      h += '<h2>' + T("اتصال من ممرضة", "Appel d'une infirmière") + ' <span class="protag">PRO</span></h2>';
-      h += '<p class="callsub">' + NURSE + ' · ' + NURSE_ROLE + '</p>';
-      h += '<p class="small calldesc">' + desc + '</p>';
-      h += '<p class="callnote2">' + svg("lock") + ' ' + T("هيدي الميزة لمشتركي خطة الدفع فقط.", "Cette fonction est réservée aux abonnés Pro.") + '</p>';
-      h += '<button type="button" class="btn pri callcta" id="callpro">' + T("شوف خطة Pro", "Voir le plan Pro") + '</button>';
-      h += '</div></div>';
-    } else {
-      h = '<div class="callhead"><span class="callav2" aria-hidden="true"><img src="assets/nurse-laila.jpg" alt=""><i class="calldot"></i></span><div class="calltx">';
-      h += '<h2>' + T("اتصال من ممرضة", "Appel d'une infirmière") + ' <span class="protag">PRO</span></h2>';
-      h += '<p class="callsub">' + NURSE + ' · ' + NURSE_ROLE + ' <span class="callon2"><i></i>' + T("متاحة الآن", "Disponible") + '</span></p>';
-      h += '<p class="small calldesc">' + desc + '</p>';
-      h += '<div class="callchips"><span>🎙️ ' + T("صوت بس", "Voix seule") + '</span><span>🎯 ' + T("أسئلة وخيارات", "Choix interactifs") + '</span><span>⚡ ' + T("بدون كتابة", "Sans écrire") + '</span></div>';
-      if (last) h += '<p class="calllast">📞 ' + T("آخر مكالمة: ", "Dernier appel : ") + new Date(last.at).toLocaleDateString() + ' · ' + Math.max(1, Math.round(last.secs / 60)) + T(" دقيقة", " min") + '</p>';
-      h += '<button type="button" class="btn pri callcta" id="callgo">' + svg("phone") + T("اتصل بممرضة", "Appeler l'infirmière") + '</button>';
-      h += '</div></div>';
-    }
+    h = '<div class="callhead"><span class="callav2" aria-hidden="true"><img src="assets/nurse-laila.jpg" alt=""><i class="calldot"></i></span><div class="calltx">';
+    h += '<h2>' + T("اتصال من ممرضة", "Appel d'une infirmière") + ' <span class="protag">PRO</span></h2>';
+    h += '<p class="callsub">' + NURSE + ' · ' + NURSE_ROLE + (ok ? ' · 🎙️ ' + T("صوت بس", "Voix seule") + ' · ' + T("حكي حر", "Discussion libre") : '') + '</p>';
+    if (ok && last) h += '<p class="calllast">📞 ' + T("آخر مكالمة: ", "Dernier appel : ") + new Date(last.at).toLocaleDateString() + ' · ' + Math.max(1, Math.round(last.secs / 60)) + T(" دقيقة", " min") + '</p>';
+    if (!ok) h += '<p class="callnote2">' + svg("lock") + ' ' + T("لمشتركي خطة الدفع فقط.", "Réservé aux abonnés Pro.") + '</p>';
+    h += '</div>';
+    h += ok
+      ? '<button type="button" class="btn pri callcta" id="callgo">' + svg("phone") + T("اتصل", "Appeler") + '</button>'
+      : '<button type="button" class="btn pri callcta" id="callpro">' + T("شوف Pro", "Voir Pro") + '</button>';
+    h += '</div>';
     box.innerHTML = h;
     var b;
     if ((b = d.getElementById("callpro"))) b.onclick = function () { try { w.NursinPro.open(T("اتصال من ممرضة", "Appel d'une infirmière")); } catch (e) {} };
