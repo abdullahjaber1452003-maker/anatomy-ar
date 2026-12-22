@@ -2985,7 +2985,7 @@ test('🫧 Liquid Glass on EVERY page (Oct 31 2026 6:45 AM «هيدا الشي �
     assert.ok(css > st && st > -1, p + ': ui.css after style.css');
     if (h.includes('assets/tutor.css')) assert.ok(css > h.indexOf('assets/tutor.css'), p + ': after the page css');
     if (h.includes('assets/home.css')) assert.ok(css < h.indexOf('assets/home.css'), p + ': before home.css');
-    const js = h.indexOf('<script src="assets/ui.js?v=20261221a" defer></script>');
+    const js = h.indexOf('<script src="assets/ui.js?v=20261222b" defer></script>');
     assert.ok(js > -1 && js < h.indexOf('<script src="assets/nav.js'), p + ': ui.js before nav.js');
     if (h.includes('<script src="assets/home.js')) assert.ok(js < h.indexOf('<script src="assets/home.js'), p + ': ui.js before home.js');
     assert.strictEqual((h.match(/assets\/ui\.(css|js)\?v=/g) || []).length, 2, p + ': loaded once each');
@@ -4242,7 +4242,7 @@ test('🗂️ wiring: smooth fold css (light + dark through the glass tokens), �
   assert.ok(sc.includes('.gacc.open .gah .gcv{transform:rotate(180deg)}') && sc.includes('.gab[hidden]{display:none}'), 'fallback ☰ styles');
   assert.ok(uj.includes('href="reels.html" data-t="1"') && uj.includes('class="hzmid') && uj.includes('href="hifzi.html" data-t="3"') && uj.includes('data-hz="all" data-t="4"'), 'pill nav unchanged');
   for (const s of ['☰ القائمة', 'أدوات التعلّم', 'المجتمع', 'حسابي', 'الدروس']) assert.ok(fr.includes('"' + s + '"'), 'fr dictionary: ' + s);
-  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) { const h = read(p); assert.ok(h.includes('assets/ui.js?v=20261221a') && h.includes('assets/nav.js?v=20261221a'), p + ' cache tag'); }
+  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) { const h = read(p); assert.ok(h.includes('assets/ui.js?v=20261222b') && h.includes('assets/nav.js?v=20261221a'), p + ' cache tag'); }
 });
 
 // 🙋 «اسأل عثمان» (Nov 1 2026, 28q) — assets/ask.js under every question
@@ -8488,7 +8488,7 @@ test('#379 30s 🎬 bottom nav: «🎬 Reels» in the old «📚 المواد» 
   assert.ok(nav.indexOf('href="index.html" data-t="0"') < nav.indexOf('href="reels.html"') && nav.indexOf('href="reels.html"') < nav.indexOf('class="hzmid'), 'between الرئيسية and the raised عثمان');
   assert.ok(uj.includes('"reels.html": ["🎬", "Reels", "Reels", 1]') && uj.includes('["reels.html", "🎬", "Reels", "Reels"]'), 'page info + listed in «الكل»');
   assert.ok(uj.includes('function navTab() { var t = info().tab; return t === 1 && page !== "reels.html" ? -1 : t; }'), 'lesson pages do not light Reels');
-  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) assert.ok(read(p).includes('assets/ui.js?v=20261221a'), p + ' carries the shared nav');
+  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) assert.ok(read(p).includes('assets/ui.js?v=20261222b'), p + ' carries the shared nav');
 });
 test('#380 30s 🏠 home chip row = exactly «📚 المواد» + «🗺️ الخرائط الذهنية» + (31c) «💬 نقاش» (no «الكل», no subject chips); home order unchanged', () => {
   const hj = read('assets/home.js'), chips = hj.slice(hj.indexOf('function chipsHtml()'), hj.indexOf('function subsHtml()'));
@@ -8571,7 +8571,7 @@ test('#385 30t 💻 desktop side navigation: «🎬 Reels» right after الرئ
   assert.ok(uj.includes('|| page === "reels.html"));'), 'active on reels.html#r=…');
   const sn = uj.slice(uj.indexOf('function sideNav()'), uj.indexOf('function dkTopics()'));
   assert.ok(sn.includes('DKMAIN.forEach') && sn.includes('ALL[0].items.forEach') && sn.includes('"المواد"'), 'the «📚 المواد» subjects list stays in the side nav');
-  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) assert.ok(read(p).includes('assets/ui.js?v=20261221a'), p + ' takes the new side nav');
+  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) assert.ok(read(p).includes('assets/ui.js?v=20261222b'), p + ' takes the new side nav');
 });
 test('#386 30t 💻 Reels on a computer: desk.css rules only ≥1024 px, one wheel/trackpad swipe = one reel, ↑/↓ glide, phone untouched', () => {
   const css = read('assets/desk.css'), js = read('assets/reels.js'), rc = read('assets/reels.css');
@@ -9107,7 +9107,7 @@ test('#415 31f 📖 where he stopped (nursin_learn_v1), path steps that send him
   const lp = Ln.partOf('quality.html#q2-p3'); assert.ok(lp && lp.p === 3 && lp.s === 'quality'); assert.ok(Ln.partOf('rea.html#r1-p2').p === 2); assert.ok(Ln.partOf('quality.html#q1'));
   const pg = read('learn.html');
   assert.ok(!/adsbygoogle|ca-pub-|adsterra|class="adx|ad-slot/i.test(pg), 'no ads on learn.html');
-  assert.ok(pg.includes('<section id="ln-app"') && pg.indexOf('<script src="assets/partq-data.js?v=20261221a"') < pg.indexOf('<script src="assets/learn.js?v=20261221a"') && pg.indexOf('<script src="assets/quiz-data.js') < pg.indexOf('<script src="assets/learn.js'), 'bank + part map before learn.js');
+  assert.ok(pg.includes('<section id="ln-app"') && pg.indexOf('<script src="assets/partq-data.js?v=20261221a"') < pg.indexOf('<script src="assets/learn.js?v=20261222a"') && pg.indexOf('<script src="assets/quiz-data.js') < pg.indexOf('<script src="assets/learn.js'), 'bank + part map before learn.js');
   const lj = read('assets/learn.js'); assert.ok(lj.includes('"?embed=1&learn=1"') && lj.includes('target="_top">📄 '), 'the lesson read in a hidden frame without ads; «📄 افتح الدرس كامل»');
   assert.ok(read('assets/theme.js').includes('html.nzemb .hznav,html.nzemb .dsnudge{display:none!important}'), 'inside the sheet: no floating nav over «التالي», no 💬 nudge');
   assert.ok(read('assets/discuss.js').includes('pg === "learn.html") return;'), 'no 💬 nudge on learn.html');

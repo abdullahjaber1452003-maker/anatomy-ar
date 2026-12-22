@@ -68,11 +68,14 @@
       ".hmg[open] .hmch2{transform:rotate(180deg)}" +
       ".hmg .hmgb{display:grid;gap:8px;padding:0 2px 10px}" +
       ".hmg .hmgb > *{margin:0}" +
-      "body.hm-pending #trio-mob-root{opacity:0}";
+      "body.hm-pending #trio-mob-root{opacity:0}" +
+      ".hmquick{display:flex;gap:7px;margin:10px 0 2px;flex-wrap:wrap}" +
+      ".hmquick a{flex:1;min-width:0;text-align:center;text-decoration:none;font-size:12px;font-weight:800;color:#115e59;background:#fff;border:1px solid rgba(15,118,110,.18);border-radius:999px;padding:7px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}";
     (d.head || d.documentElement).appendChild(s);
   }
   function apply() {
     css();
+    quickUI();
     rxUI();
     pathUI();
     levelUI();
@@ -119,6 +122,14 @@
     done();
   }
   function done() { d.body.classList.remove("hm-pending"); }
+  /* the 3 stations above everything: level · tools · my memory */
+  function quickUI() {
+    var main = d.getElementById("main"); if (!main || d.getElementById("hmquick")) return;
+    var row = d.createElement("div");
+    row.className = "hmquick"; row.id = "hmquick";
+    row.innerHTML = '<a href="level.html">🎯 مستواك</a><a href="tools.html">🧩 الأدوات</a><a href="hifzi.html">🗺️ حفظي</a>';
+    main.insertBefore(row, main.firstChild);
+  }
   /* «كل الدورات» led to the courses page; the student expects all subjects - open the subjects group in place */
   function syncSubsLink() {
     var a = d.querySelector(".trio-sechd a");

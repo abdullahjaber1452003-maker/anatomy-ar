@@ -1,6 +1,6 @@
 /* 🫧 nursin UI shell — the «Liquid Glass» design on EVERY page (Abdullah, Oct 31 2026 6:45 AM: «المفروض هيدا الشي يتم على الكل… بس افقس
    على الاستاذ عثمان بترجع بيطلعلي الشكل القديم… بدنا هالشي يتم كل النظام»). Loaded on all pages (before home.js on the home page).
-     ① the floating glass pill nav: الرئيسية · المواد · raised «عثمان» · حفظي · «الكل», with the sliding glass bubble on the CURRENT page's tab
+     ① the floating glass pill nav: الرئيسية · Reels · raised «نتناقش» · المواد · أنا, with the sliding glass bubble on the CURRENT page's tab
         (lesson pages → المواد, the tutor → the raised button, everything else → «الكل»). It hides while scrolling down and comes back on the
         way up, and stays away during an active quiz / game / live round, flashcards, a patient case, the search and while typing.
      ② the compact glass header on inner pages: back (RTL ›) · page title · the page's own buttons (🔎, ✅ goals, 🔔, دخول) · the avatar,
@@ -376,8 +376,8 @@
       '<a class="hzt" href="index.html" data-t="0"' + cur(0) + '><span class="g" aria-hidden="true">🏠</span><span>' + T("الرئيسية", "Accueil") + "</span></a>" +
       '<a class="hzt" href="reels.html" data-t="1"' + cur(1) + '><span class="g" aria-hidden="true">🎬</span><span>Reels</span></a>' +   // 🎬 30s: Reels in the old «المواد» slot (subjects: the home's «📚 المواد» chip / «الكل»)
       '<a class="hzmid' + (tab === 2 ? " on" : "") + '" href="chat.html" aria-label="' + T("تعالوا نتناقش", "On discute") + '"' + cur(2) + '><span class="g" aria-hidden="true">💬</span><span>' + T("نتناقش", "Discuter") + "</span></a>" +
-      '<a class="hzt" href="hifzi.html" data-t="3"' + cur(3) + '><span class="g" aria-hidden="true">🔁</span><span>' + T("حفظي", "Mémoire") + "</span></a>" +
-      '<button class="hzt" type="button" data-hz="all" data-t="4"' + cur(4) + '><span class="g" aria-hidden="true">' + GRID + "</span><span>" + T("الكل", "Tout") + "</span></button></nav>";
+      '<button class="hzt" type="button" data-hz="learn"><span class="g" aria-hidden="true">📚</span><span>' + T("المواد", "Matières") + "</span></button>" +
+      '<a class="hzt" href="me.html" data-t="4"' + cur(4) + '><span class="g" aria-hidden="true">👤</span><span>' + T("أنا", "Moi") + "</span></a></nav>";
   }
   var nav = null;
   function blobTo(t) {
