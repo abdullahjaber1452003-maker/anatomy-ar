@@ -83,6 +83,7 @@
       { i: "🎯", t: T("كويز المادة", "Quiz de la matière"), s: T("أسئلة مع شرح بعد كل جواب", "Questions avec correction"), href: quizHref(tp), tag: T("فعّال", "Efficace"), hot: true },
       { i: "🧪", t: T("امتحانات LT", "Examens LT"), s: T("أسئلة LT بأساليب الامتحان", "Questions style LT"), href: "lt-exams.html" },
       { i: "👨‍🏫", t: T("اسأل عثمان", "Demander à Osman"), s: T("شرح فوري باللبناني مع المصطلحات الفرنسية", "Explication en libanais + termes français"), href: "tutor.html" },
+      { i: "🎓", t: T("شرح معمّق", "Explication approfondie"), s: T("اسأل الأساتذة: إيفي، عصام، عثمان", "Demande à un professeur"), href: "deep.html?s=" + encodeURIComponent(tp), hot: true },
       { i: "💬", t: T("نقاش الدرس", "Discussion"), s: T("احكي مع الطلاب والأستاذ عن هالدرس", "Avec les élèves et le professeur"), href: "discuss.html" },
       { i: "📓", t: T("ملاحظاتي", "Mes notes"), s: T("كل شي كتبته وراجعته", "Tout ce que tu as écrit"), href: "notes.html" },
       { i: "📅", t: T("خطة الامتحان", "Plan d'examen"), s: T("رتّب دراستك عالامتحان", "Organise ta révision"), href: "exam-prep.html" }
