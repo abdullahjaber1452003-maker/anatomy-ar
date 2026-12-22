@@ -205,7 +205,7 @@
       s.busy50=false;
       if(state!==s||s.i!==i0)return;
       var row=root.querySelector('.p50row');
-      if(!r||!r.ok){if(row)row.innerHTML='<small>⚠️ '+((r&&r.msg)||'ما زبط، جرّب كمان مرّة')+'</small>';return;}
+      if(!r||!r.ok){if(row)row.innerHTML='<small>⚠️ '+esc(String((r&&r.msg)||'ما زبط، جرّب كمان مرّة'))+'</small>';return;}
       s.used50=true;var q=s.qs[s.i],wr=[];var aa=ansArr(q);q.o.forEach(function(o,k){if(aa.indexOf(k)<0)wr.push(k);});
       shuffle(wr);wr.slice(0,q.o.length>=4?2:1).forEach(function(k){var o=root.querySelector('.opt[data-k="'+k+'"]');if(o){o.disabled=true;o.classList.add('gone');}});
       if(row)row.innerHTML='<small>✂️ انحذف '+(q.o.length>=4?'جوابين غلط':'جواب غلط')+(r.left!=null?' · باقيلك '+r.left:'')+'</small>';
