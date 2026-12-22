@@ -79,7 +79,7 @@
       ".callcard .calldesc{margin:0 0 10px;font-size:13.5px;line-height:1.75;color:rgba(240,253,250,.88)!important}" +
       ".callcard .callchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}" +
       ".callcard .callchips span{font-size:11.5px;font-weight:600;color:#d1fae5;background:rgba(255,255,255,.11);border:1px solid rgba(255,255,255,.12);padding:3px 9px;border-radius:999px}" +
-      ".callcard .calllast{margin:2px 0 0;font-size:10.5px;color:rgba(240,253,250,.72)}" +
+      ".callcard .calllast{margin:2px 0 0;font-size:10.5px;color:rgba(240,253,250,.72);text-decoration:none;display:inline-block}" +
       ".callcard .callnote2{margin:2px 0 0;font-size:11px;color:#fde68a;display:flex;align-items:center;gap:4px}" +
       ".callcard .callnote2 .ic{width:13px;height:13px}" +
       ".callcard .callcta{flex:none;background:#fff!important;color:#0f766e!important;border:0!important;font-weight:800!important;font-size:12.5px!important;border-radius:999px!important;padding:8px 13px!important;display:inline-flex!important;align-items:center;gap:5px;box-shadow:0 8px 20px -10px rgba(0,0,0,.45);cursor:pointer;white-space:nowrap}" +
@@ -181,7 +181,7 @@
     h = '<div class="callhead"><span class="callav2" aria-hidden="true"><img src="assets/nurse-laila.jpg" alt=""><i class="calldot"></i></span><div class="calltx">';
     h += '<h2>' + T("اتصال من ممرضة", "Appel d'une infirmière") + ' <span class="protag">PRO</span></h2>';
     h += '<p class="callsub">' + NURSE + ' · ' + NURSE_ROLE + (ok ? ' · 🎙️ ' + T("صوت بس", "Voix seule") + ' · ' + T("حكي حر", "Discussion libre") : '') + '</p>';
-    if (ok && last) h += '<p class="calllast">📞 ' + T("آخر مكالمة: ", "Dernier appel : ") + new Date(last.at).toLocaleDateString() + ' · ' + Math.max(1, Math.round(last.secs / 60)) + T(" دقيقة", " min") + '</p>';
+    if (ok && last) h += '<a class="calllast" href="calls.html">📞 ' + T("آخر مكالمة: ", "Dernier appel : ") + new Date(last.at).toLocaleDateString() + ' · ' + Math.max(1, Math.round(last.secs / 60)) + T(" دقيقة", " min") + (last.sum ? ' · ' + T("فيها ملخص", "résumé") : "") + ' ‹</a>';
     if (!ok) h += '<p class="callnote2">' + svg("lock") + ' ' + T("لمشتركي خطة الدفع فقط.", "Réservé aux abonnés Pro.") + '</p>';
     h += '</div>';
     h += ok
@@ -1423,9 +1423,11 @@
     clearInterval(tickT); tickT = 0;
     relWakeLock();
     var secs = st === "live" ? Math.max(1, Math.round((Date.now() - t0) / 1000)) : 0;
+    var entry = null;
     if (st === "live" && log.length) {
       var past = lsGet(CK) || [];
-      past.unshift({ at: Date.now(), secs: secs, turns: log.filter(function (x) { return x.who === "me"; }).length, log: log.slice(-60) });
+      entry = { at: Date.now(), secs: secs, turns: log.filter(function (x) { return x.who === "me"; }).length, log: log.slice(-60) };
+      past.unshift(entry);
       lsSet(CK, past.slice(0, KEEP));
     }
     st = "idle"; curPhase = ""; btnsMode = ""; muteTts = false;
@@ -1434,6 +1436,43 @@
     d.body.classList.remove("callon");
     liveClear();
     render();
+    if (entry) summarize(entry);
+  }
+
+  /* after hang-up: a short summary of the call (what you talked about, the key medical point, a new word)
+     saved into the same history entry - the call is already closed, so a failure is silent */
+  function summarize(entry) {
+    if (!w.fetch || !entry || !entry.log || entry.log.length < 2) return;
+    var lines = [];
+    for (var i = 0; i < entry.log.length; i++) {
+      var m = entry.log[i];
+      if (!m || !m.t) continue;
+      lines.push((m.who === "me" ? "الطالب: " : (m.who === "sys" ? "(ملاحظة): " : "ليلى: ")) + m.t);
+    }
+    var body = lines.join("\n").slice(0, 2600);
+    if (body.length < 20) return;
+    var ctl = w.AbortController ? new AbortController() : null;
+    var to = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) {} }, 25000);
+    fetch(API, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        kind: "summary",
+        messages: [{ role: "user", text: "هيدي محادثة مكالمة تعليمية مع ممرضة:\n" + body }],
+        context: "أنت بتلخّص مكالمة تعليمية لممرضة. رجّع ملخص قصير جداً بالعربي اللبناني: ٢-٤ نقاط قصيرة - عن شو حكيتوا، أهم معلومة طبية، وكلمة جديدة إذا في. بلا ماركداون وبلا رموز."
+      }),
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (r) {
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.json();
+    }).then(function (j) {
+      clearTimeout(to);
+      var t = String((j && j.text) || "").trim();
+      if (!t || t.indexOf("صار في مشكلة") === 0) return;
+      var cur = lsGet(CK) || [];
+      for (var k = 0; k < cur.length; k++) if (cur[k] && cur[k].at === entry.at) { cur[k].sum = t.slice(0, 700); break; }
+      lsSet(CK, cur);
+      if (st === "idle") render();
+    }).catch(function () { clearTimeout(to); });
   }
 
   function boot() {
