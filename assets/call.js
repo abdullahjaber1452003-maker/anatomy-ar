@@ -568,10 +568,14 @@
     var entry = { promise: null };
     var ctl = w.AbortController ? new AbortController() : null;
     var to = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) {} }, 16000);
-    entry.promise = fetch(VOICE_API, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: text, lang: lang, rate: speed }),
-      signal: ctl ? ctl.signal : undefined
+    entry.promise = aiToken().then(function (tok) {
+      var hd = { "Content-Type": "application/json" };
+      if (tok) hd.Authorization = "Bearer " + tok;
+      return fetch(VOICE_API, {
+        method: "POST", headers: hd,
+        body: JSON.stringify({ text: text, lang: lang, rate: speed }),
+        signal: ctl ? ctl.signal : undefined
+      });
     }).then(function (r) {
       if (!r.ok) throw new Error("tts " + r.status);
       return r.arrayBuffer();
@@ -773,11 +777,21 @@
       try { var ret = c.decodeAudioData(ab, ok, bad); if (ret && ret.then) ret.then(ok, bad); } catch (e) { bad(e); }
     });
   }
+  /* the voice endpoint only answers a signed-in student (Firebase ID token) */
+  function aiToken() {
+    var A = w.NursinFB;
+    try { if (A && A.user && A.user.getIdToken) return A.user.getIdToken().then(function (t) { return String(t || ""); }, function () { return ""; }); } catch (e) {}
+    return Promise.resolve("");
+  }
   function ttsPart(text, c, ctl) {
-    return fetch(VOICE_API, {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: text, lang: FR() ? "fr" : "ar", rate: speed }),
-      signal: ctl ? ctl.signal : undefined
+    return aiToken().then(function (tok) {
+      var hd = { "Content-Type": "application/json" };
+      if (tok) hd.Authorization = "Bearer " + tok;
+      return fetch(VOICE_API, {
+        method: "POST", headers: hd,
+        body: JSON.stringify({ text: text, lang: FR() ? "fr" : "ar", rate: speed }),
+        signal: ctl ? ctl.signal : undefined
+      });
     }).then(function (r) {
       if (!r.ok) throw new Error("tts " + r.status);
       return r.arrayBuffer();
