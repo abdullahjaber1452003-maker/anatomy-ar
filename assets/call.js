@@ -800,21 +800,24 @@
       });
     });
   }
-  function playParts(text, my, cb) {
+  function makePartsPlayer(my, cb) {
+    /* ordered per-sentence voice: parts are pushed while the reply is still arriving, fetched in parallel,
+       and scheduled strictly in order (one in flight at a time so a faster later sentence never jumps ahead). */
     var c = voiceAC;
-    if (!c || typeof c.decodeAudioData !== "function" || typeof fetch !== "function") return cb(false);
-    var parts = speechParts(text);
-    if (!parts.length) return cb(true);
     var ctl = w.AbortController ? new AbortController() : null;
     voiceAbort = ctl;
-    var done = false, started = false;
-    var firstTimer = setTimeout(function () {
-      if (!started && !done) { try { if (ctl) ctl.abort(); } catch (e) {} finish(false); }
-    }, 12000);
-    var absTimer = setTimeout(function () {
-      try { if (ctl) ctl.abort(); } catch (e) {}
-      finish(started);
-    }, 75000);
+    var jobs = [], idx = 0, started = false, ended = false, done = false, inflight = false;
+    var firstTimer = 0, absTimer = 0;
+    function timers() {
+      if (firstTimer) return;
+      firstTimer = setTimeout(function () {
+        if (!started && !done) { try { if (ctl) ctl.abort(); } catch (e) {} finish(false); }
+      }, 14000);
+      absTimer = setTimeout(function () {
+        try { if (ctl) ctl.abort(); } catch (e) {}
+        finish(started);
+      }, 90000);
+    }
     function finish(ok) {
       if (done) return; done = true;
       clearTimeout(firstTimer); clearTimeout(absTimer);
@@ -824,33 +827,50 @@
     if (ctl && ctl.signal) ctl.signal.addEventListener("abort", function () {
       if (my !== speakTok) { done = true; clearTimeout(firstTimer); clearTimeout(absTimer); if (voiceAbort === ctl) voiceAbort = null; }
     });
-    var jobs = parts.map(function (p) {
-      var j = ttsPartRetry(p, c, ctl);
-      j.catch(function () {});
-      return j;
-    });
-    var idx = 0;
     function next() {
-      if (done || my !== speakTok) return;
-      if (idx >= parts.length) {
+      if (done || my !== speakTok || inflight) return;
+      if (idx >= jobs.length) {
+        if (!ended) return;
         if (!started) return finish(false);
         waitDrain(my, function () { finish(true); });
         return;
       }
-      var k = idx++;
-      jobs[k].then(function (buf) {
+      inflight = true;
+      var job = jobs[idx++];
+      job.then(function (buf) {
+        inflight = false;
         if (done || my !== speakTok) return;
         if (!buf) return finish(started);
         scheduleBuffer(buf); started = true;
         next();
       }, function () {
+        inflight = false;
         if (done || my !== speakTok) return;
         if (!started) return finish(false);
         cap("sys", T("كمّلنا الجملة اللي وصلت، عيديلي آخر شي إذا بدك.", "La fin de la phrase n'est pas arrivée, redis-moi la fin si tu veux."));
         waitDrain(my, function () { finish(true); });
       });
     }
-    next();
+    return {
+      add: function (text) {
+        if (done || !c || !text) return;
+        timers();
+        var j = ttsPartRetry(text, c, ctl);
+        j.catch(function () {});
+        jobs.push(j);
+        next();
+      },
+      end: function () { ended = true; next(); }
+    };
+  }
+  function playParts(text, my, cb) {
+    var c = voiceAC;
+    if (!c || typeof c.decodeAudioData !== "function" || typeof fetch !== "function") return cb(false);
+    var parts = speechParts(text);
+    if (!parts.length) return cb(true);
+    var pl = makePartsPlayer(my, cb);
+    for (var i = 0; i < parts.length; i++) pl.add(parts[i]);
+    pl.end();
   }
   function playVoice(text, my, pre, cb) {
     nextAt = 0; voiceHasAudio = false;
@@ -1051,16 +1071,197 @@
     var gen = callGen, turn = ++turnTok;
     busy = true; updateBtns();
     setState(T("عم تفكّر…", "Elle réfléchit…"), "think");
-    aiReply(gen, turn).then(function (raw) {
-      if (gen !== callGen || turn !== turnTok || st !== "live") return;
-      var parsed = parseChoices(raw || T(FAIL_AR, FAIL_FR));
-      var txt = parsed.text || T(FAIL_AR, FAIL_FR);
-      hist.push({ role: "assistant", text: txt });
+    var shown = "", hold = "", opts = null, my = 0, player = null, capP = null;
+
+    function alive() { return gen === callGen && turn === turnTok && st === "live"; }
+    function afterSpeak() {
+      if (!alive()) return;
+      busy = false; updateBtns(); armIdle();
+    }
+    function capPush(txt) {
+      var c = el("callcap"); if (!c || !txt) return;
+      if (!capP) {
+        capP = d.createElement("p");
+        var b = d.createElement("b"); b.className = "who"; b.textContent = NURSE + ": ";
+        capP.appendChild(b);
+        c.appendChild(capP);
+      }
+      capP.appendChild(d.createTextNode(txt));
+      c.scrollTop = c.scrollHeight;
+    }
+    var split = streamSplitter(function (part) {
+      part = clean(part);
+      if (!part || !alive()) return;
+      if (!player && !muteTts) {
+        my = ++speakTok;
+        speaking = true; micHold = true; micPause();
+        setState(T("بتحكي…", "Elle parle…"), "speak");
+        player = makePartsPlayer(my, function (ok) {
+          if (my !== speakTok) return;
+          speaking = false; micHold = false;
+          if (listening) setState(T("بسمعك… احكي", "Je t'écoute…"), "listen"); else setState("", "live");
+          setTimeout(function () { if (my === speakTok) micResume(); }, 450);
+          if (!ok) legacy();
+          afterSpeak();
+        });
+      }
+      if (player) player.add(part);
+    }, function () {
+      if (player) player.end();
+      else if (alive()) {
+        if (muteTts) setState(T("ردّت ليلى (الصوت مكتوم)", "Laila a répondu (son coupé)"), listening ? "listen" : "live");
+        afterSpeak();
+        setTimeout(function () { if (alive()) micResume(); }, 280);
+      }
+    });
+    function legacy() {
+      if (!shown || muteTts) return;
+      cap("sys", T("الصوت الجديد ما وصل، رح كمّل بصوت احتياطي.", "La nouvelle voix n'est pas disponible, je passe au son de secours."));
+      voxSayAll(shown, my, function () {});
+    }
+    function finishText() {
+      var parsed = parseChoices(shown);
+      shown = parsed.text || shown;
+      if (parsed.opts.length) opts = parsed.opts;
+      updateLessonLink(shown);
+      showOpts(opts || []);
+      hist.push({ role: "assistant", text: shown });
       if (hist.length > KEEP_MSG) hist = hist.slice(-KEEP_MSG);
-      speak(txt, function () {
-        if (gen !== callGen || turn !== turnTok) return;
-        busy = false; updateBtns(); armIdle();
-      }, null, parsed.opts);
+      log.push({ who: "nurse", t: shown });
+    }
+    function feed(delta) {
+      hold += delta;
+      var out = "";
+      for (;;) {
+        var open = hold.indexOf("[[");
+        if (open < 0) {
+          if (hold.charAt(hold.length - 1) === "[") { out += hold.slice(0, -1); hold = "["; }
+          else { out += hold; hold = ""; }
+          break;
+        }
+        out += hold.slice(0, open);
+        var close = hold.indexOf("]]", open + 2);
+        if (close < 0) { hold = hold.slice(open); break; }
+        if (opts === null) {
+          opts = [];
+          var bits = hold.slice(open + 2, close).split("|");
+          for (var i = 0; i < bits.length; i++) { var tx = bits[i].replace(/^\s+|\s+$/g, ""); if (tx) opts.push(tx); }
+        }
+        hold = hold.slice(close + 2);
+      }
+      if (!out) return;
+      shown += out;
+      capPush(out);
+      split.push(out + " ");
+    }
+    function attempt(n) {
+      aiStream(gen, turn, feed).then(function () {
+        if (!alive()) return;
+        if (hold) { var rest = hold.replace(/\[\[[\s\S]*$/, ""); hold = ""; if (rest) { shown += rest; capPush(rest); split.push(rest); } }
+        shown = clean(shown);
+        if (!shown || busyText(shown)) throw new Error("empty");
+        split.end();
+        finishText();
+      }).catch(function () {
+        if (!alive()) return;
+        if (!shown && n < 2) { setTimeout(function () { if (alive()) attempt(n + 1); }, 280); return; }
+        if (shown) { split.end(); finishText(); return; }
+        /* no streaming at all (very old browser / worker): one plain request, then speak it whole */
+        aiReply(gen, turn).then(function (raw) {
+          if (!alive()) return;
+          var txt = clean(raw || "");
+          if (!txt || busyText(txt)) {
+            speak(T(FAIL_AR, FAIL_FR), function () { if (alive()) { busy = false; updateBtns(); armIdle(); } });
+            return;
+          }
+          var parsed = parseChoices(txt);
+          hist.push({ role: "assistant", text: parsed.text || txt });
+          if (hist.length > KEEP_MSG) hist = hist.slice(-KEEP_MSG);
+          speak(parsed.text || txt, function () {
+            if (gen !== callGen || turn !== turnTok) return;
+            busy = false; updateBtns(); armIdle();
+          }, null, parsed.opts);
+        });
+      });
+    }
+    attempt(1);
+  }
+  function streamSplitter(onPart, onEnd) {
+    /* cuts streamed text into speakable parts (sentence ends first, then clauses / spaces near 170 chars);
+       tiny fragments wait for the next sentence so her melody stays natural. */
+    var buf = "", carry = "";
+    function take(final) {
+      for (;;) {
+        var s = buf, cut = -1, i, j;
+        if (!s) return;
+        if (final) cut = s.length;
+        else {
+          for (i = 0; i < s.length; i++) {
+            if (".?!؟…\n".indexOf(s.charAt(i)) >= 0) {
+              j = i + 1;
+              while (j < s.length && ".?!؟…\n\"'”’»)]}".indexOf(s.charAt(j)) >= 0) j++;
+              cut = j; i = j - 1;
+            }
+          }
+          if (cut < 0 && s.length > 170) {
+            for (i = 170; i > 60; i--) { if (".!?؟…،,;؛\n ".indexOf(s.charAt(i - 1)) >= 0) { cut = i; break; } }
+          }
+        }
+        if (cut <= 0) return;
+        var piece = s.slice(0, cut).trim();
+        buf = s.slice(cut);
+        if (!piece) continue;
+        if (carry) { piece = carry + " " + piece; carry = ""; }
+        if (!final && piece.length < 16) { carry = piece; continue; }
+        onPart(piece);
+      }
+    }
+    return {
+      push: function (t) { buf += t; take(false); },
+      end: function () { if (carry) { buf = carry + " " + buf; carry = ""; } take(true); onEnd(); }
+    };
+  }
+  function aiStream(gen, turn, onDelta) {
+    var ctl = w.AbortController ? new AbortController() : null;
+    aiCtl = ctl;
+    var to = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) {} }, 30000);
+    return fetch(API, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ messages: hist.slice(-8), context: buildContext(), stream: true }),
+      signal: ctl ? ctl.signal : undefined
+    }).then(function (r) {
+      if (!r.ok) throw new Error("http " + r.status);
+      var ct = (r.headers.get("content-type") || "").toLowerCase();
+      if (!r.body || typeof r.body.getReader !== "function" || ct.indexOf("event-stream") < 0 || !w.TextDecoder) throw new Error("no stream");
+      var reader = r.body.getReader(), dec = new w.TextDecoder("utf-8"), buf = "", full = "";
+      function pump() {
+        return reader.read().then(function (res) {
+          if (res.done) return full;
+          if (gen !== callGen || turn !== turnTok) { try { reader.cancel(); } catch (e) {} return full; }
+          buf += dec.decode(res.value, { stream: true }).replace(/\r\n/g, "\n");
+          var i;
+          while ((i = buf.indexOf("\n\n")) >= 0) {
+            var evt = buf.slice(0, i); buf = buf.slice(i + 2);
+            var lines = evt.split("\n");
+            for (var li = 0; li < lines.length; li++) {
+              var line = lines[li];
+              if (line.indexOf("data:") !== 0) continue;
+              var data = line.slice(5).trim();
+              if (!data || data === "[DONE]") continue;
+              var j; try { j = JSON.parse(data); } catch (e) { continue; }
+              if (j && j.d) { full += j.d; onDelta(j.d); }
+            }
+          }
+          return pump();
+        });
+      }
+      return pump();
+    }).then(function (txt) {
+      clearTimeout(to); if (aiCtl === ctl) aiCtl = null;
+      return txt;
+    }, function (err) {
+      clearTimeout(to); if (aiCtl === ctl) aiCtl = null;
+      throw err;
     });
   }
   function buildContext() {
