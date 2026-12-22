@@ -5,7 +5,7 @@
    re-render while remembering whether the tray was open. */
 (function (w, d) {
   "use strict";
-  var OPEN = false;
+  var OPEN = false, PATH_OPEN = false;
   var SEL = [".trio-mob-actions", ".trio-mob-subacts", "#trio-weekly-card", ".trio-mob-trio", ".trio-mob-trap", ".trio-allsubs"];
   function css() {
     if (d.getElementById("hmtcss")) return;
@@ -24,13 +24,29 @@
       /* the subjects: one compact horizontal strip instead of two rows of big cards */
       ".trio-subgrid{display:flex!important;grid-template-columns:none!important;overflow-x:auto!important;gap:8px!important;padding-bottom:4px;scrollbar-width:none;scroll-snap-type:x proximity}" +
       ".trio-subgrid::-webkit-scrollbar{display:none}" +
-      ".trio-subgrid .trio-sc{flex:0 0 168px!important;min-width:168px!important;scroll-snap-align:start}";
+      ".trio-subgrid .trio-sc{flex:0 0 168px!important;min-width:168px!important;scroll-snap-align:start}" +
+      /* مسار اليوم: a slim progress strip, and the full path opens as its own page */
+      ".hmpath{width:100%;display:flex;align-items:center;gap:10px;border:1px solid rgba(15,118,110,.18);background:#fff;border-radius:16px;padding:9px 11px;margin:12px 0;font-family:inherit;cursor:pointer;text-align:start;box-shadow:0 10px 22px -22px rgba(15,23,42,.5);-webkit-tap-highlight-color:transparent}" +
+      ".hmpath .hmpg{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:800;color:#0f766e;background:#e2f0ed;position:relative}" +
+      ".hmpath .hmpg i{position:absolute;inset:3px;border-radius:50%;background:#fff;display:grid;place-items:center;font-style:normal;font-size:11.5px;font-weight:800;color:#0f766e}" +
+      ".hmpath .hmtx{flex:1;min-width:0}" +
+      ".hmpath .hmtx b{display:block;font-size:13.5px;line-height:1.35}" +
+      ".hmpath .hmtx small{display:block;color:#64748b;font-size:10.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      ".hmpath .hmgo{flex:none;font-size:11px;font-weight:800;color:#0f766e;background:#dcf5ef;border-radius:999px;padding:5px 10px}" +
+      "body.hmpath-closed #path{display:none!important}" +
+      "body.hmpath-open{overflow:hidden}" +
+      "body.hmpath-open #path{position:fixed;inset:0;z-index:2147483200;overflow-y:auto;-webkit-overflow-scrolling:touch;background:var(--hd,#f2fbf8);margin:0;padding:8px 14px calc(22px + env(safe-area-inset-bottom));box-sizing:border-box}" +
+      ".hmpath-back{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:9px;padding:6px 0 10px;background:var(--hd,#f2fbf8)}" +
+      ".hmpath-back .hmpath-x{width:34px;height:34px;flex:none;border-radius:11px;border:1px solid rgba(15,118,110,.22);background:#fff;font-family:inherit;font-size:17px;line-height:1;color:#0f766e;cursor:pointer}" +
+      ".hmpath-back b{font-size:15px}" +
+      ".hmpath-back .hmpg2{margin-inline-start:auto;font-size:11px;font-weight:800;color:#0f766e;background:#dcf5ef;border-radius:999px;padding:2px 9px}";
     (d.head || d.documentElement).appendChild(s);
   }
   function apply() {
+    css();
+    pathUI();
     var box = d.getElementById("trio-mob-root");
     if (!box) return;
-    css();
     if (box.querySelector(".hmtray")) return;
     var nodes = [];
     SEL.forEach(function (sel) { var n = box.querySelector(sel); if (n && n.parentNode === box) nodes.push(n); });
@@ -55,6 +71,51 @@
       head.setAttribute("aria-expanded", OPEN ? "true" : "false");
     });
   }
+  function pathInfo(p) {
+    var h = p.querySelector(".hzph"), rg = h && h.querySelector(".hzrg"), tx = h && h.querySelector(".tx");
+    var pg = rg ? rg.textContent.replace(/\s+/g, " ").trim() : "";
+    var sub = tx ? tx.textContent.replace(/\s+/g, " ").trim().replace(/^🧭\s*/, "").replace(/^مسار اليوم\s*/, "") : "";
+    return { pg: pg || "🧭", sub: sub };
+  }
+  function pathUI() {
+    var p = d.getElementById("path");
+    if (!p) return;
+    var info = pathInfo(p);
+    var strip = d.getElementById("hmpath");
+    if (!strip) {
+      strip = d.createElement("button");
+      strip.type = "button"; strip.id = "hmpath"; strip.className = "hmpath";
+      strip.innerHTML = '<span class="hmpg"><i></i></span><span class="hmtx"><b>🧭 مسار اليوم</b><small></small></span><span class="hmgo">افتح ‹</span>';
+      p.parentNode.insertBefore(strip, p);
+      strip.addEventListener("click", function () { setPathOpen(true); });
+    }
+    var pgEl = strip.querySelector(".hmpg i");
+    if (pgEl && pgEl.textContent !== info.pg) pgEl.textContent = info.pg;
+    var ring = strip.querySelector(".hmpg"), m = /(\d+)\s*\/\s*(\d+)/.exec(info.pg);
+    if (ring && m && +m[2] > 0) {
+      var pct = Math.max(0, Math.min(100, Math.round(100 * (+m[1]) / (+m[2]))));
+      ring.style.background = "conic-gradient(#14b8a6 0 " + pct + "%, #e2f0ed " + pct + "% 100%)";
+    }
+    var sm = strip.querySelector(".hmtx small");
+    if (sm) sm.textContent = info.sub || "خطواتك اليومية: درس بعد درس";
+    d.body.classList.toggle("hmpath-closed", !PATH_OPEN);
+    d.body.classList.toggle("hmpath-open", PATH_OPEN);
+    if (PATH_OPEN && !p.querySelector(".hmpath-back")) {
+      var bar = d.createElement("div");
+      bar.className = "hmpath-back";
+      bar.innerHTML = '<button type="button" class="hmpath-x" aria-label="رجوع">‹</button><b>🧭 مسار اليوم</b><span class="hmpg2"></span>';
+      p.insertBefore(bar, p.firstChild);
+      bar.querySelector(".hmpath-x").addEventListener("click", function () { setPathOpen(false); });
+    }
+    var pg2 = p.querySelector(".hmpath-back .hmpg2");
+    if (pg2) pg2.textContent = info.pg;
+  }
+  function setPathOpen(on) {
+    PATH_OPEN = on;
+    pathUI();
+    if (on) { try { w.scrollTo(0, 0); } catch (e) {} }
+  }
+
   function boot() {
     var tries = 0;
     (function seek() {
