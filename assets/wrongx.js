@@ -191,7 +191,7 @@
       "الإجابة الصحيحة هي: (" + L.charAt(q.a) + ") " + q.o[q.a] + ".\n" +
       (q.x ? ("الشرح بالموقع: " + q.x + "\n") : "") +
       "بشكل مختصر وواضح بالعربي اللبناني (وبلا نجوم **):\n1) ليش وكيف الخيار الصحيح (" + L.charAt(q.a) + ") هو الصح سريرياً؟\n2) ليش كل خيار تاني غلط أو مش الأنسب بهالحالة بالذات؟\n3) 💡 علامة سريعة ما بتنساها بالامتحان.";
-    w.fetch(api, {
+    w.NursinAIFetch(api, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: [{ role: "user", text: prompt }], context: (w.Osman && w.Osman.personaPlain) ? w.Osman.personaPlain() : "أنت أستاذ تمريض LT بلبنان." })

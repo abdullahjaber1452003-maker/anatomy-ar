@@ -617,7 +617,7 @@ async function askTutor(prompt) {
   const once = async () => {
     const ctl = "AbortController" in window ? new AbortController() : null, t = setTimeout(() => ctl && ctl.abort(), AI_TIMEOUT);
     try {
-      const r = await fetch(TUTOR_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", text: prompt }], context: "جاوب بس JSON." }), signal: ctl ? ctl.signal : undefined });
+      const r = await NursinAIFetch(TUTOR_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", text: prompt }], context: "جاوب بس JSON." }), signal: ctl ? ctl.signal : undefined });
       if (!r.ok) throw new Error("HTTP " + r.status);
       const j = await r.json(), plan = parsePlan(j && j.text, window.QUIZ);
       if (!plan) throw new Error("no plan");

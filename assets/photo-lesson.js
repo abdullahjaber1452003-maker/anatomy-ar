@@ -136,7 +136,7 @@
       '{"title":"عنوان واضح للدرس","summary":"خلاصة سريعة للامتحان بـ 3 نقاط","sections":[{"h":"عنوان فقرة","pts":["نقطة 1 مع المصطلح الفرنسي","نقطة 2"]}],"quiz":[{"q":"سؤال واقعي من الدرس","o":["خيار 1","خيار 2","خيار 3"],"a":0,"x":"شرح قصير ليش صح"}]}\n' +
       "اعمل 3 إلى 4 أسئلة كويز واقعية من النص فقط.\n\nالنص المستخرج:\n" + raw.slice(0, 6500);
 
-    w.fetch(API, {
+    w.NursinAIFetch(API, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: [{ role: "user", text: prompt }], context: w.Osman && w.Osman.persona ? w.Osman.persona() : "" })

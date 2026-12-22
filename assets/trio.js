@@ -223,7 +223,7 @@
     msgs.push({ role: "user", text: userMsg });
     var done = false;
     var tm = setTimeout(function () { if (!done) { done = true; cb(localReply(teacherId, topic, userMsg), false); } }, 45000);
-    w.fetch(WORKER, {
+    w.NursinAIFetch(WORKER, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: msgs, context: sys })
@@ -252,7 +252,7 @@
       coAngle + " بأسلوب قصير وحاد الذكاء (2 إلى 4 أسطر فقط) واختم بسؤال ذكي واحد يتحدّى الطالب.";
     var done = false;
     var tm = setTimeout(function () { if (!done) { done = true; cb(null); } }, 24000);
-    w.fetch(WORKER, {
+    w.NursinAIFetch(WORKER, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

@@ -204,7 +204,7 @@
       "   - أولاً: حلّ كل أسئلة الاختيار من متعدّد (MCQ) بنفس أرقامها وترتيبها.\n" +
       "   - ثانياً: حلّ قسم «معالجة المسألة» و«دراسة الحالة» و«الأسئلة المقالية / عالج الأسئلة التالية» الموجودة بأسفل الدورة بالكامل بالتفصيل النموذجي.\n" +
       "3) بلا نجوم (**)، واستخدم ✅ جنب كل جواب نموذجي واضح ومرتّب:\n\n" + examText;
-    w.fetch(ep, {
+    w.NursinAIFetch(ep, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: [{ role: "user", text: prompt }], context: w.Osman && w.Osman.persona ? w.Osman.persona() : "" })

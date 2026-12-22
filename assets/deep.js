@@ -196,7 +196,7 @@
     paintLog();
     var sd = d.getElementById("dpsend"); if (sd) sd.disabled = true;
     var sent = msgs.filter(function (m) { return !m.typ; }).slice(-KEEP).map(function (m) { return { role: m.role, text: m.text }; });
-    fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: sent, context: context() }) })
+    NursinAIFetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: sent, context: context() }) })
       .then(function (r) { if (!r.ok) throw new Error("http " + r.status); return r.json(); })
       .then(function (j) {
         var t = String((j && j.text) || "").trim();

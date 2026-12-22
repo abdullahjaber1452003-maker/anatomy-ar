@@ -296,7 +296,7 @@
       "أجب بـ JSON صالح فقط (بدون أي نص قبله أو بعده وبدون ```):\n" +
       '{"title":"عنوان قصير جذاب مع إيموجي","vitals":"سطر علامات حيوية أو سياق مختصر","story":"النص التفاعلي بالعربي اللبناني (٣-٤ جمل قصيرة مشوّقة)","prompt":"السؤال المباشر للطالب","o":["الخيار الصح (مختصر)","خيار غلط معقول 1","خيار غلط معقول 2"],"a":0,"kw":["كلمة1","كلمة2","كلمة3"],"verdict":"رد الأستاذ وتفسير الحكم بالعربي اللبناني","rule":"قاعدة ذهبية للـ LT بسطر واحد"}';
 
-    w.fetch(WORKER, {
+    w.NursinAIFetch(WORKER, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: [{ role: "user", text: prompt }] })
@@ -324,7 +324,7 @@
       "الجواب المرجعي الصحيح: «" + sc.verdict + "».\n" +
       "جواب الطالب كان: «" + txt + "».\n" +
       "قيّم جوابه بسطرين بالعربي اللبناني بأسلوب " + fmt.teacher + " (ابدأ بكلمة ✅ صح أو ⚠️ قريب/غلط، وشجّعه أو صحّحله المعلومة مباشرة بدون مقدمات).";
-    w.fetch(WORKER, {
+    w.NursinAIFetch(WORKER, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: [{ role: "user", text: p }] })

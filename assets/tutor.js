@@ -345,7 +345,7 @@
     function post(lv){
       if(!signedIn())return Promise.reject(new Error('signed-out'));   // 🔒 the endpoint is only called when signed in (Abdullah 12:28 PM)
       var ctl=('AbortController' in w)?new AbortController():null,timer=setTimeout(function(){if(ctl)ctl.abort();},TIMEOUT);
-      return fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist.slice(-KEEP),context:persona()+context(lv)}),signal:ctl?ctl.signal:undefined})
+      return NursinAIFetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:hist.slice(-KEEP),context:persona()+context(lv)}),signal:ctl?ctl.signal:undefined})
         .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.json();})
         .then(function(j){clearTimeout(timer);var t=j&&j.text;if(isBusy(t))throw new Error('busy');return t;},function(e){clearTimeout(timer);throw e;});
     }

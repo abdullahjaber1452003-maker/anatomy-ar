@@ -287,7 +287,7 @@
       "3) ⚠️ 3 فخاخ امتحانية انتبه منها\n\n" +
       "المواد والدروس المحدّدة:\n" + seedTxt;
 
-    w.fetch(API, {
+    w.NursinAIFetch(API, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: [{ role: "user", text: prompt }], context: w.Osman && w.Osman.persona ? w.Osman.persona() : "" })
@@ -494,7 +494,7 @@
       var curMock = mock;
       var ansTxt = curMock.wCase.qs.map(function (q, i) { return (i + 1) + ") " + q.o[q.a] + " - " + q.x; }).join("\n");
       var pr = "إنت مصحّح امتحان تمريض رسمي بلبنان (الأستاذ عثمان). هيدا السؤال الكتابي بآخر الامتحان التجريبي (عليه 4 علامات من 20).\nالحالة: " + curMock.wCase.pt + " | " + curMock.wCase.v + "\nالمطلوب:\n" + curMock.wCase.qs.map(function (q, i) { return (i + 1) + ") " + q.q; }).join("\n") + "\nسلّم التصحيح:\n" + ansTxt + "\n\nجواب الطالب:\n«" + String(curMock.wText || "").trim() + "»\n\nصحّح من 4 بالعربي اللبناني بلا نجوم بهالشكل المختصر:\n📊 علامة الكتابي: X/4\n✅ الصح:\n❌ شو نقصك:";
-      w.fetch(API, {
+      w.NursinAIFetch(API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: [{ role: "user", text: pr }], context: w.Osman && w.Osman.persona ? w.Osman.persona() : "" })
@@ -889,7 +889,7 @@
       var loc20 = Math.round(20 * hit / Math.max(1, cs.qs.length));
       var model = "<p><b>🏆 الأجوبة النموذجية (20/20):</b></p><ul class='epul'>" + cs.qs.map(function (q, i) { return "<li><b>" + (i + 1) + ")</b> " + esc(q.o[q.a]) + "<br><small>" + esc(q.x) + "</small></li>"; }).join("") + "</ul>";
       var pr = "إنت مصحّح امتحان تمريض رسمي بلبنان (الأستاذ عثمان). الحالة:\n" + cs.pt + " | " + cs.v + "\nالأسئلة:\n" + cs.qs.map(function (q, i) { return (i + 1) + ") " + q.q; }).join("\n") + "\nسلّم التصحيح الرسمي:\n" + ansTxt + "\n\nورقة الطالب:\n«" + said + "»\n\nصحّح من 20 بالعربي اللبناني بلا نجوم بهالشكل بالظبط:\n📊 العلامة: X/20\n✅ شو أخدت عليه علامة:\n❌ شو نقصك:\n💡 نصيحة للامتحان الرسمي:";
-      w.fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", text: pr }], context: w.Osman && w.Osman.persona ? w.Osman.persona() : "" }) })
+      w.NursinAIFetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", text: pr }], context: w.Osman && w.Osman.persona ? w.Osman.persona() : "" }) })
         .then(function (r) { if (!r.ok) throw 1; return r.json(); })
         .then(function (j) {
           gr.disabled = false;

@@ -978,7 +978,7 @@
       return;
     }
     var sys = "أنت الأستاذ عثمان، المنسّق في محطة التمريض الذكية (nursin.store) لطلاب الـ LT في لبنان. المناوبة الحالية: " + sh.title + ". أجب باختصار ودقة طبية بالعربية اللبنانية مع المصطلحات الفرنسية.";
-    w.fetch(WORKER_URL, {
+    w.NursinAIFetch(WORKER_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: [{ role: "user", text: question }], context: sys })

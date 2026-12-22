@@ -71,7 +71,7 @@
     }
     var done = false;
     var tm = setTimeout(function () { if (!done) { done = true; cb(null, "انتهت مهلة الاتصال، جرّب مرة تانية."); } }, 45000);
-    w.fetch(WORKER, {
+    w.NursinAIFetch(WORKER, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({

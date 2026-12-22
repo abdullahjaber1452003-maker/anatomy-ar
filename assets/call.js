@@ -1240,7 +1240,7 @@
     var ctl = w.AbortController ? new AbortController() : null;
     aiCtl = ctl;
     var to = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) {} }, 30000);
-    return fetch(API, {
+    return NursinAIFetch(API, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: hist.slice(-8), context: buildContext(), stream: true }),
       signal: ctl ? ctl.signal : undefined
@@ -1331,7 +1331,7 @@
       var ctl = w.AbortController ? new AbortController() : null;
       aiCtl = ctl;
       var to = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) {} }, tries === 1 ? 9000 : 11000);
-      return fetch(API, {
+      return NursinAIFetch(API, {
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: hist.slice(-8), context: ctx }), signal: ctl ? ctl.signal : undefined
       }).then(function (r) {
@@ -1467,7 +1467,7 @@
     if (body.length < 20) return;
     var ctl = w.AbortController ? new AbortController() : null;
     var to = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) {} }, 25000);
-    fetch(API, {
+    NursinAIFetch(API, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         kind: "summary",

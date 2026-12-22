@@ -163,7 +163,7 @@
   function callWorker(prompt, context) {
     var ctl = ("AbortController" in w) ? new w.AbortController() : null;
     var tm = setTimeout(function () { if (ctl) ctl.abort(); }, 55000);
-    return fetch(API, {
+    return NursinAIFetch(API, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ messages: [{ role: "user", text: prompt }], context: context }),

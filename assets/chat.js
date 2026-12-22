@@ -497,7 +497,7 @@ async function openRoom(cid, preset) {
         "2) السطر التاني: طرح سؤال واحد عام وشيّق ومفتوح للطلاب (جملتين لتلاتة فقط) يفتح نقاش بينهم.\n" +
         "3) الأولوية المطلقة: إذا في امتحان قريب (أو دراسة حالة/عملي)، ركّز سؤالك على دروس هالامتحان المحدّدة بالظبط. إذا ما في امتحان قريب، ركّز على الدروس الجديدة عالموقع أو دروس هالأسبوع أو اطّمن على دراستهم ووظائفهم.\n" +
         "4) الأسلوب: لبناني دافئ ومشجّع مع المصطلحات الفرنسية، بلا بهدلة ولا محاضرات، بلا نجوم (**)، والمجموع كلّه أقصى حد 380 حرف.";
-      const r = await fetch(OSMAN_API, {
+      const r = await NursinAIFetch(OSMAN_API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: [{ role: "user", text: prompt }], context: window.Osman && window.Osman.persona ? window.Osman.persona() : "" })
@@ -588,7 +588,7 @@ async function openRoom(cid, preset) {
         "3) إذا الطالب غلط أو قال «ما بعرف / ما فهمت»: أعطه الجواب الصح فوراً مع تبسيط سريع وتشبيه واضح، ثم اسأله سؤال أسهل للتأكيد.\n" +
         "4) خلّي الرد قصير وممتع (3 أسطر قصار بالكتير، تحت 260 حرف، بلا نجوم ** وبلا حشو) وبالعربي اللبناني مع المصطلحات الفرنسية.\n\n" +
         "آخر رسائل النقاش:\n" + histTxt;
-      const r = await fetch(OSMAN_API, {
+      const r = await NursinAIFetch(OSMAN_API, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: [{ role: "user", text: prompt }], context: "" })

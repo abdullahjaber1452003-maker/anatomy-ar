@@ -147,7 +147,7 @@
   function osman(text) {
     var ctl = ("AbortController" in w) ? new w.AbortController() : null, timer = null;
     var cut = new Promise(function (_, no) { timer = setTimeout(function () { if (ctl) ctl.abort(); no(new Error("timeout")); }, TIMEOUT); });
-    var call = w.fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", text: text }], context: w.Osman && w.Osman.persona ? w.Osman.persona() : "" }), signal: ctl ? ctl.signal : undefined })
+    var call = w.NursinAIFetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", text: text }], context: w.Osman && w.Osman.persona ? w.Osman.persona() : "" }), signal: ctl ? ctl.signal : undefined })
       .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
       .then(function (j) { var t = j && j.text; if (!t || typeof t !== "string" || /^\s*صار في مشكلة/.test(t) || (/مشغول|busy|high demand|overloaded/i.test(t) && t.length < 120)) throw new Error("busy"); return t.replace(/\*\*?/g, "").trim(); });
     return Promise.race([call, cut]).then(function (t) { clearTimeout(timer); return t; }, function (e) { clearTimeout(timer); throw e; });
