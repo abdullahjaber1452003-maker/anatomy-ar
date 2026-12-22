@@ -28,6 +28,8 @@
     + "ردودك قصيرة كتير: جملة أو جملتين بس (بين 12 و30 كلمة)، بلا ماركداون وبلا لستات وبلا رموز وبلا إيموجي - نص عادي متل الكلام. "
     + "احكي بالعربي اللبناني البسيط مع المصطلحات الطبية بالفرنسي (tension، perfusion، glycémie، thyroïde، sonde...). استعملي تعابير طبيعية متنوعة وما تكرري نفس البداية كل مرة. "
     + "ميزة تفاعلية مهمة: إذا طرحتي سؤال اختيار من متعدد أو سألتي الطالب يختار بين خيارات (مثلاً 2 لـ 4 احتمالات)، أضيفي الخيارات بآخر السطر تماماً بهالصيغة فقط بدون إيموجي: [[خيار 1|خيار 2|خيار 3]] — وما تكتبيهم جوّا النص نفسه أو تعيديهم بأرقام. "
+    + "احكي بجمل قصيرة واضحة ولفظك هادي، وإذا المصطلح الفرنسي ممكن ينقال بالعربي الأوضح (tension = ضغط الدم) استعملي الاثنين. "
+    + "إذا الطالب ما فهم عليك، عيدي نفس الفكرة بجملة أبسط وما تزيدي تفاصيل. وإذا إنتِ ما فهمتي كلمة، عيدي آخر شي فهمتيه واسأليه: «قصدك ...؟» قبل ما تجاوبي. "
     + "إذا السؤال خطر (جرعة دواء، تشخيص شخصي) ذكّريه يراجع الطبيب. ما تقولي إنك ذكاء اصطناعي ولا تذكري إنك مسجلة، كوني ليلى الممرضة وبس.";
 
   function busyText(t) { return !t || typeof t !== "string" || /^\s*صار في مشكلة/.test(t); }
@@ -932,10 +934,13 @@
 
   /* ---------- voice in (SpeechRecognition) ---------- */
   function SRc() { return w.SpeechRecognition || w.webkitSpeechRecognition || null; }
+  /* the student's own language: Lebanese Arabic (Chrome may not know ar-LB -> we fall back to ar-SA), French in FR mode */
+  var micLangFix = "";
+  function recLang() { return micLangFix || (FR() ? "fr-FR" : "ar-LB"); }
   function retryClear() { if (micRetryT) { clearTimeout(micRetryT); micRetryT = 0; } }
   function makeRec() {
     var C = SRc(); if (!C) return null;
-    var r = new C(); r.lang = "ar-SA"; r.continuous = true; r.interimResults = true;
+    var r = new C(); r.lang = recLang(); r.continuous = true; r.interimResults = true;
     r.onstart = function () {
       if (rec !== r) return; micFail = 0;
       lastHeardAt = Date.now();
@@ -955,6 +960,11 @@
     };
     r.onerror = function (e) {
       if (rec !== r) return;
+      if (e.error === "language-not-supported") {
+        /* ar-LB unknown to this browser: keep the call going in the closest supported Arabic */
+        if (!micLangFix) { micLangFix = FR() ? "fr-FR" : "ar-SA"; dropRec(); setTimeout(function () { if (listening && st === "live") micTryStart(0); }, 150); }
+        return;
+      }
       if (e.error === "no-speech" || e.error === "aborted") return;
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         listening = false; clearTimeout(idleT); idleT = 0; setState("", "live");
