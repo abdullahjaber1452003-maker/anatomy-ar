@@ -817,7 +817,7 @@
       if (w.NursinSmartLab) mountSmart();
       else {
         var ss = d.createElement("script");
-        ss.src = "assets/smart-lab.js?v=20261212e";
+        ss.src = "assets/smart-lab.js?v=20261222a";
         ss.onload = mountSmart;
         (d.head || d.body || d.documentElement).appendChild(ss);
       }

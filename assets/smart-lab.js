@@ -310,7 +310,7 @@
           }).join("") +
         "</div>" +
         '<button type="button" class="btn pri sm" id="sl-gen-plan"' + (aiBusy ? " disabled" : "") + ">" + (aiBusy ? "⏳ عم نحضّر روشتة الإنقاذ…" : "🧠 ولّد روشتة إنقاذ ذكية") + "</button>" +
-        (aiPlanText ? '<div class="sl-pre">' + esc(aiPlanText) + "</div>" : "") +
+        (aiPlanText ? '<div class="sl-pre">' + esc(aiPlanText) + "</div>" + '<p class="small" style="margin:6px 0 0">📌 انحطت عالرئيسية كتزام اليوم.</p>' : "") +
       "</div>";
     } else if (tab === "external") {
       html += '<div class="sl-card">' +
@@ -440,6 +440,7 @@
         "\nاعطِ الطالب «روشتة إنقاذ ذكية» لليوم والأسبوع: 1) شو يبدأ فوراً وليش 2) تقسيم 45 دقيقة مذاكرة 3) نصيحة LT دقيقة.";
       askAI(prompt, "أنت المستشار الأكاديمي الذكي (إيفي + عثمان) لمنصة nursin.store.", function (txt, err) {
         aiBusy = false; aiPlanText = txt || err || ""; render(host);
+        if (txt && String(txt).indexOf("صار في مشكلة") !== 0) { try { w.localStorage.setItem("nursin_rx_v1", JSON.stringify({ at: Date.now(), text: String(txt).slice(0, 3000), said: false })); } catch (e) {} }
       });
     };
 

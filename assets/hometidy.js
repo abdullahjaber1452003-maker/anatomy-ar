@@ -39,11 +39,24 @@
       ".hmpath-back{position:sticky;top:0;z-index:6;display:flex;align-items:center;gap:9px;padding:6px 0 10px;background:var(--hd,#f2fbf8)}" +
       ".hmpath-back .hmpath-x{width:34px;height:34px;flex:none;border-radius:11px;border:1px solid rgba(15,118,110,.22);background:#fff;font-family:inherit;font-size:17px;line-height:1;color:#0f766e;cursor:pointer}" +
       ".hmpath-back b{font-size:15px}" +
-      ".hmpath-back .hmpg2{margin-inline-start:auto;font-size:11px;font-weight:800;color:#0f766e;background:#dcf5ef;border-radius:999px;padding:2px 9px}";
+      ".hmpath-back .hmpg2{margin-inline-start:auto;font-size:11px;font-weight:800;color:#0f766e;background:#dcf5ef;border-radius:999px;padding:2px 9px}" +
+      /* روشتة الإنقاذ المثبتة فوق */
+      ".hmrx{border-radius:18px;padding:12px 13px;color:#fff;background:linear-gradient(150deg,#b45309,#92400e 55%,#7c2d12);box-shadow:0 16px 30px -22px rgba(180,83,9,.9);margin:12px 0}" +
+      ".hmrx .hrxh{display:flex;align-items:center;gap:8px;font-weight:800;font-size:14px}" +
+      ".hmrx .hrxtag{margin-inline-start:auto;font-size:9.5px;font-weight:800;background:rgba(255,255,255,.18);padding:2px 8px;border-radius:999px;white-space:nowrap}" +
+      ".hmrx .hrxx{border:0;background:rgba(255,255,255,.16);color:#fff;width:26px;height:26px;border-radius:50%;font-family:inherit;font-size:13px;cursor:pointer;flex:none;line-height:1}" +
+      ".hmrx .hrxt{margin:8px 0 0;font-size:12.5px;line-height:1.8;font-weight:600;white-space:pre-line;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}" +
+      ".hmrx.open .hrxt{-webkit-line-clamp:unset;display:block}" +
+      ".hmrx .hrxf{display:flex;align-items:center;gap:8px;margin-top:9px}" +
+      ".hmrx .hrxb{border:0;border-radius:999px;background:#fff;color:#92400e;font-family:inherit;font-weight:800;font-size:12px;padding:7px 13px;cursor:pointer}" +
+      ".hmrx .hrxf small{font-size:10.5px;font-weight:700;opacity:.92}" +
+      ".hmrx.said{background:linear-gradient(150deg,#0f766e,#115e59 60%,#0b3b3a);box-shadow:0 16px 30px -22px rgba(15,118,110,.9)}" +
+      ".hmrx.said .hrxb{background:#99f6e4;color:#115e59}";
     (d.head || d.documentElement).appendChild(s);
   }
   function apply() {
     css();
+    rxUI();
     pathUI();
     levelUI();
     var box = d.getElementById("trio-mob-root");
@@ -135,6 +148,43 @@
     if (sm) sm.textContent = saved && saved.overall != null
       ? "مستواك " + saved.overall + "% · شوف كل المواد"
       : "سؤال بعد سؤال · بتشوف مستواك بكل مادة";
+  }
+
+  /* 🚑 روشتة الإنقاذ: the smart lab saves its plan in nursin_rx_v1; it is pinned above everything
+     on the home until the student commits, dismisses it, or 3 days pass. */
+  function rxUI() {
+    var cc = d.getElementById("callcard");
+    if (!cc || !cc.parentNode) return;
+    var rx = null;
+    try { rx = JSON.parse(w.localStorage.getItem("nursin_rx_v1") || "null"); } catch (e) {}
+    var old = d.getElementById("hmrx");
+    if (!rx || !rx.text || Date.now() - (+rx.at || 0) > 72 * 3600e3) { if (old) old.parentNode.removeChild(old); return; }
+    var card = old;
+    if (!card) {
+      card = d.createElement("section");
+      card.id = "hmrx"; card.className = "hmrx";
+      card.innerHTML = '<div class="hrxh">🚑 روشتة إنقاذ اليوم<span class="hrxtag">من المختبر الذكي</span><button type="button" class="hrxx" aria-label="شيلها">✕</button></div>' +
+        '<p class="hrxt"></p>' +
+        '<div class="hrxf"><button type="button" class="hrxb"></button><small></small></div>';
+      cc.parentNode.insertBefore(card, cc);
+      card.querySelector(".hrxx").addEventListener("click", function () {
+        try { w.localStorage.removeItem("nursin_rx_v1"); } catch (e) {}
+        if (card.parentNode) card.parentNode.removeChild(card);
+      });
+      card.querySelector(".hrxt").addEventListener("click", function () { card.classList.toggle("open"); });
+      card.querySelector(".hrxb").addEventListener("click", function () {
+        var o = null; try { o = JSON.parse(w.localStorage.getItem("nursin_rx_v1") || "null"); } catch (e) {}
+        if (!o) return;
+        o.said = !o.said;
+        try { w.localStorage.setItem("nursin_rx_v1", JSON.stringify(o)); } catch (e) {}
+        rxUI();
+      });
+    }
+    var open = card.classList.contains("open");
+    card.className = "hmrx" + (rx.said ? " said" : "") + (open ? " open" : "");
+    card.querySelector(".hrxt").textContent = String(rx.text).slice(0, 3000);
+    card.querySelector(".hrxb").textContent = rx.said ? "✅ ملتزم فيها" : "التزمت فيها ✓";
+    card.querySelector(".hrxf small").textContent = rx.said ? "برافو! خلّيها بالبال اليوم." : "اضغط لتثبيت التزامك";
   }
 
   function boot() {
