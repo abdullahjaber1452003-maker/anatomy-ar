@@ -63,6 +63,7 @@
     var s = d.createElement("style"); s.id = "dpcss";
     s.textContent =
       ".dpw{max-width:700px;margin:0 auto;display:flex;flex-direction:column;gap:10px}" +
+      ".dpxlink{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid rgba(15,118,110,.16);border-radius:13px;padding:8px 11px;font-size:12px;font-weight:800;color:#115e59;text-decoration:none}" +
       ".dptabs{display:flex;gap:6px}" +
       ".dptab{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;font-size:12.5px;font-weight:800;border:1px solid rgba(15,118,110,.18);background:#fff;color:#115e59;border-radius:13px;padding:8px 6px;cursor:pointer}" +
       ".dptab img{width:22px;height:22px;border-radius:50%;object-fit:cover}" +
@@ -95,6 +96,7 @@
     css();
     root.innerHTML = '<div class="dpw">' +
       '<div class="dptabs" id="dptabs"></div>' +
+      '<a class="dpxlink" href="comics.html">🎨 أو شوف الدرس ككوميكس ‹</a>' +
       '<div class="dppick"><p class="ph">📚 المادة</p><div class="dprow" id="dpsubs"></div>' +
         '<p class="ph" style="margin-top:8px">📖 الدرس</p><div class="dprow" id="dples"></div></div>' +
       '<div class="dpmeta"><span id="dpwho"></span><a id="dplink" href="#" hidden>افتح الدرس ‹</a></div>' +

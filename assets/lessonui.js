@@ -79,7 +79,7 @@
       { i: "🎧", t: T("اسمع الدرس", "Écouter la leçon"), s: T("صوت ليلى وإنت ماشي أو رايح عالدوام", "La voix de Laila en déplacement"), href: "podcast.html" },
       { i: "👥", t: T("ذاكر مع رفيق", "Étudier à deux"), s: T("إنت ورفيقك عم تحلّوا سوا", "À deux, en direct"), href: "study-buddy.html" }
     ];
-    if (d.getElementById("comics")) studyCards.unshift({ i: "🎨", t: T("كوميكس", "BD"), s: T("القصة بتحكي الدرس بلوحات", "La leçon en bulles"), href: "#comics", tag: T("جديد", "Nouveau"), hot: true, back: true });
+    studyCards.unshift({ i: "🎨", t: T("كوميكس", "BD"), s: T("القصة بتحكي الدرس بلوحات", "La leçon en bulles"), href: d.getElementById("comics") ? "#comics" : "comics.html", tag: T("جديد", "Nouveau"), hot: true, back: true });
     var pracCards = [
       { i: "🎯", t: T("كويز المادة", "Quiz de la matière"), s: T("أسئلة مع شرح بعد كل جواب", "Questions avec correction"), href: quizHref(tp), tag: T("فعّال", "Efficace"), hot: true },
       { i: "🧪", t: T("امتحانات LT", "Examens LT"), s: T("أسئلة LT بأساليب الامتحان", "Questions style LT"), href: "lt-exams.html" },

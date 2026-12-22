@@ -16,6 +16,7 @@
   ];
   var TOOLS = [
     { k: "learn", i: "🎓", t: T("شرح معمّق", "Explication approfondie"), s: T("اسأل إيفي أو عصام أو عثمان عن أي درس", "Demande à un professeur"), href: "deep.html", tag: T("جديد", "Nouveau") },
+    { k: "learn", i: "🎨", t: T("كوميكس", "BD"), s: T("الدرس محكي كقصة مصوّرة", "La leçon en BD"), href: "comics.html", tag: T("جديد", "Nouveau") },
     { k: "learn", i: "🗺️", t: T("خريطة ذهنية", "Carte mentale"), s: T("شوف الدرس كله كفروع مترابطة", "La leçon en branches"), href: "mindmap.html" },
     { k: "learn", i: "🖼️", t: T("درس مصوّر", "Leçon illustrée"), s: T("الشرح بالصور بدل النص الطويل", "Avec des images"), href: "photo-lesson.html" },
     { k: "learn", i: "🧊", t: T("مجسّمات 3D", "Modèles 3D"), s: T("شوف التشريح بعينك", "L'anatomie en 3D"), href: "3d.html" },

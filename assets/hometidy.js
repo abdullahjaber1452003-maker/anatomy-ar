@@ -6,7 +6,12 @@
 (function (w, d) {
   "use strict";
   var OPEN = false, PATH_OPEN = false;
-  var SEL = [".trio-mob-actions", ".trio-mob-subacts", "#trio-weekly-card", ".trio-mob-trio", ".trio-mob-trap", ".trio-allsubs"];
+  /* everything below the hero, gathered by what it is for - each group opens on tap */
+  var GROUPS = [
+    { k: "subs", e: "📚", t: "المواد والتقدّم", sel: [".trio-sechd", ".trio-subgrid", ".trio-allsubs"] },
+    { k: "learn", e: "🧰", t: "أدوات وتعلّم", sel: [".trio-mob-actions", ".trio-mob-subacts", "#trio-weekly-card", ".trio-mob-trio"] },
+    { k: "exam", e: "⚠️", t: "فخاخ وامتحانات", sel: [".trio-mob-trap"] }
+  ];
   function css() {
     if (d.getElementById("hmtcss")) return;
     var s = d.createElement("style"); s.id = "hmtcss";
@@ -51,7 +56,19 @@
       ".hmrx .hrxb{border:0;border-radius:999px;background:#fff;color:#92400e;font-family:inherit;font-weight:800;font-size:12px;padding:7px 13px;cursor:pointer}" +
       ".hmrx .hrxf small{font-size:10.5px;font-weight:700;opacity:.92}" +
       ".hmrx.said{background:linear-gradient(150deg,#0f766e,#115e59 60%,#0b3b3a);box-shadow:0 16px 30px -22px rgba(15,118,110,.9)}" +
-      ".hmrx.said .hrxb{background:#99f6e4;color:#115e59}";
+      ".hmrx.said .hrxb{background:#99f6e4;color:#115e59}" +
+      ".hmg{border-top:1px solid rgba(15,118,110,.12);padding:1px 0}" +
+      ".hmg:first-of-type{border-top:0}" +
+      ".hmg > summary{list-style:none;display:flex;align-items:center;gap:9px;padding:10px 4px;cursor:pointer;font-size:13px;font-weight:800;color:#0f172a;-webkit-tap-highlight-color:transparent}" +
+      ".hmg > summary::-webkit-details-marker{display:none}" +
+      ".hmg .hme{width:30px;height:30px;border-radius:10px;background:#dcf5ef;display:grid;place-items:center;font-size:16px;flex:none}" +
+      ".hmg .hmtx2{flex:1;min-width:0}" +
+      ".hmg .hmtx2 small{display:block;color:#64748b;font-size:10px;font-weight:600}" +
+      ".hmg .hmch2{color:#0f766e;font-size:14px;transition:transform .3s}" +
+      ".hmg[open] .hmch2{transform:rotate(180deg)}" +
+      ".hmg .hmgb{display:grid;gap:8px;padding:0 2px 10px}" +
+      ".hmg .hmgb > *{margin:0}" +
+      "body.hm-pending #trio-mob-root{opacity:0}";
     (d.head || d.documentElement).appendChild(s);
   }
   function apply() {
@@ -60,31 +77,66 @@
     pathUI();
     levelUI();
     var box = d.getElementById("trio-mob-root");
-    if (!box) return;
-    if (box.querySelector(".hmtray")) { toolsLink(box); return; }
-    var nodes = [];
-    SEL.forEach(function (sel) { var n = box.querySelector(sel); if (n && n.parentNode === box) nodes.push(n); });
-    if (nodes.length < 3) return;
+    if (!box) { done(); return; }
+    if (box.querySelector(".hmtray")) { toolsLink(box); syncSubsLink(); done(); return; }
+    var groups = [];
+    GROUPS.forEach(function (g) {
+      var nodes = [];
+      g.sel.forEach(function (sel) { var n = box.querySelector(sel); if (n && n.parentNode === box) nodes.push(n); });
+      if (nodes.length) groups.push({ g: g, nodes: nodes });
+    });
+    var total = 0; groups.forEach(function (x) { total += x.nodes.length; });
+    if (total < 3) { done(); return; }
     var wrap = d.createElement("section");
     wrap.className = "hmtray" + (OPEN ? " open" : "");
     var head = d.createElement("button");
     head.type = "button"; head.className = "hmhead"; head.setAttribute("aria-expanded", OPEN ? "true" : "false");
-    head.innerHTML = '<span class="hmi" aria-hidden="true">🧰</span><span class="hmt">كل الأقسام والأدوات<small>دورة الأسبوع · المختبر الذكي · المواد · اسأل الأساتذة · فخاخ · وأكتر</small></span><span class="hmch" aria-hidden="true">⌄</span>';
+    head.innerHTML = '<span class="hmi" aria-hidden="true">🧰</span><span class="hmt">كل الأقسام والأدوات<small>مواد · أدوات تعلّم · فخاخ امتحان — افتح القسم يلي بدك ياه</small></span><span class="hmch" aria-hidden="true">⌄</span>';
     var body = d.createElement("div");
     body.className = "hmbody";
-    /* keep the compact subjects strip above the tray */
-    var anchor = box.querySelector(".trio-subgrid");
-    if (anchor && anchor.parentNode === box) anchor.parentNode.insertBefore(wrap, anchor.nextSibling);
-    else nodes[0].parentNode.insertBefore(wrap, nodes[0]);
+    groups[0].nodes[0].parentNode.insertBefore(wrap, groups[0].nodes[0]);
     wrap.appendChild(head);
     wrap.appendChild(body);
-    nodes.forEach(function (n) { body.appendChild(n); });
+    groups.forEach(function (x) {
+      var det = d.createElement("details");
+      det.className = "hmg"; det.setAttribute("data-g", x.g.k);
+      var sm = d.createElement("summary");
+      sm.innerHTML = '<span class="hme" aria-hidden="true">' + x.g.e + '</span><span class="hmtx2"><b>' + x.g.t + '</b><small>' + x.nodes.length + ' أقسام</small></span><span class="hmch2" aria-hidden="true">⌄</span>';
+      var bd = d.createElement("div");
+      bd.className = "hmgb";
+      x.nodes.forEach(function (n) { bd.appendChild(n); });
+      det.appendChild(sm);
+      det.appendChild(bd);
+      body.appendChild(det);
+    });
     head.addEventListener("click", function () {
       OPEN = !OPEN;
       wrap.className = "hmtray" + (OPEN ? " open" : "");
       head.setAttribute("aria-expanded", OPEN ? "true" : "false");
     });
     toolsLink(box);
+    syncSubsLink();
+    done();
+  }
+  function done() { d.body.classList.remove("hm-pending"); }
+  /* «كل الدورات» led to the courses page; the student expects all subjects - open the subjects group in place */
+  function syncSubsLink() {
+    var a = d.querySelector(".trio-sechd a");
+    if (!a || a.getAttribute("data-hmall")) return;
+    a.setAttribute("data-hmall", "1");
+    a.textContent = "كل المواد ←";
+    a.removeAttribute("href");
+    a.setAttribute("role", "button");
+    a.setAttribute("tabindex", "0");
+    a.addEventListener("click", function (e) {
+      e.preventDefault();
+      var all = d.querySelector(".trio-allsubs");
+      var det = all && all.closest ? all.closest(".hmg") : null;
+      if (det) det.open = true;
+      var tr = d.querySelector(".hmtray"), hd = tr && tr.querySelector(".hmhead");
+      if (hd && tr && tr.className.indexOf("open") < 0) hd.click();
+      if (all) setTimeout(function () { try { all.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (x) { all.scrollIntoView(); } }, 140);
+    });
   }
   /* a shortcut to the interactive-tools page as the first row of the tray */
   function toolsLink(box) {
@@ -144,7 +196,7 @@
   /* 🎯 مستواك: one strip above the subjects, with the last placement result when there is one */
   function levelUI() {
     var box = d.getElementById("trio-mob-root");
-    var sechd = box && box.querySelector(".trio-sechd");
+    var sechd = box && (box.querySelector(".hmtray") || box.querySelector(".trio-mob-actions") || box.querySelector(".trio-sechd"));
     if (!sechd) return;
     var a = d.getElementById("hmlevel");
     if (!a) {
@@ -199,6 +251,7 @@
   }
 
   function boot() {
+    try { d.body.classList.add("hm-pending"); setTimeout(function () { d.body.classList.remove("hm-pending"); }, 4000); } catch (e) {}
     var tries = 0;
     (function seek() {
       var box = d.getElementById("trio-mob-root");

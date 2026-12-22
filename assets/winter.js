@@ -13,7 +13,7 @@
     if (!d.body) return;
     var cv = d.createElement("canvas");
     cv.setAttribute("aria-hidden", "true");
-    cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3";
+    cv.style.cssText = "position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:9999";
     d.body.appendChild(cv);
     var cx = cv.getContext("2d");
     if (!cx) { cv.remove(); return; }

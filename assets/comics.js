@@ -51,6 +51,15 @@
     (d.head || d.documentElement).appendChild(s);
   }
   function render(slot, key) {
+    if (key === "all") {
+      slot.innerHTML = "";
+      Object.keys(w.COMICS || {}).forEach(function (k) {
+        var sec = d.createElement("section");
+        slot.appendChild(sec);
+        render(sec, k);
+      });
+      return;
+    }
     var strip = w.COMICS && w.COMICS[key];
     if (!strip) return;
     css();
