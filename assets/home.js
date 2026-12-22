@@ -1024,7 +1024,6 @@
   function footHtml() {
     var R = w.NursinRet, c = null; try { c = R && R.counts ? R.counts() : null; } catch (e) {}
     var tn = tnNow();
-    var plH = (w.NursinPlanner && w.NursinPlanner.homeHtml) ? w.NursinPlanner.homeHtml() : "";
     var arr = T("◀", "▶");
     return '<div class="hzv2-sechd">✨ ' + T("أدوات ومحتوى تفاعلي", "Outils & contenu") + '</div>' +
       '<div class="hzv2-qgrid">' +
@@ -1038,7 +1037,8 @@
       '<a class="hzv2-qbtn" href="highlights.html">🖍️ <span>' + T("تعليماتي", "Mes surlignages") + '</span></a>' +
       '</div>' +
       '<div class="hzv2-sechd">🏆 ' + T("التحدّي والمتابعة", "Défis & suivi") + '</div>' +
-      '<div class="hzmore-stack">' + plH +
+      '<div class="hzmore-stack">' +
+      '<a class="hzmore-row" href="plan.html"><span class="mi" aria-hidden="true">👨‍🏫</span><span class="mt"><b>' + T("خطة عثمان اليومية", "Plan quotidien d'Osman") + "</b><small>" + T("خطتك مفصّلة على صفحتها", "Ton plan détaillé sur sa page") + '</small></span><span class="ma" aria-hidden="true">' + arr + '</span></a>' +
       '<button type="button" class="hzmore-row" data-hzduel><span class="mi" aria-hidden="true">⚔️</span><span class="mt"><b>' + T("بطولة صفّك", "Le tournoi de ta classe") + "</b><small>" + esc(tn && tn.txt ? tn.txt : T("الجدول، الترتيب والجوائز", "Tableau, classement et prix")) + '</small></span><span class="ma" aria-hidden="true">' + arr + '</span></button>' +
       (w.NursinMid && w.NursinMid.active() ? '<a class="hzmore-row" href="midterm.html"><span class="mi" aria-hidden="true">🎯</span><span class="mt"><b>' + T("الامتحان الجاي", "Prochain examen") + "</b><small>" + (function (M) { var nx = M.next ? M.next() : null; return T("باقي " + M.daysLeft() + " يوم" + (nx ? " · " + M.dmOf(nx.d) + " " + nx.ar : ""), "J-" + M.daysLeft() + (nx ? " · " + M.dmOf(nx.d) + " " + nx.fr : "")); })(w.NursinMid) + '</small></span><span class="ma" aria-hidden="true">' + arr + '</span></a>' : "") +
       '<a class="hzmore-row" href="hifzi.html"><span class="mi" aria-hidden="true">🗺️</span><span class="mt"><b>' + T("حفظي", "Ma mémoire") + "</b><small>" + (c ? '<i class="rdot r-green"></i>' + c.green + ' <i class="rdot r-yellow"></i>' + c.yellow + ' <i class="rdot r-red"></i>' + c.red : T("خريطة حفظك لكل الدروس", "La carte de ta mémoire")) + '</small></span><span class="ma" aria-hidden="true">' + arr + '</span></a>' +
