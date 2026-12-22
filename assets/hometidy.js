@@ -45,6 +45,7 @@
   function apply() {
     css();
     pathUI();
+    levelUI();
     var box = d.getElementById("trio-mob-root");
     if (!box) return;
     if (box.querySelector(".hmtray")) return;
@@ -114,6 +115,26 @@
     PATH_OPEN = on;
     pathUI();
     if (on) { try { w.scrollTo(0, 0); } catch (e) {} }
+  }
+
+  /* 🎯 مستواك: one strip above the subjects, with the last placement result when there is one */
+  function levelUI() {
+    var box = d.getElementById("trio-mob-root");
+    var sechd = box && box.querySelector(".trio-sechd");
+    if (!sechd) return;
+    var a = d.getElementById("hmlevel");
+    if (!a) {
+      a = d.createElement("a");
+      a.id = "hmlevel"; a.className = "hmpath hmlevel"; a.href = "level.html";
+      a.innerHTML = '<span class="hmpg" style="background:#fef3c7"><i>🎯</i></span><span class="hmtx"><b>اختبر مستواك</b><small></small></span><span class="hmgo">افتح ‹</span>';
+      sechd.parentNode.insertBefore(a, sechd);
+    }
+    var sm = a.querySelector(".hmtx small");
+    var saved = null;
+    try { saved = JSON.parse(w.localStorage.getItem("nursin_level_v1") || "null"); } catch (e) {}
+    if (sm) sm.textContent = saved && saved.overall != null
+      ? "مستواك " + saved.overall + "% · شوف كل المواد"
+      : "سؤال بعد سؤال · بتشوف مستواك بكل مادة";
   }
 
   function boot() {
