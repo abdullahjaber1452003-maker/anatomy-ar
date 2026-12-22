@@ -1,14 +1,15 @@
 /* ❄️ Winter snow on the home page (Dec-Feb only).
    A light canvas layer: icy flakes drifting down with a soft frosted tint at the top of the page.
-   Pointer-events none, never on prefers-reduced-motion or data-saver, one rAF loop only. */
+   Pointer-events none, one rAF loop only; with «reduce motion» (or data saver) it draws one still
+   snowy frame instead of animating, so the winter touch is always visible but never moves. */
 (function (w, d) {
   "use strict";
   try {
     var m = new Date().getMonth(); /* 11 = December, 0 = January, 1 = February */
     if (m !== 11 && m !== 0 && m !== 1) return;
-    if (w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    var still = !!(w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches);
     var conn = w.navigator && w.navigator.connection;
-    if (conn && conn.saveData) return;
+    if (conn && conn.saveData) still = true;
     if (!d.body) return;
     var cv = d.createElement("canvas");
     cv.setAttribute("aria-hidden", "true");
@@ -40,9 +41,7 @@
       for (var i = 0; i < n; i++) flakes.push(spawn(true));
     }
     var last = 0;
-    function tick(t) {
-      if (!last) last = t;
-      var dt = Math.min(64, t - last) / 16.67; last = t;
+    function paint(advance, dt) {
       cx.clearRect(0, 0, W, H);
       /* soft frosty sky at the very top, so the flakes read on the light page too */
       var gr = cx.createLinearGradient(0, 0, 0, Math.min(220, H * 0.35));
@@ -51,9 +50,11 @@
       cx.fillStyle = gr; cx.fillRect(0, 0, W, Math.min(220, H * 0.35));
       for (var i = 0; i < flakes.length; i++) {
         var f = flakes[i];
-        f.y += f.s * dt; f.ph += 0.02 * dt;
-        f.x += (f.drift + Math.sin(f.ph) * 0.3) * dt; f.rot += f.vr * dt;
-        if (f.y > H + 10 || f.x < -10 || f.x > W + 10) { flakes[i] = spawn(false); continue; }
+        if (advance) {
+          f.y += f.s * dt; f.ph += 0.02 * dt;
+          f.x += (f.drift + Math.sin(f.ph) * 0.3) * dt; f.rot += f.vr * dt;
+          if (f.y > H + 10 || f.x < -10 || f.x > W + 10) { flakes[i] = spawn(false); continue; }
+        }
         cx.globalAlpha = f.a;
         if (f.g) {
           cx.save(); cx.translate(f.x, f.y); cx.rotate(f.rot);
@@ -64,10 +65,16 @@
           cx.fillStyle = "#b5e0ff"; cx.fill();
         }
       }
+    }
+    function tick(t) {
+      if (!last) last = t;
+      var dt = Math.min(64, t - last) / 16.67; last = t;
+      paint(true, dt);
       w.requestAnimationFrame(tick);
     }
-    size();
-    w.addEventListener("resize", size);
-    w.requestAnimationFrame(tick);
+    function reset() { size(); paint(!still, 1); }
+    reset();
+    w.addEventListener("resize", reset);
+    if (!still) w.requestAnimationFrame(tick);
   } catch (e) {}
 })(window, document);

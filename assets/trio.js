@@ -613,19 +613,34 @@
         return '<a class="trio-subchip" href="' + esc(s.page || (k + ".html")) + '"><span>' + (s.e || "📘") + '</span><div><b>' + esc(s.ar || k) + '</b><small>' + p + '%</small></div></a>';
       }).join("") + '</div>' : "");
 
-    var traps = [];
-    if (w.TRICKS) {
-      var tks = Object.keys(w.TRICKS);
-      for (var ti = 0; ti < tks.length && traps.length < 18; ti++) {
-        var arr = w.TRICKS[tks[ti]];
-        if (arr && arr[0]) traps.push(arr[0].t + ": " + arr[0].m);
+    /* ⚠️ فخاخ الامتحان: every «حيلة حفظ» from tricks-data.js (234 today) with a remembered position,
+       so «التالي» always moves on - even after leaving the page (nursin_trap_v1). */
+    function trapPool() {
+      var pool = [];
+      if (w.TRICKS) {
+        var tks = Object.keys(w.TRICKS);
+        for (var ti = 0; ti < tks.length; ti++) {
+          var arr = w.TRICKS[tks[ti]] || [];
+          for (var ai = 0; ai < arr.length; ai++) {
+            var tr = arr[ai];
+            if (!tr || !tr.m) continue;
+            pool.push({ ar: tr.t + ": " + tr.m, fr: tr.fr && tr.fr.m ? (tr.fr.t || tr.t) + ": " + tr.fr.m : "" });
+          }
+        }
       }
+      return pool;
     }
-    if (!traps.length) traps.push("ترياق الـ Héparine هو Protamine، أما ترياق الـ AVK فهو Vitamine K!");
+    function trapAt(pool, i) {
+      var x = pool[((i % pool.length) + pool.length) % pool.length];
+      return (w.Lang && w.Lang.fr && x.fr) ? x.fr : x.ar;
+    }
+    function trapSave() { try { w.localStorage.setItem("nursin_trap_v1", String(mobTrapIdx)); } catch (e) {} }
+    try { mobTrapIdx = parseInt(w.localStorage.getItem("nursin_trap_v1"), 10) || 0; } catch (e) { mobTrapIdx = 0; }
+    var tpool = trapPool(), TRAP_FALLBACK = "ترياق الـ Héparine هو Protamine، أما ترياق الـ AVK فهو Vitamine K!";
     var trapHtml =
       '<div class="trio-mob-trap">' +
         '<div class="trio-sechd" style="margin:0 0 6px"><span>⚠️ فخاخ امتحان LT</span><button type="button" class="btn sm" id="trio-trap-nx">التالي ←</button></div>' +
-        '<p class="small" id="trio-trap-tx" style="margin:0;line-height:1.55;font-weight:700">' + esc(traps[mobTrapIdx % traps.length]) + '</p>' +
+        '<p class="small" id="trio-trap-tx" style="margin:0;line-height:1.55;font-weight:700">' + esc(tpool.length ? trapAt(tpool, mobTrapIdx) : TRAP_FALLBACK) + '</p>' +
       '</div>';
 
     box.innerHTML = topBarHtml() + mobHeroHtml + actionsHtml + quickDrawerHtml + '<div id="trio-weekly-card" style="margin-bottom:12px"></div>' + trioStripHtml + trapHtml + subsHtml;
@@ -644,12 +659,37 @@
     }
     withWeekly(function () { var wc = d.getElementById("trio-weekly-card"); if (wc && w.NursinWeeklyExam) w.NursinWeeklyExam.renderCard(wc); });
 
+    /* the tricks file is big (193 KB): load it only when this card is on screen, then fill the trap in */
+    function trapShow() {
+      var ttx = d.getElementById("trio-trap-tx");
+      if (!ttx) return;
+      tpool = trapPool();
+      if (tpool.length) ttx.textContent = trapAt(tpool, mobTrapIdx);
+    }
+    function withTricks(cb) {
+      if (w.TRICKS) { cb(); return; }
+      w.__tkQ = w.__tkQ || [];
+      w.__tkQ.push(cb);
+      if (w.__tkLoading) return;
+      w.__tkLoading = true;
+      var ts = d.createElement("script");
+      ts.src = "assets/tricks-data.js?v=20261222a";
+      ts.onload = function () { w.__tkLoading = false; var q = w.__tkQ || []; w.__tkQ = []; q.forEach(function (fn) { try { fn(); } catch (e) {} }); };
+      ts.onerror = function () { w.__tkLoading = false; };
+      (d.head || d.body || d.documentElement).appendChild(ts);
+    }
+    withTricks(trapShow);
+
     box.onclick = function (e) {
       var tnx = e.target.closest && e.target.closest("#trio-trap-nx");
       if (tnx) {
-        mobTrapIdx = (mobTrapIdx + 1) % traps.length;
-        var ttx = d.getElementById("trio-trap-tx");
-        if (ttx) ttx.textContent = traps[mobTrapIdx];
+        tpool = trapPool();
+        if (tpool.length) {
+          mobTrapIdx = (mobTrapIdx + 1) % tpool.length;
+          trapSave();
+          var ttx = d.getElementById("trio-trap-tx");
+          if (ttx) ttx.textContent = trapAt(tpool, mobTrapIdx);
+        } else withTricks(trapShow);
         return;
       }
       var ma = e.target.closest && e.target.closest("[data-mact='quick']");
