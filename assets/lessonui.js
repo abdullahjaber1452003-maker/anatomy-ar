@@ -75,6 +75,7 @@
       { i: "🃏", t: T("بطاقات حفظي", "Mes cartes"), s: T("المراجعة المستحقة اليوم — أقوى شي لتثبيت المعلومة", "Les cartes à réviser aujourd'hui"), href: "hifzi.html#due", tag: T("الأقوى", "Top"), hot: true },
       { i: "🧠", t: T("حِيَل الحفظ", "Astuces mémo"), s: T("جملة وحدة بتثبّت الفكرة لكل درس", "Une phrase qui fixe l'idée"), href: "hifzi.html#tricks" },
       { i: "🗺️", t: T("خريطة ذهنية", "Carte mentale"), s: T("الفروع كلها عالشاشة دفعة وحدة", "Toutes les branches d'un coup"), href: "mindmap.html" },
+      { i: "🧩", t: T("أدوات التعلّم التفاعلي", "Outils interactifs"), s: T("كل الأدوات بمكان واحد", "Tous les outils ensemble"), href: "tools.html" },
       { i: "🎧", t: T("اسمع الدرس", "Écouter la leçon"), s: T("صوت ليلى وإنت ماشي أو رايح عالدوام", "La voix de Laila en déplacement"), href: "podcast.html" },
       { i: "👥", t: T("ذاكر مع رفيق", "Étudier à deux"), s: T("إنت ورفيقك عم تحلّوا سوا", "À deux, en direct"), href: "study-buddy.html" }
     ];

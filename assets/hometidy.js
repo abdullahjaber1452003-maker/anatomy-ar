@@ -61,7 +61,7 @@
     levelUI();
     var box = d.getElementById("trio-mob-root");
     if (!box) return;
-    if (box.querySelector(".hmtray")) return;
+    if (box.querySelector(".hmtray")) { toolsLink(box); return; }
     var nodes = [];
     SEL.forEach(function (sel) { var n = box.querySelector(sel); if (n && n.parentNode === box) nodes.push(n); });
     if (nodes.length < 3) return;
@@ -84,6 +84,17 @@
       wrap.className = "hmtray" + (OPEN ? " open" : "");
       head.setAttribute("aria-expanded", OPEN ? "true" : "false");
     });
+    toolsLink(box);
+  }
+  /* a shortcut to the interactive-tools page as the first row of the tray */
+  function toolsLink(box) {
+    var body = box.querySelector(".hmtray .hmbody");
+    if (!body || body.querySelector(".hmtools")) return;
+    var a = d.createElement("a");
+    a.className = "hmpath hmtools"; a.href = "tools.html";
+    a.style.margin = "2px 0 4px";
+    a.innerHTML = '<span class="hmpg" style="background:#e0f2fe"><i>🧩</i></span><span class="hmtx"><b>أدوات التعلّم التفاعلي</b><small>كل الأدوات بمكان واحد · أداة اليوم</small></span><span class="hmgo">افتح ‹</span>';
+    body.insertBefore(a, body.firstChild);
   }
   function pathInfo(p) {
     var h = p.querySelector(".hzph"), rg = h && h.querySelector(".hzrg"), tx = h && h.querySelector(".tx");
