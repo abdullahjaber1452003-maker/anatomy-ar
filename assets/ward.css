@@ -24,6 +24,7 @@ body.ward-body{
   color:var(--w-text);
   font-family:'Cairo',system-ui,-apple-system,sans-serif;
   min-height:100vh;
+  min-height:100dvh;
 }
 
 .ward-body .topbar{

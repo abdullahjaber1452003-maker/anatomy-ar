@@ -344,7 +344,7 @@
         b.innerHTML='<span>🆕 <b>تحديث جديد جاهز للموقع!</b> ('+String(j.v)+')</span><span style="display:flex;gap:6px"><button type="button" id="nursin-upd-go" style="background:#10b981;color:#022c22;border:0;border-radius:8px;padding:6px 11px;font-weight:800;cursor:pointer">تحديث الآن</button><button type="button" id="nursin-upd-x" style="background:transparent;color:#99d5cf;border:0;font-weight:800;cursor:pointer;padding:4px 6px">✕</button></span>';
         (document.body||document.documentElement).appendChild(b);
         var go=document.getElementById('nursin-upd-go'),xx=document.getElementById('nursin-upd-x');
-        if(go)go.onclick=function(){try{localStorage.setItem(VER_KEY,j.v);}catch(e){}try{if(w.caches&&w.caches.keys){w.caches.keys().then(function(ks){ks.forEach(function(k){w.caches.delete(k);});});}}catch(e){}setTimeout(function(){w.location.reload(true);},150);};
+        if(go)go.onclick=function(){try{localStorage.setItem(VER_KEY,j.v);}catch(e){}try{if(w.caches&&w.caches.keys){w.caches.keys().then(function(ks){ks.forEach(function(k){if(k!=="nursin-offline-v1")w.caches.delete(k);});});}}catch(e){}setTimeout(function(){w.location.reload(true);},150);};
         if(xx)xx.onclick=function(){try{localStorage.setItem(VER_KEY,j.v);}catch(e){}if(b.parentNode)b.parentNode.removeChild(b);};
       }).catch(function(){});
     },2500);

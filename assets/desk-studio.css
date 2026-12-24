@@ -8,6 +8,7 @@
   html.uion body.ui {
     background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 48%, #ccfbf1 100%) fixed !important;
     min-height: 100vh;
+    min-height: 100dvh;
   }
   html.uion[data-theme="night"] body.ui {
     background:

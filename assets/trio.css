@@ -167,7 +167,7 @@
 
   /* chat.html mobile polish */
   body.ui #chat-app .chead{border-radius:18px;padding:8px 10px;background:rgba(255,255,255,.88);backdrop-filter:blur(14px);border:1px solid rgba(13,148,136,.16);gap:6px;flex-wrap:wrap}
-  body.ui #chat-app .cmsgs{max-height:calc(100vh - 340px);min-height:240px;padding:10px}
+  body.ui #chat-app .cmsgs{max-height:calc(100vh - 340px);max-height:calc(100dvh - 340px);min-height:240px;padding:10px}
   body.ui #chat-app .cform{margin-bottom:76px;background:rgba(255,255,255,.92);padding:8px;border-radius:18px;border:1px solid rgba(13,148,136,.18)}
 }
 
