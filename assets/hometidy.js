@@ -125,10 +125,16 @@
   /* the 3 stations above everything: level · tools · my memory */
   function quickUI() {
     var main = d.getElementById("main"); if (!main || d.getElementById("hmquick")) return;
+    var motive = d.createElement("div");
+    motive.className = "hmmotive";
+    motive.style.cssText = "background:linear-gradient(135deg,#0f766e,#115e59);color:#fff;padding:10px 14px;border-radius:16px;font-size:12.5px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:9px;box-shadow:0 8px 22px rgba(15,118,110,.28)";
+    motive.innerHTML = '<span style="font-size:18px">✨</span><span style="flex:1"><b>شدّ الهمّة اليوم!</b> كل درس بتقرّيو بقربك خطوة لتكون أنجح ممرض/ة 🎯</span><a href="plan.html" style="background:#99f6e4;color:#0f766e;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;text-decoration:none">خطة اليوم ›</a>';
+    main.insertBefore(motive, main.firstChild);
+
     var row = d.createElement("div");
     row.className = "hmquick"; row.id = "hmquick";
-    row.innerHTML = '<a href="level.html">🎯 مستواك</a><a href="tools.html">🧩 الأدوات</a><a href="hifzi.html">🗺️ حفظي</a>';
-    main.insertBefore(row, main.firstChild);
+    row.innerHTML = '<a href="level.html">🎯 مستواك</a><a href="tools.html">🧩 الأدوات</a><a href="comics.html">🎨 الكوميكس</a><a href="hifzi.html">🗺️ حفظي</a>';
+    main.insertBefore(row, motive.nextSibling);
   }
   /* «كل الدورات» led to the courses page; the student expects all subjects - open the subjects group in place */
   function syncSubsLink() {

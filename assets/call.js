@@ -178,20 +178,31 @@
     var box = d.getElementById("callcard"); if (!box) return;
     css();
     var ok = paid(), past = lsGet(CK) || [], last = past[0], h;
-    h = '<div class="callhead"><span class="callav2" aria-hidden="true"><img src="assets/nurse-laila.jpg" alt=""><i class="calldot"></i></span><div class="calltx">';
-    h += '<h2>' + T("اتصال من ممرضة", "Appel d'une infirmière") + ' <span class="protag">PRO</span></h2>';
-    h += '<p class="callsub">' + NURSE + ' · ' + NURSE_ROLE + (ok ? ' · 🎙️ ' + T("صوت بس", "Voix seule") + ' · ' + T("حكي حر", "Discussion libre") : '') + '</p>';
-    if (ok && last) h += '<a class="calllast" href="calls.html">📞 ' + T("آخر مكالمة: ", "Dernier appel : ") + new Date(last.at).toLocaleDateString() + ' · ' + Math.max(1, Math.round(last.secs / 60)) + T(" دقيقة", " min") + (last.sum ? ' · ' + T("فيها ملخص", "résumé") : "") + ' ‹</a>';
-    if (!ok) h += '<p class="callnote2">' + svg("lock") + ' ' + T("لمشتركي خطة الدفع فقط.", "Réservé aux abonnés Pro.") + '</p>';
+    h = '<div class="callhead" style="gap:8px"><span class="callav2" aria-hidden="true" style="width:36px;height:36px;font-size:18px"><img src="assets/nurse-laila.jpg" alt=""><i class="calldot"></i></span><div class="calltx">';
+    h += '<h2 style="font-size:14px;margin-bottom:1px">' + T("اتصال من ممرضة", "Appel d'une infirmière") + ' <span class="protag">PRO</span> <span class="callon2" style="font-size:9px;padding:0 5px"><i></i>' + T("تلقائي", "Auto") + '</span></h2>';
+    h += '<p class="callsub" style="font-size:10px">' + NURSE + ' · ' + NURSE_ROLE + '</p>';
     h += '</div>';
     h += ok
-      ? '<button type="button" class="btn pri callcta" id="callgo">' + svg("phone") + T("اتصل", "Appeler") + '</button>'
-      : '<button type="button" class="btn pri callcta" id="callpro">' + T("شوف Pro", "Voir Pro") + '</button>';
+      ? '<button type="button" class="btn pri callcta" id="callgo" style="padding:6px 11px!important;font-size:11.5px!important">' + svg("phone") + T("اتصل", "Appeler") + '</button>'
+      : '<button type="button" class="btn pri callcta" id="callpro" style="padding:6px 11px!important;font-size:11.5px!important">' + T("شوف Pro", "Voir Pro") + '</button>';
     h += '</div>';
     box.innerHTML = h;
     var b;
     if ((b = d.getElementById("callpro"))) b.onclick = function () { try { w.NursinPro.open(T("اتصال من ممرضة", "Appel d'une infirmière")); } catch (e) {} };
     if ((b = d.getElementById("callgo"))) b.onclick = ring;
+    checkAutoCall();
+  }
+  function checkAutoCall() {
+    if (!paid() || st !== "idle") return;
+    var today = new Date().toISOString().slice(0, 10);
+    var ak = "nursin_autocall_" + today;
+    if (lsGet(ak)) return;
+    lsSet(ak, 1);
+    setTimeout(function () {
+      if (paid() && st === "idle" && d.visibilityState === "visible") {
+        ring();
+      }
+    }, 90000); // automatic check-in call after 90 seconds
   }
 
   /* ---------- state ---------- */

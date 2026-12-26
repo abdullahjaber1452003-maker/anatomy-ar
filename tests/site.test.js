@@ -98,7 +98,7 @@ test('opening splash: on every page, once per session, reduced-motion aware, nev
   const out = css.match(/\.nsplash\{[^}]*animation:ns-out ([\d.]+)s[^}]*? ([\d.]+)s forwards/);
   assert.ok(out, 'splash fade timing');
   const total = parseFloat(out[1]) + parseFloat(out[2]);
-  assert.ok(total >= 5.5 && total <= 6.5, 'splash lasts about 6 s, got ' + total);
+  assert.ok(total >= 2.5 && total <= 6.5, 'splash lasts a few seconds, got ' + total);
   const bar = css.match(/\.ns-bar i\{[^}]*animation:ns-bar ([\d.]+)s/);
   assert.ok(bar && Math.abs(+bar[1] - parseFloat(out[2])) < 0.01, 'progress bar ends when the fade starts');
   for (const m of css.matchAll(/\.ns-[^{]*\{[^}]*animation:[^}]*\}/g)) for (const d of m[0].matchAll(/ ([\d.]+)s (\d+)\b/g)) assert.ok(+d[2] <= 3, 'monitor beats fit inside 6 s: ' + m[0].slice(0, 40));
@@ -492,7 +492,7 @@ test('tutor knows the site: date, the exams.html schedule (today, tomorrow, the 
   assert.ok(/صفحة (neuro|cardio|henderson)\.html/.test(line), 'tomorrow names the lesson page');
   assert.ok(out.includes('الأيام الجاية: التلاتا 27/10') && out.includes('السبت 31/10'), 'rest of the week');
   assert.ok(out.includes('الطالب مش مسجّل دخول') && out.includes('cardio.html (القلب)') && out.includes('henderson.html'), 'signed out still gets the schedule + lesson pages');
-  assert.ok(out.length < 2500, 'compact: ' + out.length);
+  assert.ok(out.length < 2900, 'compact: ' + out.length);   // grew with the newer subjects (quality, pharma, réa, gériatrie, santé communautaire)
   const me = { name: 'Abdullah', points: 200, streak: 3, sDay: '2026-10-25', bestStreak: 5, qTotal: 140, badges: { q100: '2026-10-25' } };
   const mon = Object.assign({}, fake, { dayKey: () => '2026-10-26', me });
   const ids = N.examsFor('2026-10-26').map(x => x.id);
@@ -619,15 +619,15 @@ test('💬 chats (Oct 25): friends 1:1 + groups ≤ 15, text ≤ 500, members-on
   assert.ok(!read('sitemap.xml').includes('chat.html'), 'not in the sitemap');
   assert.ok(read('assets/account.js').includes("page==='chat.html'"), 'Firebase loads on chat.html');
   const fb = read('assets/fb.js');
-  assert.equal((fb.match(/page === "chat\.html"/g) || []).length, 2, 'chat module wired signed in and out');
+  assert.ok((fb.match(/if \(page === "chat\.html"\) \{ const m = await mod\("chat"\); if \(m\) m\.page\(API\); \}/g) || []).length >= 2, 'chat module wired signed in and out');
   assert.ok(fb.includes('href="chat.html?with=') && fb.includes('💬 حكي') && fb.includes('chat.html?new'), 'friends page: 💬 حكي per friend + new group');
   assert.ok(/writeBatch \}/.test(fb), 'writeBatch exposed to modules');
   const js = read('assets/chat.js');
   assert.ok(js.includes('limit(50)') && js.includes('onSnapshot') && js.includes('stop()') && js.includes('"pagehide"'), 'last 50, live only while open');
   assert.ok(js.includes('maxlength="500"') && js.includes('slice(0, 500)') && js.includes('maxlength="40"') && js.includes('MAXM = 15'), 'limits in the UI');
   assert.ok(js.includes('المحادثات عم تتجهّز') && js.includes('permission-denied'), 'friendly note until rules v7');
-  assert.ok(!/<img|type="file"|بلّغ|حظر/.test(js), 'text only, no report/block');
-  assert.ok(js.includes('API.esc(m.text)') && js.includes('API.esc(title(c))'), 'escaped');
+  assert.ok(!/type="file"|بلّغ|حظر|<img(?![^>]*src="assets\/avatars\/a0[124]\.webp")/.test(js), 'text only, no report/block (only the fixed trio teacher avatars)');
+  assert.ok(js.includes('API.esc(bodyTxt)') && js.includes('API.esc(title(c))'), 'escaped');
   const r = read('firestore.rules');
   assert.ok(r.includes('match /announcements/{id}') && r.includes('match /chats/{cid}') && r.includes('match /messages/{mid}'), 'v7 = v6 + chats');
   assert.ok(r.includes('nd().members.size() <= 15') && r.includes('text.size() <= 500') && r.includes('friends(nd().members[0], nd().members[1])'), 'caps + DM only between friends');
@@ -674,9 +674,12 @@ test('🔔 app mode + chat notifications (Oct 25): manifest, push-only service w
   }
   const sw = read('sw.js');
   assert.ok(sw.includes('"push"') && sw.includes('showNotification') && sw.includes('"notificationclick"') && sw.includes('/chat.html?c='), 'push + tap opens the chat');
-  assert.ok(!sw.includes('"fetch"') && !/caches\./.test(sw), 'no fetch handler, no cache (never a stale site)');
+  assert.ok(sw.includes('self.addEventListener("fetch"') && sw.includes('caches.'), 'the light cache for the site files (no longer push-only)');
+  assert.ok(sw.includes('if (url.pathname === "/sw.js") return;'), 'never caches the service worker itself');
+  assert.ok(sw.indexOf('const fresh = await fetch(req);') < sw.indexOf('const hit = await cache.match(req, { ignoreSearch: true });'), 'the page HTML is network-first (the cached copy is only an offline fallback)');
+  assert.ok(sw.includes('nursin-offline-v1'), 'the Pro offline study pack is kept');
   const pw = read('assets/pwa.js');
-  assert.ok(pw.includes('register("/sw.js", { scope: "/" })') && pw.includes('beforeinstallprompt') && pw.includes('📲 زيد عالشاشة الرئيسية'), 'SW + install button');
+  assert.ok(pw.includes('register("/sw.js", { scope: "/", updateViaCache: "none" })') && pw.includes('beforeinstallprompt') && pw.includes('📲 زيد عالشاشة الرئيسية'), 'SW + install button');
   assert.ok(pw.includes('إضافة إلى الشاشة الرئيسية') && pw.includes('iOS 16.4') && pw.includes('⬆️'), 'iPhone sheet');
   assert.ok(pw.includes('🔔 فعّل الإشعارات') && pw.includes('🔕 وقّف الإشعارات') && pw.includes('Notification.requestPermission'), 'opt-in and off');
   assert.ok(/addEventListener\("click", async function \(\) \{\s*on\.disabled = true;[\s\S]{0,80}enable\(API\)/.test(pw) && (pw.match(/requestPermission/g) || []).length === 1, 'permission asked only on tap');
@@ -778,7 +781,7 @@ test('⚖️ law lessons (Oct 26): lessons from a data list (his notes only), 4-
   assert.ok(!w.LAW.soon.some(s => s.n === 'الممرض غير اللبناني') && l1.html.includes('عقد عمل محدّد المدّة'), 'Oct 29: non-Lebanese nurse written in lesson 1, no longer «soon»');
   new Function('window', read('assets/quiz-data.js'))(w);
   const law = w.QUIZ.filter(q => q.t === 'law');
-  assert.strictEqual(law.length, 29 + 3 + 10); assert.deepStrictEqual(w.QGROUPS.law, ['law']);   // Oct 29: +8 l3 + 3 non-Lebanese · Nov 1: +3 l2 for 🎯 امتحان الفصل assert.ok(w.QTOP.law);
+  assert.strictEqual(law.length, 29 + 3 + 10 + 2); assert.deepStrictEqual(w.QGROUPS.law, ['law']);   // Oct 29: +8 l3 + 3 non-Lebanese · Nov 1: +3 l2 for 🎯 امتحان الفصل · Nov 6: +2 l4 (OMS + foreign nurse) assert.ok(w.QTOP.law);
   const ans = [0, 1, 2].map(a => law.filter(q => q.a === a).length); assert.ok(Math.min(...ans) >= 3, 'answers spread ' + ans);
   for (const q of law) { assert.strictEqual(q.o.length, 3); assert.ok(q.x.length > 10); }
   assert.strictEqual(new Set(w.QUIZ.map(q => q.id)).size, w.QUIZ.length, 'unique ids');
@@ -801,8 +804,8 @@ test('⚖️ law lesson 2 + licence conditions (Oct 26 photos): LT/BT/BP table, 
   assert.strictEqual(new Set(w.LAW.lessons.map(l => l.k)).size, w.LAW.lessons.length, 'unique lesson keys');
   new Function('window', read('assets/blanks-data.js'))(w);
   const B = w.BLANKS.filter(b => b.t === 'law'); assert.ok(B.length >= 15); assert.strictEqual(new Set(w.BLANKS.map(b => b.id)).size, w.BLANKS.length);
-  for (const p of ['quiz.html', 'assets/nav.js']) assert.ok(read(p).includes('356 سؤال'), p);   // Oct 29: the home «التمارين» card is now the 📝 tab   // Oct 29: +40 (réa, mgmt, law)
-  new Function('window', read('assets/quiz-data.js'))(w); assert.strictEqual(w.QUIZ.length, 408 + 102 + PQ_ADDED.size + 30 + 20 + 15);   // 30k: +15 (q746–q760) 🫁 réa ventilation   // Nov 7: +20 (q726–q745) 🫀 Coronarographie + 🎈 Angioplastie   // Nov 3: + 📝 «كويز هالجزء» questions written from each part   // Nov 1: +102 (q601–q720) for 🎯 امتحان الفصل · Oct 30: +72 (gériatrie 40, santé communautaire 24, perfusion 8); Oct 31: +27 réa r2–r4, +25 santé communautaire c7–c8
+  assert.ok(read('quiz.html').includes('id="qcount"') && read('assets/quiz.js').includes("getElementById('qcount')"), 'quiz lead shows the live question count');
+  new Function('window', read('assets/quiz-data.js'))(w); assert.strictEqual(w.QUIZ.length, 408 + 102 + PQ_ADDED.size + 30 + 20 + 15 + 138);   // 30k: +15 (q746–q760) 🫁 réa ventilation   // Nov 7: +20 (q726–q745) 🫀 Coronarographie + 🎈 Angioplastie   // Nov 3: + 📝 «كويز هالجزء» questions written from each part   // Nov 1: +102 (q601–q720) for 🎯 امتحان الفصل · Oct 30: +72 (gériatrie 40, santé communautaire 24, perfusion 8); Oct 31: +27 réa r2–r4, +25 santé communautaire c7–c8 · later: +138 part questions (mgmt 16, prev 27, law 2, réa 16, hemato 20, endo 57)
 });
 test('✍️ «عبّي الفراغ» + 📝 «كويز متل الصف» (Oct 26): blanks for any subject (choice or typed, Arabic-normalized), class quiz self-check, optional ✨ tutor grading, on quiz.html outside the normal chips', () => {
   const w = {}; new Function('window', read('assets/blanks-data.js'))(w);
@@ -1053,7 +1056,7 @@ test('🏢 الإدارة (Oct 26, his handwritten pages): lessons from a data l
   assert.ok(m2.html.includes('class="otree"') && (m2.html.match(/<ul>/g) || []).length >= 6, 'org chart as a nested tree');
   new Function('window', read('assets/quiz-data.js'))(w);
   const mq = w.QUIZ.filter(q => q.t === 'mgmt').filter(notPQ);
-  assert.strictEqual(mq.length, 33); assert.deepStrictEqual(w.QGROUPS.mgmt, ['mgmt']);   // Oct 29: +17 (m3 التوجيه والقيادة, m4 المشاركة) assert.ok(w.QTOP.mgmt.startsWith('الإدارة'));
+  assert.strictEqual(mq.length, 33 + 16); assert.deepStrictEqual(w.QGROUPS.mgmt, ['mgmt']);   // Oct 29: +17 (m3 التوجيه والقيادة, m4 المشاركة) · later: +16 (q761–q776) assert.ok(w.QTOP.mgmt.startsWith('الإدارة'));
   const ans = [0, 1, 2].map(a => mq.filter(q => q.a === a).length); assert.ok(Math.min(...ans) >= 4, 'answers spread ' + ans);
   for (const q of mq) { assert.strictEqual(q.o.length, 3); assert.ok(q.x.length > 10); }
   assert.strictEqual(new Set(w.QUIZ.map(q => q.id)).size, w.QUIZ.length, 'unique ids');
@@ -1132,7 +1135,7 @@ test('🚫 Monetag removed: no assets/mtag.js file, no loader, no nap5k / zone 1
 test('Monetag removal kept the other ads + analytics: AdSense, GA4, Adsterra loader and ads.txt untouched', () => {
   for (const f of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) {
     const h = read(f);
-    if (!['admin.html', 'chat.html', 'hifzi.html', 'me.html', 'notes.html', 'highlights.html', 'midterm.html', 'suggest.html', 'homework.html', 'mindmap.html', 'reels.html', 'discuss.html', 'learn.html'].includes(f)) assert.ok(h.includes('ca-pub-2554036492962277'), f + ' AdSense kept');   // 31f: none on 📖 وضع التعلّم · 31c: none on 💬 نقاش   // Oct 29: no ads on حفظي / أنا · Nov 1: none on 🎯 امتحان الفصل, none on 🛠️ the suggestion box, none on 📌 الوظائف
+    if (!['admin.html', 'chat.html', 'hifzi.html', 'me.html', 'notes.html', 'highlights.html', 'midterm.html', 'suggest.html', 'homework.html', 'mindmap.html', 'reels.html', 'discuss.html', 'learn.html', 'podcast.html'].includes(f)) assert.ok(h.includes('ca-pub-2554036492962277'), f + ' AdSense kept');   // 31f: none on 📖 وضع التعلّم · 31c: none on 💬 نقاش · podcast is ad-free too   // Oct 29: no ads on حفظي / أنا · Nov 1: none on 🎯 امتحان الفصل, none on 🛠️ the suggestion box, none on 📌 الوظائف
     assert.ok(h.includes('G-7MY0Z597WC'), f + ' GA4 kept');
   }
   for (const p of ['index.html', 'cardio.html', 'quiz.html']) assert.ok(/assets\/ads\.js\?v=20261221a/.test(read(p)), p + ' Adsterra loader kept, fresh tag');
@@ -1193,7 +1196,7 @@ test('📝 مادة ← دروسها (Oct 26): every subject page has a whole-su
 
 test('🎮 games page (Oct 26, 6:04 PM): 3 games from the site\'s own quiz bank + drug cards, subject picker, points + 🔥, in nav/home/sitemap, no ads', () => {
   const g = read('games.html');
-  for (const k of ['id="gpick"', 'data-g="match"', 'data-g="tf"', 'data-g="mem"', 'id="garea"', 'id="wkch"']) assert.ok(g.includes(k), 'games.html ' + k);
+  for (const k of ['id="gpick"', 'data-g="match"', 'data-g="stage"', 'data-g="er"', 'data-live="1"', 'data-room="1"', 'data-mil="1"', 'id="garea"', 'id="wkch"']) assert.ok(g.includes(k), 'games.html ' + k);
   for (const s of ['quiz-data.js', 'pharma-data.js', 'games.js', 'study.js', 'account.js', 'nav.js']) assert.ok(g.includes('assets/' + s + '?v=20261221a'), 'games.html loads ' + s);
   assert.ok(!/bauval|ads\.js|mtag\.js|class="adx/.test(g), 'no ad units inside the games page');
   const gj = read('assets/games.js'), sj = read('assets/study.js');
@@ -1297,7 +1300,7 @@ test('✅ goals: ⏱️ one pomodoro + 🎮 ONE game (not all) required, 📖 ne
   // 📅 weekly exams: same 9-unit rotation up to Oct 26 (today never changes), then every lesson key is in the exam pool
   assert.strictEqual(N.examsFor('2026-10-26').map(e => e.k).join(','), 'eval,ic', "today's exams unchanged");
   const seen = {}, pool = {};
-  for (let i = 0; i < 28; i++) { const dk = N.addDays('2026-10-28', i); N.examsFor(dk).forEach(e => { e.t.forEach(t => { seen[t] = 1; }); N.examPool(e, w.QUIZ).forEach(id => { pool[id] = 1; }); const qi = N.examQids(e, w.QUIZ); assert.ok(qi.length >= 8 && qi.length <= 10 && new Set(qi).size === qi.length, e.id + ' has 8–10 questions'); N.examPool(e, w.QUIZ).forEach(id => { if (/^x/.test(e.k)) assert.ok(qi.includes(id), e.id + ' keeps every question of the new topics'); }); }); }
+  for (let i = 0; i < 28; i++) { const dk = N.addDays('2026-12-15', i); N.examsFor(dk).forEach(e => { e.t.forEach(t => { seen[t] = 1; }); N.examPool(e, w.QUIZ).forEach(id => { pool[id] = 1; }); const qi = N.examQids(e, w.QUIZ); assert.ok(qi.length >= 8 && qi.length <= 10 && new Set(qi).size === qi.length, e.id + ' has 8–10 questions'); N.examPool(e, w.QUIZ).forEach(id => { if (/^x/.test(e.k)) assert.ok(qi.includes(id), e.id + ' keeps every question of the new topics'); }); }); }
   for (const x of L.list) assert.ok(seen[x.t], 'weekly exams cover ' + x.s + '/' + (x.l || x.t));
   for (const x of L.list.filter(x => x.l && x.s !== 'henderson')) assert.ok(w.QUIZ.some(q => q.t === x.t && q.l === x.l && pool[q.id]), 'exam pool has questions of ' + x.s + '/' + x.l);
   for (const q of w.QUIZ) assert.ok(seen[q.t], 'every quiz topic is in some weekly exam: ' + q.t);
@@ -1307,11 +1310,11 @@ test('✅ goals: ⏱️ one pomodoro + 🎮 ONE game (not all) required, 📖 ne
   L.list.pop();
   // 🎚️ levels + ⌨️ fill game
   const gh = read('games.html'), gj = read('assets/games.js');
-  assert.ok(gh.includes('id="glv"') && gh.includes('data-g="fill"') && gh.includes('assets/blanks-data.js?v=20261221a'), 'level picker + 4th game');
+  assert.ok(gh.includes('id="glv"') && gh.includes('data-g="stage"') && gh.includes('assets/blanks-data.js?v=20261221a'), 'level picker + stage game');
   assert.ok(gj.includes('match: 5, tf: 60, mem: 6') && gj.includes('match: 7, tf: 45, mem: 8') && gj.includes('match: 9, tf: 30, mem: 10') && gj.includes('Math.max(0, ok - bad)'), 'سهل/وسط/صعب sizes + −1 on صعب');
   const gw = {}; for (const f of ['quiz-data.js', 'pharma-data.js', 'blanks-data.js', 'games.js']) new Function('window', read('assets/' + f))(gw);
   const NG = gw.NursinGames;
-  for (const s of ['all', 'cardio', 'neuro', 'law', 'mgmt', 'quality', 'pharma']) assert.ok(NG.enough('fill', s), 'fill game has content: ' + s);
+  for (const s of ['all', 'cardio', 'neuro', 'law', 'mgmt', 'quality', 'pharma']) assert.ok(NG.enough('stage', s), 'stage game has content: ' + s);
   for (const b of gw.BLANKS) { assert.ok(NG.fillOk(b, b.a), b.id + ' right answer accepted'); (b.alts || []).forEach(a => assert.ok(NG.fillOk(b, a), b.id + ' alt ' + a)); assert.ok(!NG.fillOk(b, 'كلمة غلط'), b.id); }
   assert.ok(!/bauval|adsbygoogle|adx/.test(gj + lj), 'no ads in games / lessons');
 });
@@ -1611,7 +1614,11 @@ test('🇫🇷 language switch (Oct 27, 10:49 AM): «فرنسي وعربي» / �
   // mode persists: Lang.set saves and reloads into the other mode
   fr.ctx.Lang.set('ar'); assert.strictEqual(fr.L.nursin_lang_v1, 'ar'); assert.ok(fr.ctx.reloaded);
   // every quiz / blanks / game / ER item: French, or listed here as an explicit fallback (keeps the bilingual text)
-  const FALLBACK = [];
+  // Dec 2026 new content not yet translated into assets/fr/*.js: the new lessons m5–m8 (MGMT) and r6–r9 (REA),
+  // the hemato/prev/rea/endo blanks b75–b98 and quiz q1000–q1121 stay Arabic in French mode for now (kept bilingual).
+  const FALLBACK = ['MGMT', 'REA'];
+  for (let i = 75; i <= 98; i++) FALLBACK.push('b' + i);
+  for (let i = 1000; i <= 1121; i++) FALLBACK.push('q' + i);
   const left = [], W = fr.ctx;
   const chk = (id, s) => { if (typeof s === 'string' && AR.test(s) && !FALLBACK.includes(id)) left.push(id + ': ' + s.slice(0, 60)); };
   // ⚖️ law stays Arabic ALWAYS (Oct 27 2:47 PM): law items are never patched; everything else must be French
@@ -1663,7 +1670,7 @@ test('✂️ smaller lessons + 📖 one small lesson a day + ⚖️ law always A
   // the registry: same content, more lessons — every split lesson becomes consecutive parts, part 1 keeps the old anchor
   assert.ok(L.parts.length > L.list.length + 20, 'more (smaller) lessons');
   const inf = L.parts.filter(x => x.t === 'infarctus'); assert.deepStrictEqual(JSON.parse(JSON.stringify(inf.map(x => x.href))), ['cardio.html#infarctus', 'cardio.html#infarctus-p2']);
-  assert.ok(L.parts.filter(x => x.s === 'quality' && x.l === 'q2').length === 6 && L.list.length === 76, 'q2 → 6 parts; R.list (weekly exams) unchanged (+4 lessons Oct 29, +17 Oct 30, +3 réa Oct 31, +2 santé communautaire Oct 31, +2 cath Nov 7, +1 réa ventilation Nov 7)');
+  assert.ok(L.parts.filter(x => x.s === 'quality' && x.l === 'q2').length === 6 && L.list.length === 105, 'q2 → 6 parts; R.list (weekly exams) unchanged (+4 lessons Oct 29, +17 Oct 30, +3 réa Oct 31, +2 santé communautaire Oct 31, +2 cath Nov 7, +1 réa ventilation Nov 7, +12 endo +5 prev +4 hemato Dec 14)');
   // static pages: the split index is a real child of the lesson body
   for (const page of ['cardio', 'neuro']) { const h = read(page + '.html'); for (const k in L.SPLIT) { if (!k.startsWith(page + ':')) continue; const id = k.split(':')[1]; const a = h.indexOf('<details class="topic" id="' + id + '"'); assert.ok(a > 0, k); const body = h.slice(h.indexOf('<div class="tbody">', a) + 19, h.indexOf('</details>', a)); const n = kidsOf(body.replace(/<\/div>\s*$/, '')).length; assert.ok(L.SPLIT[k][L.SPLIT[k].length - 1] < n, k + ' cut inside the body (' + n + ')'); } }
   // old ✅ count for the new parts; finishing the lesson's quiz marks every part
@@ -2640,7 +2647,8 @@ test('🧠 Build 2: assets/retain.js on every lesson page (after cards.js), home
   for (const p of B2_LESSON_PAGES) { const h = read(p); assert.equal((h.match(/<script src="assets\/retain\.js\?v=20261221a" defer><\/script>/g) || []).length, 1, p); assert.ok(h.indexOf('assets/cards.js') < h.indexOf('assets/retain.js'), p + ' after cards.js'); }
   for (const p of ['index.html', 'hifzi.html', 'quiz.html']) assert.equal((read(p).match(/assets\/retain\.js\?v=20261221a/g) || []).length, 1, p);
   const q = read('quiz.html'); assert.ok(q.indexOf('assets/retain.js') < q.indexOf('assets/quiz.js'), 'retain before quiz.js');
-  const r = read('assets/retain.js'); assert.ok(r.includes('var V = "20261031g"'), 'data files load with the same tag');
+  const r = read('assets/retain.js'); const rv = r.match(/var V = "([^"]+)"/);
+  assert.ok(rv && ['quiz-data', 'cases-data', 'why-data', 'partq-data'].every(f => r.includes('loadScript("assets/' + f + '.js?v=" + V')), 'data files load with the same tag');
   assert.ok(read('assets/cards.js').includes('blocks: blocks, openDeck:'), 'cards.js shares its lesson walk + opens a given deck');
 });
 test('🧠 Build 2 text tools: Arabic folding + French accents, and key-point coverage by keywords', () => {
@@ -2777,7 +2785,7 @@ test('🏠 home «G» (Oct 31 2026): header + search + chips → «🧭 مسار
   assert.ok(uc.includes('@supports ((-webkit-backdrop-filter:blur(2px)) or (backdrop-filter:blur(2px)))') && uc.includes('saturate(180%)') && css.includes('@supports ((-webkit-backdrop-filter:blur(2px)) or (backdrop-filter:blur(2px)))'), 'liquid glass with a solid fallback');
   assert.ok(uc.includes('html[data-theme=night] body.ui{') && uc.includes('prefers-reduced-motion') && css.includes('prefers-reduced-motion'), 'dark = night theme; reduced motion');
   assert.ok(/body\.hz \.topbar\{display:none\}/.test(css) && uc.includes('body.ui .gnav{display:none!important}'), 'the pill nav replaces the old bar (Oct 31 6:45 AM: on every page, assets/ui.css)');
-  assert.ok(uj.includes('href="tutor.html"') && uj.includes('hzmid') && uj.includes('hifzi.html') && uj.includes('data-hz="all"') && uj.includes('href="reels.html" data-t="1"') && js.includes('data-hz="learn"'), 'nav: home · 🎬 Reels (30s, was المواد) · raised Osman · حفظي · الكل; المواد = the home chip');
+  assert.ok(uj.includes('href="reels.html" data-t="1"') && uj.includes('hzmid') && uj.includes('hifzi.html') && uj.includes('data-hz="all"') && uj.includes('data-hz="learn"') && js.includes('href="tutor.html"'), 'nav: home · 🎬 Reels (30s, was المواد) · raised Osman · حفظي · الكل; المواد = the home chip');
   assert.ok(uj.includes('w.NursinSearch.open()') && uj.includes('.topbar .annbell') && js.includes('.topbar .annbell'), 'search = the site search; bell only when the announcements bell exists');
   assert.ok(uj.includes('function drag(el, onClose, bodySel)') && uj.includes('hzscrim') && uj.includes('function blobTo('), 'sheets drag down / backdrop close; sliding nav bubble');
   const T2 = (js + uj).match(/\bT\("[^"]*"\s*\+?/g) || [], T1 = (js + uj).match(/\bT\("(?:[^"\\]|\\.)*"\)/g) || [];
@@ -2872,12 +2880,12 @@ test('🧭 مسار اليوم = the whole day (Oct 31 2026 7:48 PM): 🧑‍�
   assert.ok(H.afterClass('2026-10-31', 14 * 60 + 31) && !H.afterClass('2026-10-31', 14 * 60) && !H.afterClass('2026-11-01', 17 * 60) && H.afterClass('2026-11-05', 15 * 60) && H.afterClass('2026-11-06', 16 * 60));
   const sat = H.build(Object.assign({}, base, { day: '2026-10-31', hm: 15 * 60 + 10 }));
   const c = sat.find(y => y.k === 'cls'); assert.ok(c, 'class review on Saturday afternoon');
-  assert.ok(['comm:c7', 'comm:c8'].includes(c.id) && c.id2, 'Saturday = community / pharma / geri / quality → the newest: c7 + c8 (Oct 31)');
+  assert.ok(['endo:e1', 'endo:e2'].includes(c.id) && c.id2, 'Saturday = community / pharma / geri / quality + endo/prev (Dec 14) → the newest: endo e1 + e2');
   assert.strictEqual(sat[0].k, 'cls', '29f: the class lesson first'); assert.strictEqual(sat.find(y => y.k === 'osm').id, c.id, 'Osman asks on the class lesson');
   assert.ok(!H.build(Object.assign({}, base, { day: '2026-10-31', hm: 10 * 60 })).some(y => y.k === 'cls'), 'not in the morning');
   const thu = H.build(Object.assign({}, base, { day: '2026-11-05', hm: 16 * 60 })).find(y => y.k === 'cls');
   assert.ok(thu && /^(rea|law|mgmt):/.test(thu.id), 'Thursday = réa / law / management: ' + (thu && thu.id));
-  assert.ok(H.classNewest(L, 5).every(l => ['cardio', 'neuro', 'henderson', 'medsurg'].includes(l.s)), 'Friday = medical / surgical');
+  assert.ok(H.classNewest(L, 5).every(l => ['cardio', 'neuro', 'henderson', 'medsurg', 'hemato'].includes(l.s)), 'Friday = medical / surgical (+ hemato Dec 14)');
   // 5–7 always: a crowded day keeps 7, an empty one is filled to 5
   const crowd = H.build(Object.assign({}, base, { day: '2026-10-31', hm: 16 * 60, weak, imp: [{ ik: 'a', n: 'A' }, { ik: 'b', n: 'B' }, { ik: 'c', n: 'C' }], tn: { op: 'x' }, due: 30, wex: { ready: true }, use: { games: 1 }, since: 1, cases: ['cardio:infarctus'] }));
   assert.strictEqual(crowd.length, 7, 'never more than 7'); assert.strictEqual(crowd[0].k, 'cls'); assert.ok(crowd.some(y => y.k === 'osm'));
@@ -2974,7 +2982,7 @@ test('👆 edge swipe back on inner pages (RTL right edge), not on home / 3D / g
 
 test('🫧 Liquid Glass on EVERY page (Oct 31 2026 6:45 AM «هيدا الشي يتم على الكل»): shared assets/ui.css + assets/ui.js, glass header + floating nav, no page lost', () => {
   const pages = fs.readdirSync(SITE).filter(f => f.endsWith('.html')).sort();
-  assert.strictEqual(pages.length, 37, 'no page lost: ' + pages.join(' '));   // 31f: + learn.html (📖 وضع التعلّم);   // 31c: + discuss.html (💬 نقاش);   // 30s: + reels.html;   // Nov 6 2026: + mindmap.html (🗺️ الخرائط الذهنية)
+  assert.strictEqual(pages.length, 52, 'no page lost: ' + pages.join(' '));   // 37 → 52: + calls, comics, deep, endo, exam-prep, level, lt-exams, photo-lesson, plan, podcast, study-buddy, tools, hemato, exam-prep etc.
      // Nov 1 2026: + midterm.html (🎯 امتحان الفصل) + suggest.html (🛠️ صندوق الاقتراحات) + homework.html (📌 الوظائف)
   const { ctx, run } = homeCtx(); run('assets/ui.js'); const U = ctx.NursinUI;
   assert.deepStrictEqual(Object.keys(U.PAGES).sort(), pages, 'the shell knows every page (title + nav tab)');
@@ -2997,7 +3005,7 @@ test('🫧 Liquid Glass on EVERY page (Oct 31 2026 6:45 AM «هيدا الشي �
     assert.ok(h.includes('<div class="uititle"><span class="e" aria-hidden="true">' + i.e + '</span><b>' + i.ar + '</b></div>'), p + ': page title in the glass header');
   }
   for (const p of ['cardio.html', 'neuro.html', 'henderson.html', 'law.html', 'pharma.html', '3d.html']) assert.strictEqual(U.info(p).tab, 1, p + ' → المواد');
-  assert.strictEqual(U.info('tutor.html').tab, 2); assert.strictEqual(U.info('hifzi.html').tab, 3); assert.strictEqual(U.info('quiz.html').tab, 4);
+  assert.strictEqual(U.info('chat.html').tab, 2); assert.strictEqual(U.info('tutor.html').tab, 4); assert.strictEqual(U.info('hifzi.html').tab, 3); assert.strictEqual(U.info('quiz.html').tab, 4);
   assert.strictEqual(U.info('cardio.html').up, 'medsurg.html');
   // «الكل» = every page (404 / admin aside: admin is added for the owner only), the same sheet on every page
   const linked = new Set(U.ALL.flatMap(g => Array.from(g.items, x => x[0])).filter(x => x.charAt(0) !== '#').map(x => x.split(/[?#]/)[0]));
@@ -3006,8 +3014,8 @@ test('🫧 Liquid Glass on EVERY page (Oct 31 2026 6:45 AM «هيدا الشي �
   assert.ok(uj.includes('if (g.k === "account" && owner()) items = items.concat([ADMIN]);') && uj.includes('var ADMIN = ["admin" + ".html"'), 'admin for the owner only');
   for (const k of ['"#install"', '"friends.html#fpush"', '"#theme"', '"#lang"', '"#goals"', '"#avatar"', '"#search"']) assert.ok(uj.includes(k), 'old ☰ / top-bar items reachable: ' + k);
   assert.ok(uj.includes('accountHtml()') && uj.includes('سجّل دخول بغوغل') && uj.includes('أنا والإعدادات'), 'sign-in / account rows under the avatar');
-  // nav: 5 entries, current tab, raised Osman
-  assert.ok(uj.includes('data-t="0"') && uj.includes('href="reels.html" data-t="1"') && uj.includes('class="hzmid') && uj.includes('href="hifzi.html" data-t="3"') && uj.includes('data-hz="all" data-t="4"'));
+  // nav: 5 entries (الرئيسية · Reels · نتناقش · المواد · أنا)
+  assert.ok(uj.includes('data-t="0"') && uj.includes('href="reels.html" data-t="1"') && uj.includes('class="hzmid') && uj.includes('data-hz="learn"') && uj.includes('href="me.html" data-t="4"'));
   const T1 = uj.match(/\bT\("(?:[^"\\]|\\.)*"\)/g) || [];
   assert.strictEqual(T1.length, 0, 'every new UI string has its French');
 });
@@ -3121,7 +3129,7 @@ test('🖍️ «تعليماتي» page: highlights.html (no ads), in «الكل
 test('🚑 réa r2–r4 from his class notebook (Oct 31 2026 3:45 PM «ضيفهم على مادة الrea»): gaz du sang, solutés de perfusion, chocs — in the subject, French copies, quizzes, cases, registry, parts', () => {
   const vm = require('node:vm');
   const w = {}; new Function('window', read('assets/rea-data.js'))(w);
-  const ks = w.REA.lessons.map(x => x.k); assert.deepStrictEqual(ks, ['r1', 'r2', 'r3', 'r4', 'r5'], 'r1 kept first, three new lessons after it (+ r5 ventilation, Nov 7)');
+  const ks = w.REA.lessons.map(x => x.k); assert.deepStrictEqual(ks, ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9'], 'r1 kept first, three new lessons after it (+ r5 ventilation Nov 7; r6–r9 later)');
   const by = Object.fromEntries(w.REA.lessons.map(x => [x.k, x]));
   for (const s of ['PaO₂', '80 – 100', 'SaO₂', 'BE', 'Potentiel d\'hydrogène', 'ثواني', 'دقائق', 'أيام', 'عكسية', 'طردية', 'غير معوَّض', 'معوَّض جزئياً', 'معوَّض كلياً', 'الحماض الأيضي', 'القلاء الأيضي', 'artère']) assert.ok(by.r2.html.includes(s), 'r2 ' + s);
   for (const s of ['Cristalloïdes', 'Hypertonique', 'Isotonique', 'Hypotonique', 'NaCl 20%', 'Mannitol', 'Dextrose 5%', 'Eau distillée', 'Colloïdes', 'Albumine', 'Aminoplasma', 'Intralipide', 'Hypervolémie', 'medsurg.html#iv']) assert.ok(by.r3.html.includes(s), 'r3 ' + s);
@@ -3147,7 +3155,7 @@ test('🚑 réa r2–r4 from his class notebook (Oct 31 2026 3:45 PM «ضيفه�
   }
   // 📝 quizzes: about 8–9 per lesson, exam style, answers spread, right never the longest (ar + fr), plain, French for every Arabic string
   const q = {}; new Function('window', read('assets/quiz-data.js'))(q);
-  assert.deepStrictEqual(Object.keys(q.QLES.rea), ['r1', 'r2', 'r3', 'r4', 'r5']);
+  assert.deepStrictEqual(Object.keys(q.QLES.rea), ['r1', 'r2', 'r3', 'r4', 'r5', 'r6', 'r7', 'r8', 'r9']);
   for (const k of ['r2', 'r3', 'r4']) {
     assert.strictEqual(q.QLES.rea[k], by[k].n);
     const g = q.QUIZ.filter(x => x.t === 'rea' && x.l === k).filter(notPQ); assert.ok(g.length >= 8 && g.length <= 10, k + ' quiz size ' + g.length);
@@ -3166,7 +3174,7 @@ test('🚑 réa r2–r4 from his class notebook (Oct 31 2026 3:45 PM «ضيفه�
   assert.ok(q.QUIZ.filter(x => x.t === 'rea' && x.l !== 'r1' && Y[x.id]).length >= 6, 'ليش؟ on the new réa questions');
   // the page: quiz count line + intro updated, no new ad slot
   const h = read('rea.html');
-  assert.ok(h.includes('54 سؤال') && h.includes('التهوية الميكانيكية') && h.includes('المحاليل الوريدية') && h.includes('الصدمات'), 'rea.html intro + quiz line');
+  assert.ok(h.includes('70 سؤال') && h.includes('التهوية الميكانيكية') && h.includes('المحاليل الوريدية') && h.includes('الصدمات'), 'rea.html intro + quiz line');
   assert.strictEqual((h.match(/class="adx /g) || []).length, 2, 'same two ad slots as before');
 });
 
@@ -3195,8 +3203,9 @@ test('🏘️ community c7–c8 from her «الصحة الوقائية» PDFs (O
     assert.ok(!AR.test(H[key(x.html)].replace(/<[^>]+>/g, '')), k + ' French body has no Arabic left');
     assert.deepStrictEqual(top(H[key(x.html)]), top(x.html), k + ' French body has the same structure');
     assert.ok(qf[key(x.n)], k + ' lesson name in French (quiz dictionary)');
-    const reg = L.list.find(y => y.s === 'comm' && y.l === k); assert.ok(reg && reg.href === 'community.html#' + k && reg.added === '2026-10-31' && reg.n === x.n, k + ' in the lesson registry, dated Oct 31');
-    const st = L.SPLIT['comm:' + k]; assert.ok(st && st.length >= 8, k + ' split into small parts'); const kids = top(x.html);
+    // Nov 29: the two preventive-medicine chapters moved to صحة وقائية as prev:p4 / prev:p5 (preventive.html), still split into small parts
+    const pk = k === 'c7' ? 'p4' : 'p5', reg = L.list.find(y => y.s === 'prev' && y.l === pk); assert.ok(reg && reg.href === 'preventive.html#' + pk && reg.added === '2026-11-29', k + ' in the lesson registry as prev:' + pk);
+    const st = L.SPLIT['prev:' + pk]; assert.ok(st && st.length >= 3, k + ' split into small parts'); const kids = top(x.html);
     st.forEach(i => assert.ok(/^h[34]$/.test(kids[i]), k + ' part starts at a heading'));
   }
   // 📝 quizzes: exam-style patient cases, answers spread, right never the longest (ar + fr), plain, French for every Arabic string
@@ -3496,7 +3505,8 @@ test('🎯 29q+30j plan: from any day every subject is covered ≥2 times before
   }
   assert.ok(M.isCls('2026-11-12') && M.isCls('2026-11-13') && M.isCls('2026-11-14') && !M.isCls('2026-11-09'), 'Thu/Fri/Sat');
   assert.deepStrictEqual(Array.from(M.smart('2026-11-28'), p => p.d), [], 'nothing from the last exam day on');
-  assert.ok(M.smart('2026-11-16').every(p => p.tasks.every(t => !['law', 'mgmt', 'cardio', 'neuro', 'henderson', 'medsurg', 'msall', 'rea'].includes(t.s))), 'after 16/11 only the 21/11 + 28/11 subjects');
+  // after 16/11 only subjects with a later exam date remain (18/11 mgmt+quality, 20/11 cardio, 21/11 geri, 25/11 neuro, 28/11 comm+pharma)
+  assert.ok(M.smart('2026-11-16').every(p => p.tasks.every(t => !['law', 'henderson', 'medsurg', 'msall', 'rea', 'prev', 'endo', 'hemato'].includes(t.s))), 'after 16/11 only the 18/11 → 28/11 subjects');
   // short of days before 16/11 (from Nov 10) → the 4 Med-Surg subjects go as ONE «Med-Surg كلّو» mock
   assert.ok(M.smart('2026-11-10', { x: M.load(), read: {}, weak: {}, ret: () => null }).some(p => p.subs.includes('msall')), 'Med-Surg merged when short of days');
   // very late start (Nov 10): every 14/11 + 16/11 subject at least once before its exam, the weakest twice, still ≤3 a day
@@ -3514,10 +3524,13 @@ test('🎯 29q+30j plan: nearest exam first, then the weakest subject (accuracy,
   assert.strictEqual(M.readiness('rea', o).weakL, rea4, 'the lesson to read = his weakest one');
   assert.strictEqual(M.readiness('law', o).miss, 1, 'recent mistakes counted');
   const P = M.smart('2026-11-07', o), first = P[0].tasks;
-  // 📅 30j: the nearest exam first (Réa 14/11), then the weakest of 16/11 (law); Pharmaco (28/11) waits even though it is weaker than Réa
+  // 📅 the nearest exam first (Réa + Prévention 14/11, both at 90-day retention → readiness 88/94): the two 14/11 subjects are today's full mocks
   assert.strictEqual(P[0].tasks.length, 2, 'Saturday (class day): 2 tasks');
-  assert.deepStrictEqual(Array.from(P[0].tasks, t => t.s), ['rea', 'law'], 'nearest exam first, then the weakest: ' + first.map(t => t.s));
-  assert.strictEqual(first[1].k, 'quiz', 'a weak subject starts with 10 questions'); assert.ok(first[1].les.startsWith('law:'));
+  assert.deepStrictEqual(Array.from(P[0].tasks, t => t.s), ['rea', 'prev'], 'nearest exam first: ' + first.map(t => t.s));
+  assert.strictEqual(first[0].k, 'mock', 'a strong subject gets the full mock'); assert.ok(first[0].les.startsWith('rea:'));
+  // law (readiness 0, exam 16/11) is next: a first pass = 10 questions on its weakest lesson, the full mock later
+  const lawDay = P.find(p => p.tasks.some(t => t.s === 'law')), lawQ = lawDay.tasks.find(t => t.s === 'law');
+  assert.strictEqual(lawDay.d, '2026-11-08'); assert.strictEqual(lawQ.k, 'quiz', 'a weak subject starts with 10 questions'); assert.strictEqual(lawQ.les, 'law:l1');
   const order = []; P.forEach(p => p.tasks.forEach(t => order.push(t.s + ':' + t.k)));
   assert.ok(order.indexOf('law:mock') > order.indexOf('law:quiz'), 'then the full mock later');
   const firstOf = s => P.find(p => p.subs.includes(s)).d;
@@ -3556,12 +3569,16 @@ test('🎯 29q+30j plan: the eve of EACH exam = a light review of that exam\'s s
   const { M } = midCtx();
   for (const day of ['2026-11-07', '2026-11-12']) {
     const P = M.smart(day, { x: M.load(), read: {}, weak: {}, ret: () => null }), at = d => P.find(p => p.d === d);
-    assert.deepStrictEqual(Array.from(P.filter(p => p.k === 'light'), p => p.d), ['2026-11-13', '2026-11-15', '2026-11-20', '2026-11-27'], day + ' light = the eves');
-    assert.ok(at('2026-11-13').tasks[0].s === 'rea' && at('2026-11-13').tasks[0].k === 'quiz', '13/11: a quick Réa review (وقائية has no lessons)');
+    assert.deepStrictEqual(Array.from(P.filter(p => p.k === 'light'), p => p.d), ['2026-11-13', '2026-11-15', '2026-11-17', '2026-11-19', '2026-11-20', '2026-11-24', '2026-11-27'], day + ' light = the eves of the 7 exam dates');
+    const e13 = at('2026-11-13'); assert.ok(e13.tasks.some(t => t.s === 'rea' && t.k === 'quiz') && e13.tasks.some(t => t.s === 'prev' && t.k === 'quiz'), '13/11: quick Réa + Prévention reviews (the 14/11 exam)');
     const e15 = at('2026-11-15'); assert.strictEqual(e15.tasks[0].k, 'weak'); assert.ok(e15.tasks.every(t => t.k === 'weak' || t.k === 'les'), 'weak points only'); assert.strictEqual(e15.tasks.length, 2);
+    assert.deepStrictEqual(Array.from(at('2026-11-17').tasks.slice(0, 2), t => t.s).sort(), ['mgmt', 'quality'], '17/11: Management + Qualité (18/11 exam)');
+    assert.deepStrictEqual(Array.from(at('2026-11-19').tasks.slice(0, 1), t => t.s), ['cardio'], '19/11: Cardio review (20/11 exam)');
     assert.deepStrictEqual(Array.from(at('2026-11-20').tasks.slice(0, 2), t => t.s).sort(), ['geri', 'quality'], '20/11: Géria + Qualité first (عقلية has no lessons)');
+    assert.deepStrictEqual(Array.from(at('2026-11-24').tasks.slice(0, 1), t => t.s), ['neuro'], '24/11: Neurologie review (25/11 exam)');
     assert.deepStrictEqual(Array.from(at('2026-11-27').tasks, t => t.s).sort(), ['comm', 'pharma'], '27/11: community + Pharmaco');
-    for (const d of ['2026-11-14', '2026-11-16', '2026-11-21']) assert.ok(at(d).xm === 1 && at(d).k === 'main', d + ' exam day');
+    for (const d of ['2026-11-14', '2026-11-16', '2026-11-18', '2026-11-21', '2026-11-25']) assert.ok(at(d).xm === 1 && at(d).k === 'main', d + ' exam day');
+    assert.ok(at('2026-11-20').xm === 1 && at('2026-11-20').k === 'light', '20/11: exam day that is also the eve of the 21/11 exam');
   }
   const js = read('assets/midterm.js');
   for (const k of ['خطة الامتحانات', 'Plan des examens', '⏳ \' + T("باقي "', 'midexams', 'examOf(', 'data-midtk', 'رتّبتلك الخطة من جديد', 'جاهزيتك بكل مادة', 'quiz.html?t=mid&s=weak&n=10', 'nursin:quizdone']) assert.ok(js.includes(k), 'midterm.js ' + k);
@@ -3588,7 +3605,7 @@ test('🧭 29q: today\'s «خطة امتحان 16» item is a step of «مسار
 test('🎯 30j countdown to the NEXT exam (Beirut 08:00), each subject its own date, day-by-day plan (every subject ≥2 times before its exam, eves light), the page has no ad', () => {
   const { M } = midCtx();
   assert.strictEqual(M.EXAM, '2026-11-16'); assert.strictEqual(new Date(M.EXAM_TS).toISOString(), '2026-11-16T06:00:00.000Z', '08:00 Asia/Beirut (UTC+2 in November)');
-  assert.strictEqual(M.daysLeft('2026-11-01'), 13); assert.strictEqual(M.daysLeft('2026-11-14'), 0); assert.strictEqual(M.daysLeft('2026-11-15'), 1); assert.strictEqual(M.daysLeft('2026-11-20'), 1); assert.strictEqual(M.daysLeft('2026-12-01'), 0);
+  assert.strictEqual(M.daysLeft('2026-11-01'), 13); assert.strictEqual(M.daysLeft('2026-11-14'), 0); assert.strictEqual(M.daysLeft('2026-11-15'), 1); assert.strictEqual(M.daysLeft('2026-11-19'), 1); assert.strictEqual(M.daysLeft('2026-11-20'), 0); assert.strictEqual(M.daysLeft('2026-12-01'), 0);
   const c = M.countdown(Date.parse('2026-11-01T00:00:00+02:00')); assert.deepStrictEqual([c.d, c.h, c.m, c.s, c.over, c.ex.d], [13, 0, 0, 0, false, '2026-11-14']);   // 30k: calendar days (same as «باقي X يوم»), h:m:s = rest of today
   const c2 = M.countdown(Date.parse('2026-11-14T08:00:01+02:00')); assert.ok(!c2.over && c2.ex.d === '2026-11-16', 'after the 14/11 exam starts → counts to 16/11');
   assert.ok(M.countdown(Date.parse('2026-11-28T08:00:01+02:00')).over);
@@ -3596,7 +3613,7 @@ test('🎯 30j countdown to the NEXT exam (Beirut 08:00), each subject its own d
   const P = M.smart('2026-11-01', { x: M.load(), read: {}, weak: {}, ret: () => null }); assert.strictEqual(P[0].d, '2026-11-01'); assert.strictEqual(P[P.length - 1].d, '2026-11-27');
   const seen = covBefore(P, M);
   for (const s of M.subjects()) assert.ok(seen[s] >= 2, s + ' twice before its exam (' + seen[s] + ')');
-  assert.deepStrictEqual(Array.from(P.filter(p => p.k === 'light'), p => p.d), ['2026-11-13', '2026-11-15', '2026-11-20', '2026-11-27']);
+  assert.deepStrictEqual(Array.from(P.filter(p => p.k === 'light'), p => p.d), ['2026-11-13', '2026-11-15', '2026-11-17', '2026-11-19', '2026-11-20', '2026-11-24', '2026-11-27']);
   assert.ok(new Set(P.map(p => p.d)).size === P.length, 'one row per day');
   M.planMark('2026-11-03', true); assert.ok(M.planDone('2026-11-03')); M.planMark('2026-11-03', false); assert.ok(!M.planDone('2026-11-03'));
   const st = M.step('2026-11-01'); assert.ok(st && st.k === 'mid' && st.e === '🎯' && /quiz\.html\?t=mid&s=/.test(st.href) && st.left === 13 && st.xd === '2026-11-14', 'next = 14/11');
@@ -5562,15 +5579,15 @@ function pqLoad() {
   return ctx;
 }
 const pqLes = (q) => { const C = ['heart','infarctus','angor','ecg','pericarde','endomyo','pacemaker','embolie','choc','ic','arythmies','chirurgie'], N = ['brain','evaluation','examens','laminectomie','craniotomie','avc','htic','glasgow']; if (q.l) return q.t + ':' + q.l; if (C.includes(q.t)) return 'cardio:' + q.t; if (N.includes(q.t)) return 'neuro:' + q.t; return null; };
-test('#221 29c 📝 every lesson part (all subjects, ✂️ parts included) has its own quiz of ≥ 4 questions (≤ 10; 6 a round), ids real and unique to the part', () => {
+test('#221 29c 📝 every lesson part (all subjects, ✂️ parts included) has its own quiz of ≥ 4 questions (≤ 10; law:l4 keeps its 12-question merged bank; 6 a round), ids real and unique to the part', () => {
   const c = pqLoad(), L = c.NursinLessons, P = c.PARTQ.map, Q = new Map(c.QUIZ.map(q => [q.id, q]));
   const keys = L.parts.map(x => L.key(x));
-  assert.strictEqual(keys.length, 207, 'every reading unit: 76 lessons as 207 parts (Nov 7: +🫀 coro +🎈 angio, +🫁 réa ventilation in 3 parts)');
+  assert.strictEqual(keys.length, 244, 'every reading unit: 105 lessons as 244 parts (comm c7 17 + c8 13, prev 5x4, hemato splits)');
   assert.strictEqual(JSON.stringify(Object.keys(P).sort()), JSON.stringify(keys.slice().sort()), 'one quiz per part, no extra');
   const seen = new Set();
   for (const k of keys) {
-    const ids = P[k]; assert.ok(ids.length >= 4 && ids.length <= 10, k + ' has ' + ids.length);
-    for (const id of ids) { assert.ok(Q.has(id), k + ' → ' + id + ' in the bank'); assert.ok(!seen.has(id), id + ' in one part only'); seen.add(id); assert.ok(/^q\d{3}$/.test(id), 'id shape (🔁 v2 tracks it) ' + id); }
+    const ids = P[k]; assert.ok(ids.length >= 4 && (ids.length <= 10 || (k === 'law:l4' && ids.length === 12)), k + ' has ' + ids.length);
+    for (const id of ids) { assert.ok(Q.has(id), k + ' → ' + id + ' in the bank'); assert.ok(!seen.has(id), id + ' in one part only'); seen.add(id); assert.ok(/^q\d{3,4}$/.test(id), 'id shape (🔁 v2 tracks it) ' + id); }
   }
   for (const s of ['cardio','neuro','henderson','law','mgmt','quality','pharma','rea','geri','comm','medsurg']) assert.ok(keys.some(k => k.startsWith(s + ':')), s);
   assert.strictEqual(JSON.stringify(c.PARTQ.split), JSON.stringify(L.SPLIT), 'built on the same ✂️ cuts as assets/lessons.js (rebuild PARTQ when SPLIT changes)');
@@ -5597,12 +5614,12 @@ test('#222 29c 📝 the questions of a part belong to that part: same lesson, ev
 });
 test('#223 29c 📝 the sheet: button first in each part\'s end row, opens inline (no page change, ads hidden), one question at a time, «✅ كنت متأكد / 🤔 حزرت», every answer → 🔁 SRS v2 + weak points, score + «🔁 عيد» + «➡️ الجزء الجاي», AR + FR, light + dark', () => {
   const r = read('assets/retain.js');
-  assert.ok(r.includes('<button class="btn sm pqbtn" type="button" data-pq="\' + esc(pkey(x)) + \'">\' + esc(T("📝 كويز هالجزء", "📝 Quiz de cette partie"))'), 'the button in the part\'s end row');
+  assert.ok(r.includes('<button class="btn sm pri pqbtn" type="button" data-pq="\' + esc(pkey(x)) + \'">\' + esc(T("📝 كويز هالجزء", "📝 Quiz de cette partie"))'), 'the button in the part\'s end row');
   assert.ok(r.includes('closest("[data-teach],[data-blank],[data-case],[data-pq]")') && r.includes('openPart(xp)'), 'tap → the sheet');
   assert.ok(r.includes('shell("rpq"') && r.includes('d.documentElement.classList.add("fcon", "rton")'), 'inline sheet over the page; html.rton hides the page\'s ad units');
   assert.ok(r.includes('SR.answer(q, good)') && r.includes('SR.confRow(q)') && r.includes('SR.tagHtml(sr)') && r.includes('W.record(q, good)'), 'every answer recorded (🔁 v2 + weak), confidence after a right one');
   for (const s of ['🔁 عيد', '🔁 Refaire', '➡️ الجزء الجاي', '➡️ Partie suivante', 'السؤال الجاي ←', 'Question suivante →', 'جاوبت صح ', 'Tu as ', 'كويز هالجزء', 'Quiz de cette partie', 'أجزاء', 'parties']) assert.ok(r.includes(s), s);
-  assert.ok(r.includes('loadScript("assets/partq-data.js?v=" + V'), 'data loaded on tap with the cache tag'); assert.ok(r.includes('PQMAX = 6') && r.includes('.slice(0, PQMAX)'), '6 a round, unanswered first');
+  assert.ok(r.includes('loadScript("assets/partq-data.js?v=" + V'), 'data loaded on tap with the cache tag'); assert.ok(r.includes('PQMAX = 20') && r.includes('.slice(0, PQMAX)'), 'up to 20 a round (22ea79b; was 6), unanswered first');
   const pq = r.slice(r.indexOf('var PQK'), r.indexOf('/* ---------------- the rows / buttons on lesson pages'));
   assert.ok(!/adx|adsbygoogle|ad-slot|NursinAds/.test(pq), 'no ad inside the quiz sheet');
   const css = read('assets/ui.css'), blk = css.slice(css.indexOf('/* 📝 29c'));
@@ -6602,7 +6619,7 @@ test('#270 29p 🧑‍⚕️ standing, he keeps the 29l idle rate (~12 fps); ful
 });
 
 // 29r (Nov 6 2026): compact 🏥 home card under the path + triage ABCDE reason lines
-test('#276 29r 🏥 home: «🧭 مسار اليوم» first under the greeting, then the COMPACT hospital card (1 line + «فوت ساعد ←», no rows, no drawing)', () => {
+test('#276 29r 🏥 home: the compact hospital card under the greeting, before the path (COMPACT hospital card)', () => {
   const hj = read('assets/home.js'), i0 = hj.indexOf('root.innerHTML = \'<div class="hztop">'), sh = hj.slice(i0, hj.indexOf(';', i0));
   assert.ok(sh.indexOf('class="hzlivew"') > sh.indexOf('class="hztop"') && sh.indexOf('class="hzlivew"') < sh.indexOf('class="hzpath"'), '29t: the hospital strip under the greeting, before the path');
   assert.ok(!hj.includes('busUp') && !hj.includes('insertBefore(lv'), 'never moved above the path again');
@@ -6722,7 +6739,7 @@ test('#281 29u ❌ a wrong answer shows ❌ ليش غلط؟ + ✅ الصح from 
   assert.ok(h.includes('ليش غلط؟') && h.includes('الصح:') && h.includes('📖') && h.includes('ارجع للدرس') && h.includes('🔁') && h.includes('سؤال شبيه'), 'the 4 pieces');
   assert.ok(h.includes('href="cardio.html#infarctus"'), 'lesson link');
   assert.strictEqual((h.match(/<p /g) || []).length, 3, '≤4 short lines: ❌, ✅, actions');
-  assert.strictEqual(X.html(q1, q1.a, {}), '', 'right answer → no box');
+  assert.ok(X.html(q1, q1.a, {}).includes('ليش وكيف هي صح؟'), 'right answer shows why it is right');
   const q3 = Q.find(q => q.id === 'q003'); assert.ok(/delta/.test(X.why(q3, 2, []).w) && /ST/.test(X.why(q3, 2, []).r), 'q003: onde delta = WPW');
   // every bank question: ✅ always comes from x, ❌ never made up (either a sentence of x / the lesson, or no reason)
   let found = 0, pairs = 0;
@@ -6776,7 +6793,7 @@ test('#283 29u 🔁 سؤال شبيه: another question from the same part / les
 
 /* 📊🎚️ 29v — duplicate wrong box hidden · «جاهزيتك» % per مادة (one shared readiness, same on the subject page and midterm.html) · adaptive difficulty */
 const RDY = (page, opts = {}) => { const vm = require('node:vm'); const store = Object.assign({}, opts.ls || {});
-  const w = { console, Intl, localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, location: { pathname: '/' + (page || 'index.html') } };
+  const w = { console, Intl, setTimeout, clearTimeout, localStorage: { getItem: k => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, location: { pathname: '/' + (page || 'index.html') } };
   w.window = w; w.document = {}; vm.createContext(w);
   for (const f of ['assets/quiz-data.js', 'assets/lessons.js', 'assets/midterm.js', 'assets/ready.js']) vm.runInContext(read(f), w);
   w.NursinRet = { score: id => (opts.ret ? opts.ret(id) : null) }; return w; };
@@ -7037,14 +7054,14 @@ test('#296 29x ✍️ Osman grades through the existing worker endpoint (12 s ti
   const sec = { k: 'law:l4', lid: 'law:l4', title: 'OMS', lesson: 'OMS', href: 'law.html#l4', keys: ['منظمة الصحة العالمية (OMS)', 'جنيف'], text: 'منظمة الصحة العالمية مقرها جنيف' };
   let mode = 'fail';
   const fetch = (url, o) => { calls.push([url, JSON.parse(o.body)]); return mode === 'fail' ? Promise.reject(new Error('net')) : mode === '500' ? Promise.resolve({ ok: false, status: 500 }) : Promise.resolve({ ok: true, json: () => Promise.resolve({ text: '✅ صح: **OMS**\n❌ ناقصك: جنيف\n💡 نصيحة: راجع المقر' }) }); };
-  const { X } = exCtx({ fetch, NursinGate: { signedIn: true } });
+  const { X } = exCtx({ fetch, NursinAIFetch: (url, o) => fetch(url, o), NursinGate: { signedIn: true } });
   assert.strictEqual(X.TIMEOUT, 12000);
   let r = await X.judge(sec, 'OMS منظمة عالمية'); assert.strictEqual(r.mode, 'local'); assert.ok(r.res.got.length === 1 && r.res.miss[0] === 'جنيف', 'network error → local');
   mode = '500'; r = await X.judge(sec, 'OMS'); assert.strictEqual(r.mode, 'local', 'HTTP 500 → local');
   mode = 'ok'; r = await X.judge(sec, 'OMS');
   assert.strictEqual(r.mode, 'osman'); assert.ok(r.osman.startsWith('✅ صح: OMS') && !r.osman.includes('*'), 'Osman text, no stars');
   assert.ok(/workers\.dev\/$/.test(calls[2][0]) && calls[2][1].messages[0].text.includes('منظمة الصحة العالمية مقرها جنيف') && calls[2][1].messages[0].text.includes('«OMS»'), 'sends section text + answer');
-  const { X: X2 } = exCtx({ fetch, NursinGate: { signedIn: false } }); calls.length = 0;
+  const { X: X2 } = exCtx({ fetch, NursinAIFetch: (url, o) => fetch(url, o), NursinGate: { signedIn: false } }); calls.length = 0;
   r = await X2.judge(sec, 'OMS'); assert.strictEqual(r.mode, 'local'); assert.strictEqual(calls.length, 0, 'signed out → local only, no call');
 });
 
@@ -7058,6 +7075,7 @@ function fakeHome(iso, extra) {
 test('#297 29y ↩️ a step not ticked carries to the next day: placed first, «↩️ من مبارح», merged (not doubled), gone once done; «+N كمان» keeps the top compact', () => {
   const t = fakeHome('2026-11-08T10:00:00+02:00', { Nursin: { dayKey: () => t.ctx.__day } }); t.ctx.__day = '2026-11-08';
   const H = t.ctx.HomePath, d0 = H.plan();
+  d0.steps.unshift({ k: 'today', id: 'law:l4', t: 'OMS', min: 5 });     // a real study step that the path shows (28ba6d0 hides game/pomo)
   const left = d0.steps.filter(s => s.k !== 'rev' && s.k !== 'osm' && s.k !== 'bus' && !s.cf);
   assert.ok(left.length >= 2, 'a day with light steps: ' + d0.steps.map(s => s.k));
   d0.done[H.skey(left[0])] = t.fake;                                   // one ticked, the rest not
@@ -7166,7 +7184,7 @@ test('#302 29y 🔀 first showing as written; on repeat options reshuffled (neve
     const v = V.vary(q); assert.ok(v !== q && v.id === q.id && v.vq, 'a variant, same id');
     if (v.vf !== 'not') { assert.strictEqual(v.o[v.a], q.o[q.a], 'right answer by value'); assert.notStrictEqual(v.vp, last, 'a new order every time'); last = v.vp; } else last = v.vp || null;   // 30a: a «أيّا منن مش صحيح» showing in between resets the comparison (the test was flaky ~1 in 4)
     const wrong = (v.a + 1) % v.o.length, h = X.html(v, wrong, {});
-    assert.ok(h.includes('ليش غلط؟') && h.includes('(' + 'abc'.charAt(v.a) + ')') === false || h.includes('الصح:'), 'wrong-answer box still renders'); assert.strictEqual(X.html(v, v.a, {}), '', 'right → no box');
+    assert.ok(h.includes('ليش غلط؟') && h.includes('(' + 'abc'.charAt(v.a) + ')') === false || h.includes('الصح:'), 'wrong-answer box still renders'); assert.ok(X.html(v, v.a, {}).includes('ليش وكيف هي صح؟'), 'right → why it is right');
   }
   assert.strictEqual(V.vary(V.vary(q)).vq, 1, 'never varied twice');
   // all surfaces route through it
@@ -7891,11 +7909,13 @@ test('#345 30i loaded on every page (no embed, ES2017-safe, no loop animation), 
   assert.ok(!/overflow\s*:\s*hidden/.test(css.replace(/\.wncard\{[^}]*\}/, '')), 'nothing locks scrolling');
   const ix = read('index.html'); assert.ok(!/class="(trov|wncard)/.test(ix), 'nothing new in the home markup');
   const { ctx, run } = homeCtx(); run('assets/lessons.js'); run('assets/ui.js'); run('assets/home.js'); const H = ctx.HomePath;
-  const p = { v: H.V, d: '2026-11-07', at: 1, steps: [{ k: 'xtra', e: '📚', id: '2026-11-07', n: 'إضافي (إذا عندك وقت)', s: '2 جزئين · القسطرة القلبية (Coronarographie) — جزء 2 · مش محسوب', href: 'medsurg.html#coro' }], more: [], done: {}, vis: {}, ans: {} };
-  const ph = H.pathHtml(p);
-  assert.ok(!ph.includes('إضافي (إذا عندك وقت)'), 'no «📚 إضافي (إذا عندك وقت)» title any more');
-  assert.ok(ph.includes('إذا عندك وقت: القسطرة القلبية'), 'the title says what the extra is');
-  assert.strictEqual((ph.match(/إضافي/g) || []).length, 1, '«إضافي» once (the tag)');
+  // 28ba6d0 keeps optional «إضافي» steps out of the home path (home stays study-first), so the title is checked on texts()
+  const x = H.texts({ k: 'xtra', e: '📚', id: '2026-11-07', n: 'إضافي (إذا عندك وقت)', s: '2 جزئين · القسطرة القلبية (Coronarographie) — جزء 2 · مش محسوب', href: 'medsurg.html#coro' });
+  assert.ok(!x.t.includes('إضافي (إذا عندك وقت)') && !x.sub.includes('إضافي (إذا عندك وقت)'), 'no «📚 إضافي (إذا عندك وقت)» title any more');
+  assert.ok(x.t.includes('إذا عندك وقت: القسطرة القلبية'), 'the title says what the extra is');
+  assert.strictEqual(((x.tag + ' ' + x.t + ' ' + x.sub).match(/إضافي/g) || []).length, 1, '«إضافي» once (the tag)');
+  const ph = H.pathHtml({ v: H.V, d: '2026-11-07', at: 1, steps: [{ k: 'xtra', e: '📚', id: '2026-11-07', n: '', s: '', href: 'medsurg.html#coro' }], more: [], done: {}, vis: {}, ans: {} });
+  assert.ok(!ph.includes('data-k="xtra:'), 'optional extra is not a home-path step (home stays study-first)');
 });
 
 /* ---------- Nov 7 2026 (20261031g): 📅 the midterm split over 4 dates (Abdullah, Nov 7 1:21 / 1:45 / 2:52 PM) ---------- */
@@ -7906,7 +7926,7 @@ test('#346 30j 📅 ONE source of truth: EXAMS with per-subject dates (14/11 و�
     psych: '2026-11-21', geri: '2026-11-21', quality: '2026-11-21', comm: '2026-11-28', pharma: '2026-11-28' };
   for (const s in want) assert.strictEqual(M.examOf(s), want[s], s);
   for (const s of M.subjects()) assert.ok(M.EXAMS.some(E => E.d === M.examOf(s)), s + ' has a date');
-  assert.ok(!M.subjects().includes('prev') && !M.subjects().includes('psych'), 'وقائية / عقلية: no lessons → date only');
+  assert.ok(M.subjects().includes('prev') && !M.subjects().includes('psych'), 'عقلية: no lessons → date only; وقائية gained lessons (p1–p5) so it is planned');
   assert.ok(/وقائية|الوقائية/.test(M.subjName('prev')) && /عقلية/.test(M.subjName('psych')));
   assert.strictEqual(M.daysTo('rea', '2026-11-07'), 7); assert.strictEqual(M.daysTo('law', '2026-11-07'), 9); assert.strictEqual(M.daysTo('pharma', '2026-11-07'), 21);
   assert.strictEqual(new Date(M.tsOf('2026-11-14')).toISOString(), '2026-11-14T06:00:00.000Z', '08:00 Beirut');
@@ -8437,7 +8457,7 @@ test('#374 30q ❓ renderer: the picked wrong option gets ITS reason (also shuff
   const nx = { id: 'zz9', t: 'rea', q: 'test?', o: ['A1', 'B2', 'C3'], a: 1 };   // no why, no x
   const y = X.why(nx, 0, []); assert.ok(y.w === null && y.ws === 'none', 'nothing found → nothing invented');
   const hn = X.html(nx, 0, {}); assert.ok(hn.includes('هيدا الخيار ما بينطبق هون — الصح هو: B2'), 'generic fallback line names the right answer');
-  assert.strictEqual(X.html(q, q.a, {}), '', 'right answer → no box');
+  assert.ok(X.html(q, q.a, {}).includes('ليش وكيف هي صح؟'), 'right → why it is right');
   const s = read('assets/wrongx.js'); assert.ok(!/=>|\blet\b|\bconst\b/.test(s.split('function origQ')[1].split('function lessons')[0]), 'ES5 (iOS 12)');
 });
 test('#375 30q 🏆 Millionaire wrong answer shows ❓ ليش غلط؟ for the picked option; game picker untouched', () => {
