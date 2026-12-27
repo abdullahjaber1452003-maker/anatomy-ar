@@ -110,6 +110,7 @@ async function route() {
   if (p.get("with")) return openDM(p.get("with"));
   if (p.get("c")) return openRoom(p.get("c"));
   if (p.get("class")) return openClassChat(p.get("class"));
+  if (p.get("new") != null) return newGroup();
   if (p.get("list") != null) return drawList();
   return openGlobal();
 }

@@ -1,5 +1,6 @@
 (function(){
   var root=document.getElementById('quiz');if(!root||!window.QUIZ)return;
+  var qcount=document.getElementById('qcount');if(qcount)qcount.textContent=String(QUIZ.length);
   var L='abc',state=null,W=window.Weak,S=window.NursinSRS,panel=document.getElementById('weak');
   /* 🧠 Build 2 (Oct 30 2026, assets/retain.js): 📝 «الامتحان الأسبوعي المختلط» (sel 'mixed', quiz.html?t=mixed), 🎯 confidence
      (Nov 3 2026, SRS v2: AFTER a right answer «✅ كنت متأكد» (longer interval) / «🤔 حزرت» (shorter + نقاط ضعفك); no tap = a normal right answer;

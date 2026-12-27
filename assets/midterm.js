@@ -27,7 +27,7 @@
   var XSUB = { prev: ["الرعاية الوقائية", "Soins préventifs", "🛡️"], psych: ["الصحة العقلية (عقلية)", "Santé mentale (psychiatrie)", "🧩"] };
   function tsOf(day) { var p = String(day).split("-"); return Date.UTC(+p[0], +p[1] - 1, +p[2], 6, 0, 0); }   // 08:00 Asia/Beirut (UTC+2 in November)
   var EXAM = "2026-11-16", START = "2026-11-01", FIRST = EXAMS[0].d, LAST = EXAMS[EXAMS.length - 1].d, EXAM_TS = tsOf(EXAM);
-  function examOf(s){var td=today(),fb=null;for(var i=0;i<EXAMS.length;i++)if(EXAMS[i].subs.indexOf(s)>-1){if(EXAMS[i].d>=td)return EXAMS[i].d;fb=EXAMS[i].d;}return fb||EXAM;}
+  function examOf(s, day){var td=day||today(),fb=null;for(var i=0;i<EXAMS.length;i++)if(EXAMS[i].subs.indexOf(s)>-1){if(EXAMS[i].d>=td)return EXAMS[i].d;fb=EXAMS[i].d;}return fb||EXAM;}
   function examAt(day) { for (var i = 0; i < EXAMS.length; i++) if (EXAMS[i].d === day) return EXAMS[i]; return null; }
   function next(day) { day = day || today(); for (var i = 0; i < EXAMS.length; i++) if (EXAMS[i].d >= day) return EXAMS[i]; return null; }   // today's exam counts until the day ends
   function focus(day) {
@@ -52,7 +52,7 @@
   function addDays(day, n) { return new Date(Date.parse(day + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10); }
   function dayDiff(a, b) { return Math.round((Date.parse(b + "T12:00:00Z") - Date.parse(a + "T12:00:00Z")) / 864e5); }
   function daysLeft(day) { var E = next(day); return E ? Math.max(0, dayDiff(day || today(), E.d)) : 0; }   // to the NEXT exam
-  function daysTo(s, day) { return Math.max(0, dayDiff(day || today(), examOf(s))); }                       // to THIS subject's exam
+  function daysTo(s, day) { return Math.max(0, dayDiff(day || today(), examOf(s, day))); }                       // to THIS subject's exam
   function active(day) { return !!next(day || today()); }
   function countdown(now) {                                // {d,h,m,s,over,ex} to the next exam still ahead (before its 08:00 Beirut)
     // 30k: d = calendar days in Beirut (the same dayDiff as «باقي X يوم» on the rows / headline / home chip — no more 6 vs 7);
@@ -228,19 +228,19 @@
   function smart(day, o) {                                 // pure when o.x is given → [{d, k: main|light, cls, xm, tasks:[{s,k,les}], subs, fixed}]
     o = o || {}; day = day || today(); if (day >= LAST) return [];
     var x = o.x || load(), ms = msSubs(), R = {}, out = [], c = credits(x, day), fx = (x.fix || {})[day] && !o.fresh ? x.fix[day] : null;
-    var subs = subjList().filter(function (s) { return examOf(s) > day; });   // 📅 a subject whose own exam is today / past is done
+    var subs = subjList().filter(function (s) { return examOf(s, day) > day; });   // 📅 a subject whose own exam is today / past is done
     subs.forEach(function (s) { R[s] = readiness(s, o); });
     var inFx = {}; (fx || []).forEach(function (t) { if (t.s === "msall") ms.forEach(function (y) { inFx[y] = 1; }); else inFx[t.s] = 1; });
     var need = {}; subs.forEach(function (s) { need[s] = Math.max(0, 2 - nDone(c, s) - (inFx[s] ? 1 : 0)); });
     var d0 = fx ? addDays(day, 1) : day, days = [], dd;
     for (dd = d0; dd < LAST; dd = addDays(dd, 1)) days.push(dd);
-    function capOf(dy, hard) { return examAt(dy) ? (hard ? 2 : 1) : isCls(dy) ? (hard ? 3 : 2) : 3; }   // exam day: one thing, after the exam
+    function capOf(dy, hard) { return examAt(dy) ? (hard ? 2 : 1) : isCls(dy) ? 2 : 3; }   // class day: 2 max; exam day: one thing (two only when the schedule is tight)
     function wOf(dy) { return examAt(dy) ? 1 : isCls(dy) ? 2 : 3; }
     function lastFor(dl) { var l = addDays(dl, -2); return l >= d0 ? l : addDays(dl, -1); }          // main work ends 2 days before its exam (the eve is light)
     function lightOf(dy) {                                 // the eve of an exam: a light review of THAT exam's subjects
       var E = examAt(addDays(dy, 1)); if (!E) return [];
       if (E.d === EXAM) {                                  // the eve of the big Monday: weak points (+ the weakest lesson of a 16/11 subject)
-        var lt = [{ s: "weak", k: "weak", les: "" }], m16 = subs.filter(function (s) { return examOf(s) === EXAM; }).sort(function (a, b) { return R[a].r - R[b].r; });
+        var lt = [{ s: "weak", k: "weak", les: "" }], m16 = subs.filter(function (s) { return examOf(s, day) === EXAM; }).sort(function (a, b) { return R[a].r - R[b].r; });
         if (!isCls(dy) && m16.length) lt.push({ s: m16[0], k: "les", les: R[m16[0]].weakL || "" });
         return lt;
       }
@@ -249,9 +249,9 @@
     function slotsOf(dy, hard) { var E = examAt(addDays(dy, 1)); if (E && E.d === EXAM) return 0; return Math.max(0, capOf(dy, hard) - lightOf(dy).length); }
     function capTo(L, hard) { var n = 0; days.forEach(function (dy) { if (dy <= L) n += slotsOf(dy, hard); }); return n; }
     var lastM = lastFor(EXAM), reqSep = 0;
-    subs.forEach(function (s) { if (examOf(s) <= EXAM) reqSep += need[s]; });
+    subs.forEach(function (s) { if (examOf(s, day) <= EXAM) reqSep += need[s]; });
     var merge = reqSep > capTo(lastM), units = [];         // not enough room before 16/11: the 4 Med-Surg subjects go as ONE «Med-Surg كلّو» mock
-    subs.forEach(function (s) { if (!(merge && ms.indexOf(s) > -1)) units.push({ s: s, r: R[s].r, need: need[s], n: lessonsOf(s).length, dl: examOf(s) }); });
+    subs.forEach(function (s) { if (!(merge && ms.indexOf(s) > -1)) units.push({ s: s, r: R[s].r, need: need[s], n: lessonsOf(s).length, dl: examOf(s, day) }); });
     if (merge) { var mn = 0, mr = 0, k = 0; ms.forEach(function (s) { if (R[s]) { mn = Math.max(mn, need[s]); mr += R[s].r; k++; } }); if (k) { R.msall = { r: Math.round(mr / k), weakL: R[ms[0]].weakL }; units.push({ s: "msall", r: R.msall.r, need: mn, n: 99, dl: EXAM }); } }
     units.sort(function (a, b) { return a.r - b.r || b.n - a.n || (a.s < b.s ? -1 : 1); });   // weakest first
     var Lq = [];
@@ -273,6 +273,9 @@
           want = Math.max(want, wr ? Math.ceil(n * wOf(dy) / wr) : slots);
         });
         want = Math.min(slots, Math.max(1, want));
+        // a tight schedule (hard) uses every free slot; anything whose last day is today must not wait for tomorrow's pace
+        var due = 0, dueSeen = {}; Lq.forEach(function (q) { if (q.last <= dy && !seen[q.u.s] && !dueSeen[q.u.s]) { dueSeen[q.u.s] = 1; due++; } });
+        want = hard ? slots : Math.max(want, Math.min(slots, due));
       }
       var nm = 0;
       for (i = 0; i < Lq.length && nm < want;) { var q = Lq[i]; if (seen[q.u.s]) { i++; continue; } seen[q.u.s] = 1; ts.push(mkTask(q.u, q.k, R)); Lq.splice(i, 1); nm++; }
@@ -315,7 +318,7 @@
 
   /* ---------------- the path step (assets/home.js) ---------------- */
   function step(day) {
-    day = day || today(); if (!active(day) || day < addDays(START, -7)) return null;
+    day = day || today(); if (day >= LAST || !active(day) || day < addDays(START, -7)) return null;
     var p = day === today() ? plan(day)[0] : planDay(day), left = daysLeft(day), x = load();
     var ts = p && p.d === day ? p.tasks : [{ s: "weak", k: "weak", les: "" }], dn = ts.filter(function (t) { return taskDone(day, t, x); }).length;
     var t = ts.filter(function (t) { return !taskDone(day, t, x); })[0] || ts[0], s2 = ts.filter(function (y) { return y !== t; }).map(function (y) { return y.s; })[0] || "";
