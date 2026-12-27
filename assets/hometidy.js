@@ -127,12 +127,22 @@
     var box = d.getElementById("trio-mob-root") || d.getElementById("hz"); if (!box || d.getElementById("hmquick")) return;
     var motive = d.createElement("div");
     motive.className = "hmmotive";
-    motive.style.cssText = "background:linear-gradient(135deg,#0f766e,#115e59);color:#fff;padding:10px 14px;border-radius:16px;font-size:12.5px;font-weight:700;margin:8px 0;display:flex;align-items:center;gap:9px;box-shadow:0 8px 22px rgba(15,118,110,.28)";
-    motive.innerHTML = '<span style="font-size:18px">✨</span><span style="flex:1"><b>شدّ الهمّة اليوم!</b> كل درس بتقرّيو بقربك خطوة لتكون أنجح ممرض/ة 🎯</span><a href="plan.html" style="background:#99f6e4;color:#0f766e;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;text-decoration:none">خطة اليوم ›</a>';
+    motive.style.cssText = "background:linear-gradient(135deg,#0f766e,#115e59);color:#fff;padding:12px 14px;border-radius:18px;font-size:12.5px;font-weight:700;margin:8px 0;box-shadow:0 8px 22px rgba(15,118,110,.28)";
+    
+    var done = 0, total = 16;
+    try {
+      var r = JSON.parse(w.localStorage.getItem("nursin:partq") || "{}");
+      done = Object.keys(r).length;
+    } catch (e) {}
+    var pct = Math.min(100, Math.round((done / total) * 100));
+
+    motive.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><span>📊 تقدّمك اليوم (' + done + '/' + total + ')</span><a href="plan.html" style="background:#99f6e4;color:#0f766e;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:800;text-decoration:none">الخطة ›</a></div>' +
+      '<div style="width:100%;height:8px;background:rgba(255,255,255,.2);border-radius:999px;overflow:hidden"><div style="width:' + pct + '%;height:100%;background:#5eead4;border-radius:999px;transition:width .4s"></div></div>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;font-size:11px;opacity:.88"><span>أجزاء وكويزات المنجزة</span><span>' + pct + '%</span></div>';
 
     var row = d.createElement("div");
     row.className = "hmquick"; row.id = "hmquick";
-    row.innerHTML = '<a href="level.html">🎯 مستواك</a><a href="tools.html">🧩 الأدوات</a><a href="comics.html">🎨 الكوميكس</a><a href="hifzi.html">🗺️ حفظي</a>';
+    row.innerHTML = '<a href="tools.html">🧩 الأدوات</a><a href="comics.html">🎨 الكوميكس</a><a href="hifzi.html">🗺️ حفظي</a>';
 
     box.insertBefore(motive, box.firstChild);
     box.insertBefore(row, motive.nextSibling);
@@ -226,9 +236,20 @@
     var sm = a.querySelector(".hmtx small");
     var saved = null;
     try { saved = JSON.parse(w.localStorage.getItem("nursin_level_v1") || "null"); } catch (e) {}
-    if (sm) sm.textContent = saved && saved.overall != null
-      ? "مستواك " + saved.overall + "% · شوف كل المواد"
-      : "سؤال بعد سؤال · بتشوف مستواك بكل مادة";
+
+    var now = Date.now(), cooldownDays = 3;
+    var lastAt = saved && saved.at ? saved.at : 0;
+    var diffDays = Math.floor((now - lastAt) / 86400000);
+    var ready = !saved || diffDays >= cooldownDays;
+
+    if (sm) {
+      if (saved && saved.overall != null) {
+        if (ready) sm.textContent = "مستواك السابق " + saved.overall + "% · اختبر مستواك مجدداً بذكاء 🎯";
+        else sm.textContent = "مستواك " + saved.overall + "% · التقييم القادم متاح خلال " + Math.max(1, cooldownDays - diffDays) + " أيام (بعد تقدم دراسي)";
+      } else {
+        sm.textContent = "اختبار تحديد المستوى الذكي · ٢٠ سؤال لتقييم جاهزيتك";
+      }
+    }
   }
 
   /* 🚑 روشتة الإنقاذ: the smart lab saves its plan in nursin_rx_v1; it is pinned above everything
