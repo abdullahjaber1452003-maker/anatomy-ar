@@ -125,7 +125,9 @@
   var LADDER = [100, 200, 300, 500, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 125000, 250000, 500000, 1000000], SAFE = [5, 10];
   var EXAMS = [   // mirror of assets/midterm.js EXAMS (date → subjects; "*" = every subject not listed elsewhere) — tests keep it equal
     { d: "2026-11-14", subs: ["prev", "rea"] }, { d: "2026-11-16", subs: ["*"] },
-    { d: "2026-11-21", subs: ["psych", "geri", "quality"] }, { d: "2026-11-28", subs: ["comm", "pharma"] }
+    { d: "2026-11-18", subs: ["mgmt", "quality"] }, { d: "2026-11-20", subs: ["cardio"] },
+    { d: "2026-11-21", subs: ["psych", "geri", "quality"] }, { d: "2026-11-25", subs: ["neuro"] },
+    { d: "2026-11-28", subs: ["comm", "pharma"] }
   ];
   var PAGE = { cardio: "cardio.html", neuro: "neuro.html", henderson: "henderson.html", law: "law.html", mgmt: "mgmt.html", quality: "quality.html", pharma: "pharma.html", rea: "rea.html", geri: "geri.html", comm: "community.html", prev: "preventive.html", hemato: "hemato.html", medsurg: "medsurg.html" };
   var AR = ["أ", "ب", "ج", "د", "هـ"];

@@ -297,7 +297,11 @@
     // Always prefer real medical/French terms (0) and real list items (1) before Arabic blanks (2)
     var order = (k | 0) % 2 === 0 ? [0, 1, 2] : [1, 0, 2];
     for (var j = 0; j < order.length; j++) { var g = tries[order[j]](); if (g) { g.id = "lg-" + (key || "x") + "-" + pi + "-" + (k | 0); g.gen = 1; g.x = T("بالفقرة: «", "Dans le paragraphe : « ") + g.src + T("»", " »"); return g; } }
-    return null;
+    // ④ fallback for list-like paragraphs with no long sentence / French term / item list: true-or-false from the paragraph's own text
+    var flat = String(text || "").replace(/\s+/g, " ").trim();
+    if (!flat) return null;
+    var s0 = (S[0] || flat).replace(/\s+/g, " ").trim().slice(0, 160);
+    return { q: T("صح ولا غلط حسب الفقرة؟ «", "Vrai ou faux ? « ") + s0 + T("»", " »"), o: [T("✅ صح", "✅ Vrai"), T("❌ غلط", "❌ Faux")], a: 0, src: s0, hit: [], form: "tf", gen: 1, id: "lg-" + (key || "x") + "-" + pi + "-" + (k | 0), x: T("هيدي المعلومة مذكورة بالفقرة.", "C'est mentionné dans le paragraphe.") };
   }
   // positions a/b/c spread over the part: a different spot each paragraph, rotated by the part
   function posOf(key, i) { return (hash(key) + i) % 3; }

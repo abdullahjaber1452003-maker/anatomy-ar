@@ -148,7 +148,7 @@
     if (ask) S.asked = 1;
     return { S: S, ask: ask };
   }
-  var GAMES = [["tf", "⚡", "تحدّي ٦٠ ثانية: صح ولا غلط", "Défi 60 s : vrai ou faux"], ["match", "🧩", "وصّل: المصطلح بالفرنسي ↔ معناه", "Relier : terme ↔ sens"], ["mem", "🃏", "لعبة الذاكرة: قلّب الكروت", "Memory : retourne les cartes"]];
+  var GAMES = [["match", "🧩", "وصّل: المصطلح بالفرنسي ↔ معناه", "Relier : terme ↔ sens"], ["stage", "🪜", "سلّم المراحل: ٥ مراحل ورا بعض", "Escalier : 5 étapes d'affilée"], ["er", "🚑", "ناوبة بالطوارئ: حالة من درس الـ réa", "Garde aux urgences : un cas de réanimation"]];
   var FUN = [["🚶", "قوم مشّي شوي واشرب كاسة مي", "Lève-toi, marche un peu et bois un verre d'eau"], ["🧘", "سكّر عيونك ٥ دقايق وخود نفس عميق", "Ferme les yeux 5 minutes et respire profondément"], ["🎵", "اسمع غنية بتحبها", "Écoute une chanson que tu aimes"], ["🤸", "مطّ إيديك وضهرك شوي", "Étire tes bras et ton dos"]];
 
   /* ---------------- 📚 the view (hifzi.html#cover) ---------------- */

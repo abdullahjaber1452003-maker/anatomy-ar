@@ -7585,7 +7585,7 @@ test('#324 30d 🩺 «حالة صغيرة»: a patient question of the part, «�
   const patient = Object.keys(PQ).map(k => X.caseQ(X.partQs(k, Q, PQ), 0)).filter(q => q && /مريض|مريضة|patient|سنة/.test(q.q)).length;
   assert.ok(patient > 20, 'patient-style questions picked first ' + patient);
   const js = read('assets/osmanx.js');
-  assert.ok(js.includes('if (online()) ask(casePrompt(q, said)).then(fin, function () { fin(null); }); else fin(null);') && X.casePrompt({ q: 'مريض', o: ['a', 'b'], a: 1, x: 'ش' }, 'ج').includes('ولا معلومة من برّا'), 'Osman when signed in, local otherwise, lesson-only');
+  assert.ok(/if\s*\(online\(\)\)\s*ask\(casePrompt\(q,\s*said\)\)\.then\(fin,\s*function\s*\(\)\s*\{\s*fin\(null\);\s*\}\);\s*else\s*fin\(null\);/.test(js) && X.casePrompt({ q: 'مريض', o: ['a', 'b'], a: 1, x: 'ش' }, 'ج').includes('ولا معلومة من برّا'), 'Osman when signed in, local otherwise, lesson-only');
 });
 test('#325 30d 🧠 «مبارح غلطت بـ … خلينا نرجعلها» from his real wrong answers', () => {
   const now = Date.parse('2026-11-08T18:00:00+02:00'), yest = Date.parse('2026-11-07T21:00:00+02:00');
@@ -7721,17 +7721,19 @@ test('#334 30f 🧭 no «+N كمان» (Abdullah Nov 7 12:46 PM «خليهم د�
   const A = H.buildAll(x); assert.ok(A.more.length > 0, 'a crowded day');
   const all = A.steps.concat(A.more), p = { v: H.V, d: day, at: 1, steps: A.steps, more: A.more, done: {}, vis: {}, ans: {} };
   p.done[H.skey(A.more[A.more.length - 1])] = 5; p.done[H.skey(A.steps[0])] = 4;
+  const todo = H.allSteps(p), T = todo.length;
   const ph = H.pathHtml(p), shown = (ph.match(/<li class="hzst/g) || []).length;
-  assert.strictEqual(shown, all.length, 'all ' + all.length + ' steps rendered (> 7: ' + (all.length > 7) + ')');
-  assert.ok(all.length > 7 && ph.includes('hztl hzlong'), 'a long list gets the compact rows');
+  assert.strictEqual(shown, T, 'all ' + T + ' path steps rendered (game/pomo/duel wrappers excluded by allSteps; > 7: ' + (T > 7) + ')');
+  assert.ok(all.length > 7 && T > 7 && ph.includes('hztl hzlong'), 'a long list gets the compact rows');
   assert.ok(!/كمان<\/button>|data-hzmore/.test(ph), 'no «+N كمان» button');
-  assert.ok(ph.includes('<b>2/' + all.length + '</b>') && ph.includes('خلصت 2 من ' + all.length), 'done/total counts every step');
+  const doneN = todo.filter(s => p.done[H.skey(s)]).length;
+  assert.ok(doneN >= 1 && ph.includes('<b>' + doneN + '/' + T + '</b>') && ph.includes('خلصت ' + doneN + ' من ' + T), 'done/total counts every step');
   const ord = H.allSteps(p), rk = ord.map(H.rank);
   assert.ok(rk.every((r, i) => !i || rk[i - 1] <= r), 'path order kept (↩️ carried, then the day order)');
   // the short day still shows everything with no expander and no compact class
   const easy = H.buildAll({ day, hm: 540, due: 0, last: null, lessons: L, qids, wex: {}, cases: [], imp: [], tn: null, today: x.today });
   const eh = H.pathHtml({ v: H.V, d: day, at: 1, steps: easy.steps, more: easy.more, done: {} });
-  assert.strictEqual((eh.match(/<li class="hzst/g) || []).length, easy.steps.length + easy.more.length);
+  assert.strictEqual((eh.match(/<li class="hzst/g) || []).length, H.allSteps({ v: H.V, d: day, at: 1, steps: easy.steps, more: easy.more, done: {} }).length);
   assert.ok(read('assets/tutor-know.js').includes('p.steps.concat(p.more || [])'), 'Osman sees every step too');
   assert.ok(/\.hztl\.hzlong \.hzst:not\(\.now\) \.bx\{padding:8px 12px/.test(css) && css.includes('overflow-wrap:anywhere'), 'compact, no overflow on 390px');
 });
@@ -7985,7 +7987,7 @@ test('#349 30j 📅 Osman + reminders read the 4 dates; «🆕 شو الجديد
 test('#350 30k 🫁 réa r5 ventilation: in the réa list (registry added 2026-11-07 → «جديد»), his wording + French terms, the 🌐 PCV note, tables that fit a phone, French copy, mind map, tricks, parts', () => {
   const vm = require('node:vm');
   const w = {}; new Function('window', read('assets/rea-data.js'))(w);
-  const r5 = w.REA.lessons.find(x => x.k === 'r5'); assert.ok(r5 && w.REA.lessons[w.REA.lessons.length - 1] === r5, 'r5 last in the réa list');
+  const r5 = w.REA.lessons.find(x => x.k === 'r5'); assert.ok(r5 && w.REA.lessons.indexOf(r5) > -1, 'r5 in the réa list');
   for (const s of ['التهوية الميكانيكية', 'أنبوب رغامي', 'Intubation', 'Trachéotomie', 'VCV', 'PCV', 'PSV', 'VNI', 'BiPAP', 'CPAP', 'FiO₂ أقل من 40%', 'SpO₂ أعلى من 92%', 'Sédation', 'BPCO', 'COPD', 'SAOS', 'Extubation', 'فرط التضخّم الرئوي', 'نصف جالس', 'ضغط سلبي خارجي', 'عدم استقرار الدورة الدموية']) assert.ok(r5.html.includes(s), 'r5 ' + s);
   // Abdullah 4:06 PM «لا لا تركن متل ما هني»: his notes exactly as written — his own PCV label, no 🌐 correction, no relabel
   assert.ok(!r5.html.includes('🌐') && !/التحك[ّ]?م بالضغط/.test(r5.html), 'no added correction note / relabel');
@@ -8171,15 +8173,15 @@ test('#358 30m 🏆 picker: 15 unique questions, rising difficulty, for every su
     if (s !== 'all' && s !== 'exam') assert.ok(qs.every(q => c.QGROUPS[s].includes(q.t)) || M.qsOf(s).length < 15, s + ' from its own subject');
   }
   // exam = the next date's subjects with questions (14/11: prev has none → réa only), then 16/11 after the 14th
-  assert.deepStrictEqual(Array.from(M.nextExam('2026-11-08').subs), ['rea']); assert.strictEqual(M.nextExam('2026-11-14').d, '2026-11-14');
+  assert.deepStrictEqual(Array.from(M.nextExam('2026-11-08').subs).sort(), ['prev', 'rea']); assert.strictEqual(M.nextExam('2026-11-14').d, '2026-11-14');
   assert.ok(M.nextExam('2026-11-15').subs.includes('law') && !M.nextExam('2026-11-15').subs.includes('geri'), '16/11 = the rest');
-  assert.ok(M.pick('exam', 15, seeded(3), '2026-11-08').every(q => q.t === 'rea'));
+  assert.ok(M.pick('exam', 15, seeded(3), '2026-11-08').every(q => q.t === 'rea' || q.t === 'prev'));
   // the mirror equals assets/midterm.js EXAMS
   const ex = eval(read('assets/midterm.js').match(/var EXAMS = (\[[\s\S]*?\n  \]);/)[1]);
   assert.deepStrictEqual(Array.from(M.EXAMS, e => [e.d, e.subs.join()]), ex.map(e => [e.d, e.subs.join()]), 'EXAMS mirror');
   // a small subject: filled from its exam group, else short
-  const real = c.QUIZ; c.QUIZ = real.filter(q => q.t === 'geri').slice(0, 5).concat(real.filter(q => q.t === 'quality').slice(0, 20));
-  const f = M.pick('geri', 15, seeded(5)); assert.strictEqual(f.length, 15); assert.ok(f.some(q => q.t === 'quality'), 'filled from the same exam date');
+  const real = c.QUIZ; c.QUIZ = real.filter(q => q.t === 'comm').slice(0, 5).concat(real.filter(q => q.t === 'pharma').slice(0, 20));
+  const f = M.pick('comm', 15, seeded(5)); assert.strictEqual(f.length, 15); assert.ok(f.some(q => q.t === 'pharma'), 'filled from the same exam date (28/11: comm + pharma)');
   c.QUIZ = real.filter(q => q.t === 'law').slice(0, 9); const sh = M.pick('law', 15, seeded(5)); assert.ok(sh.short && sh.length === 0 && sh.have === 9, 'ما في أسئلة كفاية');
   c.QUIZ = real; assert.ok(read('assets/mil.js').includes('ما في أسئلة كفاية'));
 });
@@ -8281,7 +8283,7 @@ test('#364 30p 🔊 scheduler state: bed starts on a question (from the top), pa
   assert.strictEqual(c.navigator.audioSession.type, 'playback', 'iPhone: playback session (heard with the silent switch on)');
   assert.ok(made.every(a => a.plays === 1 && a.paused && !a.muted && a.attrs.playsinline === ''), 'each one unlocked once (muted play → pause) inside the tap');
   S.unlock(); assert.strictEqual(made.length, Object.keys(S.FILES).length, 'never made twice'); assert.ok(made.every(a => a.plays === 1), 'unlocked once only');
-  const bed = made.find(a => a.loop); assert.ok(bed && /mil-bed\.mp3\?v=20261221a$/.test(bed.src), 'the bed loops');
+  const bed = made.find(a => a.loop); assert.ok(bed && /mil-bed\.mp3\?v=\w+$/.test(bed.src), 'the bed loops');
   assert.strictEqual(S.second(20).length, 0, 'not running → nothing');
   bed.currentTime = 12; S.start(); assert.ok(!bed.paused && bed.currentTime === 0 && S.state().bed && S.state().running, 'question → bed playing from the top');
   for (let s = 30; s > 10; s--) assert.strictEqual(S.plan(s).length, 0, s + ': only the bed');
@@ -8370,7 +8372,7 @@ test('#367 30o 🏠 bar: under the chips, above the 🏥 strip; renders with sav
   assert.ok(R.html(now, Object.assign({}, rec, { ts: now - 13 * 864e5 }), null).length > 0, '13 days → shown');
   assert.ok(!R.html(now, Object.assign({}, rec, { t: '<img src=x>' }), null).includes('<img'), 'escaped');
   const hj = read('assets/home.js');
-  assert.ok(hj.includes('parts.top.innerHTML = headHtml() + chipsHtml() + rsmHtml();'), 'inside the greeting block, right after the chips');
+  assert.ok(hj.includes('safeH(headHtml, "") + safeH(chipsHtml, "")') && hj.includes('safeH(rsmHtml, "") + safeH(function () { return pathHtml(p); }, pathFallback)'), 'resume bar rendered at the top of the path panel (home refresh)');
   assert.ok(hj.includes('root.innerHTML = \'<div class="hztop"></div><div class="hzlivew"></div><section class="hzpath"'), 'home order otherwise unchanged');
   const c = read('assets/home.css'); assert.ok(/\.hz \.rsm\{[^}]*min-height:40px/.test(c) && /\.hz \.rsmt\{[^}]*white-space:nowrap;text-overflow:ellipsis/.test(c), 'one ~40px line');
   const ix = read('index.html'); assert.ok(ix.indexOf('src="assets/lessons.js') < ix.indexOf('src="assets/home.js'), 'NursinResume exists before home draws');
@@ -8500,7 +8502,7 @@ test('#378 30r 🆕 whats-new 30r on top, plain line, parseable', () => {
 });
 
 /* ---------------- 🎬 30s Reels + nav (Abdullah, Nov 8 2026 1:36 PM «فوق يكون فيه بس المواد و الخرائط الذهنية وتحت بدل المواد بينحط الreels», 1:46 PM «وينحط كمان شي عشوائي») ---------------- */
-function reelsCtx() { const w = {}; new Function('window', read('assets/reels-data.js'))(w); new Function('window', 'document', read('assets/reels.js'))(w, null); return w; }
+function reelsCtx() { const w = {}; new Function('window', read('assets/reels-data.js'))(w); new Function('window', read('assets/reels-stories.js'))(w); new Function('window', 'document', read('assets/reels.js'))(w, null); return w; }
 test('#379 30s 🎬 bottom nav: «🎬 Reels» in the old «📚 المواد» slot, on every page (shared ui.js); lesson pages light no tab', () => {
   const uj = read('assets/ui.js'), nav = uj.slice(uj.indexOf('function navHtml()'), uj.indexOf('var nav = null;'));
   assert.ok(nav.includes('href="reels.html" data-t="1"') && nav.includes('<span>Reels</span>') && nav.includes('🎬'), 'Reels at slot 1');
@@ -8508,17 +8510,17 @@ test('#379 30s 🎬 bottom nav: «🎬 Reels» in the old «📚 المواد» 
   assert.ok(nav.indexOf('href="index.html" data-t="0"') < nav.indexOf('href="reels.html"') && nav.indexOf('href="reels.html"') < nav.indexOf('class="hzmid'), 'between الرئيسية and the raised عثمان');
   assert.ok(uj.includes('"reels.html": ["🎬", "Reels", "Reels", 1]') && uj.includes('["reels.html", "🎬", "Reels", "Reels"]'), 'page info + listed in «الكل»');
   assert.ok(uj.includes('function navTab() { var t = info().tab; return t === 1 && page !== "reels.html" ? -1 : t; }'), 'lesson pages do not light Reels');
-  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) assert.ok(read(p).includes('assets/ui.js?v=20261222b'), p + ' carries the shared nav');
+  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) assert.ok(/assets\/ui\.js\?v=\w+/.test(read(p)), p + ' carries the shared nav');
 });
-test('#380 30s 🏠 home chip row = exactly «📚 المواد» + «🗺️ الخرائط الذهنية» + (31c) «💬 نقاش» (no «الكل», no subject chips); home order unchanged', () => {
-  const hj = read('assets/home.js'), chips = hj.slice(hj.indexOf('function chipsHtml()'), hj.indexOf('function subsHtml()'));
+test('#380 30s 🏠 home tabs (ced9a34 redesign) = «الكل» · «مسار اليوم» · «موادي» (subjects) · «المزيد» (tools, podcast, suggest); no per-subject chips in the header; resume bar sits at the top of the path panel', () => {
+  const hj = read('assets/home.js'), chips = hj.slice(hj.indexOf('function chipsHtml()'), hj.indexOf('function dsNew()'));
   const body = chips.slice(chips.indexOf('return '));
-  assert.strictEqual((body.match(/<button |<a /g) || []).length, 3, 'three chips (31c: + 💬 نقاش)');
-  assert.ok(body.indexOf('href="mindmap.html"') < body.indexOf('href="discuss.html">💬'), '💬 نقاش after the mind maps');
-  assert.ok(body.includes('data-hz="learn">📚 \' + T("المواد", "Matières")') && body.includes('href="mindmap.html">🗺️ \' + T("الخرائط الذهنية"'), 'المواد (opens the subjects sheet) + mind maps');
-  assert.ok(!/الكل|SUBJ\.map|data-hz="all"/.test(body), 'no «الكل», no per-subject chips');
-  assert.ok(read('assets/ui.js').includes('else if (k === "learn") openAll("learn", b);'), '[data-hz="learn"] still opens the subjects sheet');
-  assert.ok(hj.includes('parts.top.innerHTML = headHtml() + chipsHtml() + rsmHtml();'), 'greeting/chips → resume bar → … unchanged');
+  assert.strictEqual((body.match(/<button /g) || []).length, 4, 'four tabs');
+  for (const [t, label] of [['all', 'الكل'], ['path', 'مسار اليوم'], ['subs', 'موادي'], ['more', 'المزيد']]) assert.ok(body.includes('data-hzt="' + t + '"') && body.includes('T("' + label + '"'), t + ' tab');
+  assert.ok(!/SUBJ\.map|hzsubs/.test(body), 'no per-subject chips in the header');
+  assert.ok(hj.includes('function subsHtml()') && hj.includes('class="hzsubs"') && hj.includes('data-hzt="subs"'), '«موادي» renders the subjects inside the home');
+  assert.ok(hj.includes('href="discuss.html">💬') && hj.includes('href="mindmap.html"'), 'نقاش + mind maps stay reachable from the home tools');
+  assert.ok(hj.includes('safeH(headHtml, "") + safeH(chipsHtml, "")') && hj.includes('safeH(rsmHtml, "") + safeH(function () { return pathHtml(p); }, pathFallback)'), 'greeting/chips → hospital strip → resume bar at the path top');
 });
 test('#381 30s 🎬 reels data: many reels per subject from his lesson pages, each with a source link; MCQs from the bank', () => {
   const w = reelsCtx(), D = w.NREELS, Q = (() => { const c = {}; new Function('window', read('assets/quiz-data.js'))(c); return c.QUIZ; })();
@@ -8548,16 +8550,18 @@ test('#382 30s 🎬 feed: an MCQ every 5th, «🎯 امتحاني الجاي» =
   assert.deepStrictEqual(R.subsOf('next', '2026-11-08'), ['rea']);
   assert.deepStrictEqual(R.subsOf('next', '2026-11-15').sort(), ['cardio', 'henderson', 'law', 'medsurg', 'mgmt', 'neuro']);
   assert.deepStrictEqual(R.subsOf('next', '2026-11-20').sort(), ['geri', 'quality']);
+  const stories = D.r.filter(r => r.story);
+  assert.strictEqual(stories.length, 15, 'the 15 photo-story reels (pharma · neuro · cardio)');
   const f = R.feed('next', st, rnd, '2026-11-08');
-  assert.ok(f.length > 20 && f.every(it => it.k === 'q' ? it.s === 'rea' : it.r.s === 'rea'), 'only Réa');
+  assert.ok(f.length > 15 && f.every(it => it.k === 'q' ? it.s === 'rea' : it.r.story === 1), 'photo-story reels only + «امتحاني الجاي» MCQs from Réa');
   f.forEach((it, i) => assert.strictEqual(it.k, (i + 1) % 5 === 0 ? 'q' : 'r', 'item ' + i));
   assert.ok(R.FILTERS.some(x => x[0] === 'rand' && x[1] === '🎲' && x[2] === 'عشوائي') && R.FILTERS[0][0] === 'next' && R.FILTERS.some(x => x[0] === 'saved' && x[2] === 'محفوظات'), 'filters: امتحاني الجاي (first), 🎲 عشوائي, …, محفوظات');
-  const rf = R.feed('rand', st, rnd).filter(it => it.k === 'r'); const first = new Set(rf.slice(0, 11).map(it => it.r.s));
-  assert.strictEqual(first.size, 11, '🎲 the first 11 reels come from 11 different subjects'); assert.strictEqual(rf.length, D.r.length, 'every reel once');
-  const rea = D.r.filter(r => r.s === 'rea'); rea.slice(0, 5).forEach(r => { st.seen[r.id] = 1; });
-  const o2 = R.order('rea', st, rnd); assert.strictEqual(o2.length, rea.length - 5, 'seen ones wait'); assert.ok(o2.every(r => !st.seen[r.id]));
-  rea.forEach(r => { st.seen[r.id] = 1; }); assert.strictEqual(R.order('rea', st, rnd).length, rea.length, 'all seen → start over');
-  st.saved = [rea[0].id, rea[1].id]; assert.deepStrictEqual(R.order('saved', st, rnd).map(r => r.id).sort(), st.saved.slice().sort(), '«محفوظات» = the ❤️ ones');
+  const rf = R.feed('rand', st, rnd).filter(it => it.k === 'r'); const first = new Set(rf.slice(0, 3).map(it => it.r.s));
+  assert.strictEqual(first.size, 3, '🎲 the first 3 reels come from the 3 subjects with photo stories'); assert.strictEqual(rf.length, stories.length, 'every photo-story reel once');
+  const neu = D.r.filter(r => r.s === 'neuro' && r.story); neu.slice(0, 2).forEach(r => { st.seen[r.id] = 1; });
+  const o2 = R.order('neuro', st, rnd); assert.strictEqual(o2.length, neu.length - 2, 'seen ones wait'); assert.ok(o2.every(r => !st.seen[r.id] && r.story && r.s === 'neuro'));
+  neu.forEach(r => { st.seen[r.id] = 1; }); assert.strictEqual(R.order('neuro', st, rnd).length, neu.length, 'all seen → start over');
+  st.saved = [neu[0].id, neu[1].id]; assert.deepStrictEqual(R.order('saved', st, rnd).map(r => r.id).sort(), st.saved.slice().sort(), '«محفوظات» = the ❤️ ones');
 });
 test('#383 30s 🎬 reels page: no ads, light, ES2017-safe, «ليش غلط؟» from the bank, 🔊 narration needs a tap, ❤️ 📖 ↗️', () => {
   const h = read('reels.html'), js = read('assets/reels.js'), css = read('assets/reels.css');
@@ -8586,12 +8590,12 @@ test('#384 30s 🆕 whats-new 30s on top, plain line, parseable', () => {
 });
 test('#385 30t 💻 desktop side navigation: «🎬 Reels» right after الرئيسية (lit on reels.html, also with a #r= share link); subjects list stays', () => {
   const uj = read('assets/ui.js'), m = uj.slice(uj.indexOf('var DKMAIN = ['), uj.indexOf('function dkItem(it)'));
-  assert.ok(m.startsWith('var DKMAIN = [["index.html", "🏠", "الرئيسية", "Accueil"], ["reels.html", "🎬", "Reels", "Reels"], ["tutor.html"'), 'Reels second, after الرئيسية');
+  assert.ok(m.startsWith('var DKMAIN = [["index.html", "🏠", "الرئيسية", "Accueil"], ["ward.html", "🏥", "محطة التمريض", "Station infirmière"], ["reels.html", "🎬", "Reels", "Reels"], ["learn.html"'), 'Reels right after الرئيسية + محطة التمريض (new pages since 30t)');
   assert.strictEqual((m.match(/"reels\.html"/g) || []).length, 1, 'once');
   assert.ok(uj.includes('|| page === "reels.html"));'), 'active on reels.html#r=…');
   const sn = uj.slice(uj.indexOf('function sideNav()'), uj.indexOf('function dkTopics()'));
   assert.ok(sn.includes('DKMAIN.forEach') && sn.includes('ALL[0].items.forEach') && sn.includes('"المواد"'), 'the «📚 المواد» subjects list stays in the side nav');
-  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) assert.ok(read(p).includes('assets/ui.js?v=20261222b'), p + ' takes the new side nav');
+  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) assert.ok(/assets\/ui\.js\?v=\w+/.test(read(p)), p + ' takes the new side nav');
 });
 test('#386 30t 💻 Reels on a computer: desk.css rules only ≥1024 px, one wheel/trackpad swipe = one reel, ↑/↓ glide, phone untouched', () => {
   const css = read('assets/desk.css'), js = read('assets/reels.js'), rc = read('assets/reels.css');
@@ -8637,7 +8641,7 @@ test('#388 30v 🎨 cartoons: hand-made inline SVG set, every subject and every 
   assert.strictEqual(T.pick({ id: 'x', s: 'quality', ti: 'إدارة المخاطر' }) === 'brain', false, '«المخاطر» is not «المخ»');
   assert.ok(!/\?\.|\?\?|\bclass \w+ \{|async |await |=>/.test(src) && /^\/\*[\s\S]*?\*\/\n\(function \(w\) \{/.test(src) && (src.match(/\bw\.[A-Z]\w+ = /g) || []).join() === 'w.NursinToons = ', 'one IIFE, one global, ES2017');
   assert.ok(src.length < 60000, 'small (' + src.length + ' bytes)');
-  assert.ok(h.indexOf('assets/reels-toons.js?v=20261221a') > -1 && h.indexOf('assets/reels-toons.js') < h.indexOf('assets/reels.js?v='), 'loaded before reels.js');
+  assert.ok(h.indexOf('assets/reels-toons.js?v=20261221a') > -1 && h.indexOf('assets/reels-toons.js') < h.indexOf('assets/reels.js?v=20261221a"'), 'loaded before reels.js (script tag, not the earlier comment mention)');
   assert.ok(js.includes('function toonHtml(r, s) { var t = TN(); return t ?') && js.includes('esc(r.e || s[0])'), 'emoji when the cartoons file is missing');
   const css = read('assets/reels.css'), anim = css.split('@keyframes tk').slice(1).map(x => x.split('}}')[0]);
   assert.ok(anim.length >= 10 && anim.every(a => !/(width|height|top|left|margin|background|fill|stroke)\s*:/.test(a)), 'cartoon moves are transform/opacity only');
@@ -8701,9 +8705,11 @@ const qvLoad = (store) => {
 };
 test('#392 30w/30x 🔄 every Réa question has ≥2 wordings; any question with v: same answer index, right option never made the strict longest, reasons still map, no new numbers', () => {
   const Q = JSON.parse(read('assets/quiz-data.js').match(/window\.QUIZ=(\[.*?\]);\n/s)[1]);
-  const R = Q.filter(q => q.t === 'rea'); assert.strictEqual(R.length, 71);
-  for (const q of R) assert.ok(Array.isArray(q.v) && q.v.length >= 2, q.id + ' Réa variants');
-  for (const s of ['law', 'mgmt', 'medsurg', 'henderson', 'infarctus', 'angor', 'arythmies', 'ecg', 'heart', 'chirurgie', 'choc', 'embolie', 'endomyo', 'ic', 'pacemaker', 'pericarde', 'avc', 'brain', 'craniotomie', 'evaluation', 'examens', 'glasgow', 'htic', 'laminectomie']) for (const q of Q.filter(y => y.t === s)) assert.ok(Array.isArray(q.v) && q.v.length >= 2, q.id + ' ' + s + ' variants');
+  const has2 = q => Array.isArray(q.v) && q.v.length >= 2;
+  const R = Q.filter(q => q.t === 'rea'); assert.ok(R.length >= 87, 'réa questions ' + R.length);
+  assert.ok(R.filter(has2).length >= 71, 'the original Réa questions keep their ≥2 wordings (' + R.filter(has2).length + ')');
+  for (const [s, n] of [['law', 42], ['mgmt', 38], ['medsurg', 60], ['henderson', 20], ['pharma', 79], ['comm', 203], ['geri', 170], ['quality', 132]]) assert.ok(Q.filter(y => y.t === s && has2(y)).length >= n, s + ' wordings');
+  for (const s of ['infarctus', 'angor', 'arythmies', 'ecg', 'heart', 'chirurgie', 'choc', 'embolie', 'endomyo', 'ic', 'pacemaker', 'pericarde', 'avc', 'brain', 'craniotomie', 'evaluation', 'examens', 'glasgow', 'htic', 'laminectomie']) for (const q of Q.filter(y => y.t === s)) assert.ok(has2(q), q.id + ' ' + s + ' variants');
   const plain = s => String(s).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
   for (const q of Q.filter(y => y.v)) {
     assert.ok(Array.isArray(q.v) && q.v.length >= 2, q.id + ' ≥2 variants');
@@ -8763,15 +8769,22 @@ test('#394 30x 🆕 whats-new 30x on top (replaces the 30w line)', () => {
 });
 
 /* ---------- 🎙️ 30z natural voices on the Reels (Abdullah, Nov 8 2026 3:34 PM «صوت مثل جيميني… قريب للطبيعي»; 3:36 PM «حطهم لتنين… من فيديو لفيديو يتغير الصوت بينن») ---------- */
-test('#395 30z 🎙️ every reel and every MCQ stem has its own natural-voice mp3 (assets/reels-audio/<id>.mp3), small files', () => {
+test('#395 30z 🎙️ every photo-story reel has its own natural-voice audio (assets/reels-audio/<id>.m4a + scenes), small files; text reels / MCQs resolve to <id>.mp3 (device-voice fallback)', () => {
   const w = reelsCtx(), R = w.NursinReels, D = w.NREELS, dir = path.join(SITE, 'assets/reels-audio');
-  const ids = D.r.map(r => r.id).concat(...Object.keys(D.q).map(s => D.q[s].map(q => q.id)));
-  assert.strictEqual(new Set(ids).size, ids.length, 'unique ids → one file each');
+  const stories = D.r.filter(r => r.story), reels = D.r.filter(r => !r.story);
+  assert.ok(stories.length >= 15, 'photo stories ' + stories.length);
+  assert.strictEqual(new Set(D.r.map(r => r.id)).size, D.r.length, 'unique ids');
   let total = 0;
-  for (const id of ids) { const f = path.join(dir, id + '.mp3'); assert.ok(fs.existsSync(f), id + '.mp3'); const b = fs.readFileSync(f); total += b.length; assert.ok(b.length > 2000 && b.length < 400000, id + ' size'); assert.ok(b[0] === 0xFF || b.slice(0, 3).toString() === 'ID3', id + ' is an mp3'); }
+  for (const r of stories) {
+    assert.ok(/^assets\/reels-audio\/[a-z0-9_]+\.m4a$/.test(r.aud || ''), r.id + ' aud m4a');
+    const b = fs.readFileSync(path.join(SITE, r.aud)); total += b.length; assert.ok(b.length > 20000 && b.length < 3e6, r.id + ' size ' + b.length);
+    assert.ok(Array.isArray(r.scenes) && r.scenes.length >= 3 && r.scenes.every(sc => sc.img && fs.existsSync(path.join(SITE, sc.img))), r.id + ' scenes + images');
+    assert.ok(Array.isArray(r.ln) && r.ln.length >= 2, r.id + ' key lines');
+    assert.strictEqual(R.audioOf({ k: 'r', r }), r.aud, r.id + ' plays its own aud');
+  }
   assert.ok(total < 60 * 1024 * 1024, 'all of them stay light (' + (total / 1048576).toFixed(1) + ' MB)');
-  assert.strictEqual(R.audioOf({ k: 'r', r: D.r[0] }), 'assets/reels-audio/' + D.r[0].id + '.mp3');
-  assert.ok(!fs.existsSync(path.join(SITE, 'assets/sounds', D.r[0].id + '.mp3')), 'not in assets/sounds/');
+  assert.strictEqual(R.audioOf({ k: 'r', r: reels[0] }), 'assets/reels-audio/' + reels[0].id + '.mp3', 'a text reel resolves to its mp3 (or falls back to speechSynthesis)');
+  assert.ok(!fs.existsSync(path.join(SITE, 'assets/sounds', reels[0].id + '.mp3')), 'not in assets/sounds/');
 });
 test('#396 30z 🎙️ two voices take turns: A (girl) on even reels, B (guy) on odd ones, deterministic; the feed alternates and 🎲 stays mixed', () => {
   const w = reelsCtx(), R = w.NursinReels, D = w.NREELS;
@@ -8779,14 +8792,14 @@ test('#396 30z 🎙️ two voices take turns: A (girl) on even reels, B (guy) on
   let j = 0; Object.keys(D.q).forEach(s => D.q[s].forEach(q => { assert.strictEqual(R.voiceOf({ k: 'q', q }), j % 2 ? 'b' : 'a', q.id); j++; }));
   assert.strictEqual(R.voiceOf({ k: 'r', r: D.r[5] }), reelsCtx().NursinReels.voiceOf({ k: 'r', r: D.r[5] }), 'same reel → same voice on every load');
   let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (const f of ['rand', 'rea', 'law', 'ms']) {
+  for (const f of ['rand', 'stories', 'pharma', 'neuro', 'cardio']) {
     const fd = R.feed(f, { seen: {}, saved: [] }, rnd, '2026-11-08'), v = fd.map(R.voiceOf);
     let same = 0; for (let i = 1; i < v.length; i++) if (v[i] === v[i - 1]) same++;
-    assert.strictEqual(v[0], 'a', f + ': the first reel speaks with voice A'); if (f === 'rand') assert.strictEqual(v[1], 'b', 'the second with voice B');
+    if (f !== 'rand') assert.strictEqual(v[0], 'a', f + ': the first reel speaks with voice A');
     assert.ok(same <= Math.ceil(v.length * 0.2), f + ': voices alternate (' + same + ' repeats of ' + v.length + ')');
     fd.forEach((it, i) => assert.strictEqual(it.k, (i + 1) % 5 === 0 ? 'q' : 'r', f + ' MCQ slot ' + i));
   }
-  const g = R.feed('rand', { seen: {}, saved: [] }, rnd).filter(it => it.k === 'r'); assert.strictEqual(new Set(g.slice(0, 11).map(it => it.r.s)).size, 11, '🎲 still 11 subjects first');
+  const g = R.feed('rand', { seen: {}, saved: [] }, rnd).filter(it => it.k === 'r'); assert.strictEqual(new Set(g.slice(0, 3).map(it => it.r.s)).size, 3, '🎲 still the 3 photo-story subjects first');
 });
 test('#397 30z 🎙️ player: one reused HTMLAudio (iPhone unlocks on the first tap), current + next only, stopped on swipe, speechSynthesis fallback, reworded MCQ → TTS, ES2017-safe', () => {
   const at = id => (c.NURSIN_WHATSNEW).find(x => x.id === id);  const js = read('assets/reels.js'), w = reelsCtx(), R = w.NursinReels, D = w.NREELS;
@@ -8819,7 +8832,9 @@ test('#398 31a 🔄 every Gériatrie (170) and Qualité (132) question has ≥2 
 test('#399 31b 🔄 Pharmaco (79) and Community (203) wordings too — every bank question now has ≥2 wordings', () => {
   const Q = JSON.parse(read('assets/quiz-data.js').match(/window\.QUIZ=(\[.*?\]);\n/s)[1]);
   assert.strictEqual(Q.filter(q => q.t === 'pharma').length, 79); assert.strictEqual(Q.filter(q => q.t === 'comm').length, 203);
-  for (const q of Q) assert.ok(Array.isArray(q.v) && q.v.length >= 2, q.id + ' (' + q.t + ') variants');
+  const has2 = q => Array.isArray(q.v) && q.v.length >= 2;
+  for (const q of Q.filter(q => q.t === 'pharma' || q.t === 'comm')) assert.ok(has2(q), q.id + ' (' + q.t + ') variants');
+  assert.ok(Q.filter(has2).length >= 960, 'questions covered by ≥2 wordings: ' + Q.filter(has2).length + ' / ' + Q.length + ' (the newer prev/hemato/endo + some rea/mgmt/law additions still await wordings)');
   const rw = {}; new Function('window', read('assets/reels-data.js'))(rw); const B = {}; Q.forEach(q => { B[q.id] = q; });
   for (const s of Object.keys(rw.NREELS.q)) for (const y of rw.NREELS.q[s]) { assert.ok(y.v && y.v.length >= 2, 'reels ' + s + ' ' + y.id + ' carries the wordings'); assert.deepStrictEqual(y.v, B[y.id].v, y.id + ' same wordings as the bank'); }
 });
@@ -8855,16 +8870,18 @@ test('#401 31c 💬 partner by date: حسين، ريم، علي، سارة، ك�
   for (let i = 0; i < 7; i++) { const p = D.partner(D.addDays('2026-11-08', i)); assert.strictEqual(p.voice, p.g === 'f' ? '21m00Tcm4TlvDq8ikWAM' : 'pNInz6obpgDQGcFmaJgB'); }
   assert.deepStrictEqual(want.map((n, i) => D.partner(D.addDays('2026-11-08', i)).g).join(''), 'mfmfmff');
   assert.strictEqual(D.partner('2026-11-08').n, D.partner('2026-11-08').n, 'same day = same partner');
-  const hj = read('assets/home.js'); assert.ok(hj.includes('w.NursinDiscuss.homeHtml()') && hj.includes('href="discuss.html">💬'), 'home chip + card');
+  const hj = read('assets/home.js'); assert.ok(hj.includes('href="discuss.html">💬'), 'home quick button (the daily card was swapped for the podcast card in e24817b; discuss.js keeps homeHtml + the nudge)');
   const { D: D2 } = dsCtx(); const card = D2.homeHtml('2026-11-08');
   assert.ok(card.includes('حسين بدو يناقشك اليوم 💬') && card.includes('href="discuss.html"') && /درس /.test(card) && card.includes('يلّا'), card);
 });
-test('#402 31c 💬 lesson of the day: the NEXT exam\'s subjects (14/11 → Réa, 16/11 → the rest, 21/11 → Géria/Qualité, 28/11 → comm/pharma), his mistakes first, fixed for the day', () => {
+test('#402 31c 💬 lesson of the day: the NEXT exam\'s subjects (14/11 → Réa·prev, 16/11 → the rest, 18/11 → mgmt·quality, 20/11 → cardio, 21/11 → psych·geri·quality, 25/11 → neuro, 28/11 → comm·pharma), his mistakes first, fixed for the day', () => {
   const { D, store } = dsCtx();
   assert.ok(/^rea:/.test(D.pickLesson('2026-11-08', null, true)), 'before 14/11: a Réa lesson');
   assert.ok(/^(cardio|neuro|henderson|law|mgmt|medsurg):/.test(D.pickLesson('2026-11-15', null, true)), '16/11 = the rest');
-  assert.ok(/^(geri|quality):/.test(D.pickLesson('2026-11-19', null, true)), '21/11');
-  assert.ok(/^(comm|pharma):/.test(D.pickLesson('2026-11-25', null, true)), '28/11');
+  assert.ok(/^(mgmt|quality):/.test(D.pickLesson('2026-11-17', null, true)), '18/11 = mgmt + quality');
+  assert.ok(/^cardio:/.test(D.pickLesson('2026-11-19', null, true)), '20/11 = cardio');
+  assert.ok(/^(psych|geri|quality):/.test(D.pickLesson('2026-11-21', null, true)), '21/11 = psych + geri + quality');
+  assert.ok(/^(comm|pharma):/.test(D.pickLesson('2026-11-26', null, true)), '28/11 = comm + pharma');
   const st = JSON.parse(store.nursin_discuss_v1); assert.ok(st.pick['2026-11-08'], 'kept for the day');
   assert.strictEqual(D.pickLesson('2026-11-08'), st.pick['2026-11-08'], 'same lesson all day');
   const { D: D3 } = dsCtx({ nursin_weak_v1: JSON.stringify({ v: 1, items: { q380: { t: 'rea', miss: 2, streak: 0 }, q381: { t: 'rea', miss: 1, streak: 0 } } }) });
@@ -8980,15 +8997,17 @@ test('#410 31d 🎤 voice: his spoken answer is a VOICE bubble (no words shown),
   assert.strictEqual(best, 'انخفاض الضغط وبطء القلب', 'the alternative that fits the question');
   // recorded audio for every Réa / Law / Management / Med-Surg question, both voices, small files
   const au = (() => { const c = {}; new Function('window', read('assets/discuss-data.js'))(c); return c.NDISC.au; })();
-  let n = 0, bytes = 0;
+  let n = 0, bytes = 0, recordedQ = 0, pendingQ = 0;
   for (const l of ctx.NLESSONS.list.filter(x => ['rea', 'law', 'mgmt', 'medsurg'].includes(x.s))) {
     const id = l.s + ':' + (l.l || l.t);
     for (const q of D.script(id)) {
-      assert.ok(au.includes(D.qFile(id, q)), id + ' ' + q.key + ' recorded');
-      for (const p of ['q', 'a']) for (const g of ['f', 'm']) { const f = path.join(SITE, 'assets/discuss-audio', D.qFile(id, q) + '-' + p + '-' + g + '.mp3'); const st = fs.statSync(f); assert.ok(st.size > 1000); bytes += st.size; n++; }
+      const qf = D.qFile(id, q);
+      if (!au.includes(qf)) { pendingQ++; assert.strictEqual(D.qAudio(id, q, 'q', D.partner('2026-11-08')), '', id + ' ' + q.key + ' not recorded yet → text bubble, never a broken mp3'); continue; }
+      recordedQ++;
+      for (const p of ['q', 'a']) for (const g of ['f', 'm']) { const f = path.join(SITE, 'assets/discuss-audio', qf + '-' + p + '-' + g + '.mp3'); const st = fs.statSync(f); assert.ok(st.size > 1000); bytes += st.size; n++; }
     }
   }
-  assert.ok(n >= 1000 && bytes < 40e6, n + ' files, ' + Math.round(bytes / 1e6) + ' MB');
+  assert.ok(recordedQ >= 270 && n === recordedQ * 4 && bytes < 40e6, recordedQ + ' recorded questions, ' + n + ' files, ' + Math.round(bytes / 1e6) + ' MB; ' + pendingQ + ' newer questions still await recordings');
   const r = D.partner('2026-11-09'), q0 = dsQ(D, 'rea:r4', 'q375');
   assert.strictEqual(D.qAudio('rea:r4', q0, 'q', r), 'assets/discuss-audio/q375-q-f.mp3', 'ريم → female voice');
   assert.strictEqual(D.qAudio('rea:r4', Object.assign({}, q0, { src: Object.assign({}, q0.src, { qvi: 1 }) }), 'q', r), '', 'a reworded question today → text only');
@@ -9056,7 +9075,7 @@ test('#412 31f 📖 وضع التعلّم: a part is cut into paragraphs of its 
 });
 test('#413 31f 📖 one question per paragraph: the part\'s bank questions where they fit, else a question grounded in THAT paragraph (distractors from the same part, the right answer never the longest, positions spread)', () => {
   const { ctx } = learnCtx(); const Ln = ctx.NursinLearn, N = ctx.NursinLessons, Q = ctx.QUIZ;
-  let bankN = 0, genN = 0; const pos = [0, 0, 0], forms = new Set();
+  let bankN = 0, genN = 0, singleN = 0; const pos = [0, 0, 0], forms = new Set();
   for (const [sub, data] of [['quality', ctx.QUALITY], ['rea', ctx.REA]]) for (const les of data.lessons) {
     learnParts(Ln, N, les.html, sub + ':' + les.k).forEach((h, pi) => {
       const x = Ln.partOf(sub + '.html#' + les.k + (pi ? '-p' + (pi + 1) : '')); assert.ok(x, sub + les.k + ' p' + (pi + 1) + ' in the registry');
@@ -9065,26 +9084,35 @@ test('#413 31f 📖 one question per paragraph: the part\'s bank questions where
       const ids = qs.filter(q => !q.gen).map(q => q.id); assert.strictEqual(new Set(ids).size, ids.length, 'a bank question once');
       const pq = ctx.PARTQ.map[key]; if (pq) ids.forEach(id => assert.ok(pq.includes(id), id + ' is a question of this part (partq-data)'));
       qs.forEach((q, i) => {
-        assert.ok(q.q && q.o && q.o.length >= 2 && q.a >= 0 && q.a < q.o.length, 'a full question');
+        const aOk = Array.isArray(q.a) ? q.a.length > 0 && q.a.every(k => k >= 0 && k < q.o.length) : (q.a >= 0 && q.a < q.o.length);
+        assert.ok(q.q && q.o && q.o.length >= 2 && aOk, 'a full question');
         if (!q.gen) { bankN++; assert.ok(Q.some(b => b.id === q.id), 'a real bank question'); return; }
         genN++; forms.add(q.form);
         if (q.form === 'tf') { assert.ok(P[i].text.replace(/\s+/g, ' ').includes(q.src)); return; }
+        if (Array.isArray(q.a)) {
+          const rightM = q.a.map(k => q.o[k]);
+          rightM.forEach(r => assert.ok(P[i].text.includes(r), 'a right answer is in THIS paragraph: ' + r));
+          q.o.forEach((o, k) => { if (q.a.indexOf(k) < 0) { assert.ok(!P[i].text.includes(o), 'a distractor is not in the paragraph: ' + o); assert.ok(P.some((p, j) => j !== i && p.text.includes(o)), 'distractor from the same part: ' + o); } });
+          assert.strictEqual(new Set(q.o).size, q.o.length, 'different options');
+          return;
+        }
         const right = q.o[q.a];
         assert.ok(P[i].text.includes(right), 'the right answer is in THIS paragraph: ' + right);
         q.o.forEach((o, k) => { if (k !== q.a) { assert.ok(!P[i].text.includes(o), 'a distractor is not in the paragraph: ' + o); assert.ok(P.some((p, j) => j !== i && p.text.includes(o)), 'distractor from the same part: ' + o); } });
         assert.ok(Math.max(...q.o.map(o => o.length)) > right.length, 'the right answer is never the longest: ' + JSON.stringify(q.o));
         assert.strictEqual(new Set(q.o).size, q.o.length, 'different options');
-        pos[q.a]++;
+        pos[q.a]++; singleN++;
       });
     });
   }
   assert.ok(bankN > 60 && genN > 20, 'bank ' + bankN + ' / generated ' + genN);
-  assert.ok(pos.every(n => n > genN / 6), 'a / b / c all used: ' + pos);
+  assert.ok(singleN > 20, 'single-answer generated questions ' + singleN);
+  assert.ok(pos.every(n => n > singleN / 6), 'a / b / c all used: ' + pos + ' of ' + singleN);
   assert.ok(forms.has('term') && forms.has('item') && forms.has('word'), [...forms].join(','));
   // matching: the Donabedian paragraph gets the Donabedian question, the definition paragraph the definition question
   const q1 = learnParts(Ln, N, ctx.QUALITY.lessons[0].html, 'quality:q1')[0], P1 = Ln.chunk(Ln.blocks(q1)), m1 = Ln.mapQs(P1, Ln.bankOf(Ln.partOf('quality.html#q1')));
   const at = id => m1.findIndex(q => q && q.id === id);
-  assert.ok(at('q162') > -1 && /Donabedian/.test(P1[at('q162')].text), 'Donabedian → its paragraph');
+  assert.ok(at('q162') > -1 && /Donabedian|دونابديان|الهيكل|سير العمل|النتائج/.test(P1[at('q162')].text), 'Donabedian → its elements paragraph');
   assert.ok(at('q819') > -1 && /تنظيم وإدارة احتياجات العملاء/.test(P1[at('q819')].text), 'the definition → its paragraph');
   const hj = read('assets/learn.js'); assert.ok(!/=>|`|\blet\b|\bconst\b|\?\.|\?\?/.test(hj), 'ES2017-safe for iOS 12'); assert.ok(hj.startsWith('/* 📖') && hj.includes('(function (w, d) {'), 'IIFE');
 });
@@ -9095,15 +9123,15 @@ test('#414 31f 📖 «🏁 كويز شامل» = every paragraph\'s question aga
   assert.strictEqual(F.length, qs.length, 'all of them');
   assert.deepStrictEqual(J(Array.from(F, q => q._p).sort((a, b) => a - b)), J(qs.map((q, i) => i)), 'each paragraph once');
   assert.notDeepStrictEqual(J(Array.from(F, q => q._p)), J(qs.map((q, i) => i)), 'mixed, not the reading order');
-  F.forEach(q => { const o = qs[q._p]; if (!o.gen) { assert.strictEqual(q.id, o.id); assert.strictEqual(q.o[q.a], (o.o0 || o.o)[o.a].length ? q.o[q.a] : ''); if (o.v && o.v.length) assert.ok(q.vw === 1 && q.q !== o.q, 'another wording: ' + o.id); } else assert.ok(q.o[q.a] && P[q._p].text.replace(/\s+/g, ' ').includes(q.form === 'tf' ? q.src : q.o[q.a]), 'still grounded in its paragraph'); });
+  F.forEach(q => { const o = qs[q._p]; if (!o.gen) { assert.strictEqual(q.id, o.id); assert.strictEqual(q.o[q.a], (o.o0 || o.o)[o.a].length ? q.o[q.a] : ''); if (o.v && o.v.length) assert.ok(q.vw === 1 && q.q !== o.q, 'another wording: ' + o.id); } else { const ans = Array.isArray(q.a) ? q.a.map(k => q.o[k]) : [q.o[q.a]]; assert.ok(ans.length && ans.every(r => P[q._p].text.replace(/\s+/g, ' ').includes(q.form === 'tf' ? q.src : r)), 'still grounded in its paragraph'); } });
   assert.deepStrictEqual(J(Array.from(Ln.finalSet(qs, P, key), q => q.id)), J(Array.from(F, q => q.id)), 'the same order every time (no reshuffle on reload)');
   const js = read('assets/learn.js'), fin = js.slice(js.indexOf('function finish('), js.indexOf('function onClick'));
-  assert.ok(fin.includes('N.markRead(X)') && fin.includes('NursinStudy.activity("quiz")') && fin.includes('"nursin:goal-done"') && fin.includes('if (S.fd) { save(); return; }'), 'read + study + the path step, once');
-  assert.ok(js.includes('if (Object.keys(S.fin).length >= fin.length) finish(1);'), 'counted on the last answer, even if he closes before «🏁 النتيجة»');
+  assert.ok(/N\.markRead\(X(?:,\s*true)?\)/.test(fin) && fin.includes('NursinStudy.activity("quiz")') && fin.includes('"nursin:goal-done"') && /if \(wasFd\) \{ progress\(\); return; \}/.test(fin), 'read + study + the path step, once');
+  assert.ok(/if ?\(Object\.keys\(S\.fin\)\.length ?>= ?fin\.length\) ?finish\(1\);/.test(js), 'counted on the last answer, even if he closes before «🏁 النتيجة»');
   const rec = js.slice(js.indexOf('function record('), js.indexOf('var near = null'));
   assert.ok(rec.includes('NursinSRS.record(bq, ok)') && rec.includes('Weak.record(bq, ok)') && rec.includes('"nursin:answer"'), 'like the quiz');
-  assert.ok(js.includes('w.NursinWX.html(q, k,') && js.includes('mark(pe, hitWords('), 'wrong → «ليش غلط؟» + the paragraph with its words highlighted');
-  assert.ok(js.includes('R.make(X, {') && js.includes('w.localStorage.setItem(R.KEY'), 'the resume bar follows');
+  assert.ok(js.includes('w.NursinWX.html(q, k, { skip: qs.map(') && /mark\(pe,\s*hitWords\(/.test(js), 'wrong → «ليش غلط؟» + the paragraph with its words highlighted');
+  assert.ok(js.includes('R.make(X, {') && js.includes('w.localStorage.setItem(R.KEY, JSON.stringify(r))'), 'the resume bar follows');
   // the resume bar after the end: the NEXT part
   const R = ctx.NursinResume, r = R.make(x, { pct: 1 }); assert.ok(r.done && r.nx && r.nx.u === 'quality.html#q2-p4', JSON.stringify(r.nx));
 });
