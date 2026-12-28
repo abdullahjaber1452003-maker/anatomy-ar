@@ -1102,7 +1102,7 @@
     if (!root) return;
     homeCss();
     if (!parts) {
-      root.innerHTML = '<div class="hztop"></div><section class="hzpath" id="path" aria-labelledby="hzpathh"><div class="hzpin"></div><div class="hzsubw"></div>' +
+      root.innerHTML = '<div class="hztop"></div><div class="hzlivew"></div><section class="hzpath" id="path" aria-labelledby="hzpathh"><div class="hzpin"></div><div class="hzsubw"></div>' +
         '<div class="hzextra" style="margin-top:6px"><div class="hzpodw"></div><div class="hzfoot"></div><div class="hzsugw" style="margin-top:10px"></div></div><div class="hzduelbox" id="hzduelbox" hidden></div></section>';
       parts = { top: root.querySelector(".hztop"), pin: root.querySelector(".hzpin"), extra: root.querySelector(".hzextra"), pod: root.querySelector(".hzpodw"), foot: root.querySelector(".hzfoot"), duel: root.querySelector(".hzduelbox"), sug: root.querySelector(".hzsugw"), subs: root.querySelector(".hzsubw") };
       var du = d.getElementById("duel"); if (du) parts.duel.appendChild(du);

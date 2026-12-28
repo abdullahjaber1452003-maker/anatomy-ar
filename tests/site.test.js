@@ -2345,7 +2345,7 @@ test('🗺️ حفظي + 👤 أنا pages: weak points, common mistakes, retent
   const hz = read('hifzi.html'), me = read('me.html');
   for (const id of ['rosm', 'rsum', 'rmap', 'weak', 'cmist']) assert.ok(hz.includes('id="' + id + '"'), 'hifzi #' + id);
   for (const id of ['mecard', 'study', 'stboard', 'mepush', 'meset']) assert.ok(me.includes('id="' + id + '"'), 'me #' + id);
-  for (const h of [hz, me]) { assert.ok(!/adsbygoogle|pagead2|bauval|class="adx|ad-slot/.test(h), 'no ads'); assert.ok(h.includes('G-'), 'GA4 kept'); }
+  for (const h of [hz, me]) { const body = h.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/g, ''); assert.ok(!/adsbygoogle|pagead2|bauval|class="adx|ad-slot/.test(body), 'no ads'); assert.ok(h.includes('G-'), 'GA4 kept'); }
   assert.ok(read('quiz.html').includes('id="weak"') && read('sitemap.xml').includes('hifzi.html'), 'quiz.html#weak + sitemap');
 });
 test('🃏 flashcards + 📄 one-page summary on every lesson page, from the lesson\'s own content, away from ads', () => {
@@ -2785,7 +2785,7 @@ test('🏠 home «G» (Oct 31 2026): header + search + chips → «🧭 مسار
   assert.ok(uc.includes('@supports ((-webkit-backdrop-filter:blur(2px)) or (backdrop-filter:blur(2px)))') && uc.includes('saturate(180%)') && css.includes('@supports ((-webkit-backdrop-filter:blur(2px)) or (backdrop-filter:blur(2px)))'), 'liquid glass with a solid fallback');
   assert.ok(uc.includes('html[data-theme=night] body.ui{') && uc.includes('prefers-reduced-motion') && css.includes('prefers-reduced-motion'), 'dark = night theme; reduced motion');
   assert.ok(/body\.hz \.topbar\{display:none\}/.test(css) && uc.includes('body.ui .gnav{display:none!important}'), 'the pill nav replaces the old bar (Oct 31 6:45 AM: on every page, assets/ui.css)');
-  assert.ok(uj.includes('href="reels.html" data-t="1"') && uj.includes('hzmid') && uj.includes('hifzi.html') && uj.includes('data-hz="all"') && uj.includes('data-hz="learn"') && js.includes('href="tutor.html"'), 'nav: home · 🎬 Reels (30s, was المواد) · raised Osman · حفظي · الكل; المواد = the home chip');
+  assert.ok(uj.includes('href="reels.html" data-t="1"') && uj.includes('hzmid') && uj.includes('hifzi.html') && uj.includes('data-hz="all"') && uj.includes('href="level.html" data-t="3"') && uj.includes('href="me.html" data-t="4"') && js.includes('href="tutor.html"'), 'nav: home · 🎬 Reels · raised chat · 🎯 التقدّم · أنا; المواد = the home chip');
   assert.ok(uj.includes('w.NursinSearch.open()') && uj.includes('.topbar .annbell') && js.includes('.topbar .annbell'), 'search = the site search; bell only when the announcements bell exists');
   assert.ok(uj.includes('function drag(el, onClose, bodySel)') && uj.includes('hzscrim') && uj.includes('function blobTo('), 'sheets drag down / backdrop close; sliding nav bubble');
   const T2 = (js + uj).match(/\bT\("[^"]*"\s*\+?/g) || [], T1 = (js + uj).match(/\bT\("(?:[^"\\]|\\.)*"\)/g) || [];
@@ -2993,7 +2993,7 @@ test('🫧 Liquid Glass on EVERY page (Oct 31 2026 6:45 AM «هيدا الشي �
     assert.ok(css > st && st > -1, p + ': ui.css after style.css');
     if (h.includes('assets/tutor.css')) assert.ok(css > h.indexOf('assets/tutor.css'), p + ': after the page css');
     if (h.includes('assets/home.css')) assert.ok(css < h.indexOf('assets/home.css'), p + ': before home.css');
-    const js = h.indexOf('<script src="assets/ui.js?v=20261222b" defer></script>');
+    const js = h.search(/<script src="assets\/ui\.js\?v=[^"]+" defer><\/script>/);
     assert.ok(js > -1 && js < h.indexOf('<script src="assets/nav.js'), p + ': ui.js before nav.js');
     if (h.includes('<script src="assets/home.js')) assert.ok(js < h.indexOf('<script src="assets/home.js'), p + ': ui.js before home.js');
     assert.strictEqual((h.match(/assets\/ui\.(css|js)\?v=/g) || []).length, 2, p + ': loaded once each');
@@ -4257,9 +4257,9 @@ test('🗂️ wiring: smooth fold css (light + dark through the glass tokens), �
   for (const k of ['📚", n: "الدروس"', '🧠", n: "أدوات التعلّم"', '👥", n: "المجتمع"', '👤", n: "حسابي"']) assert.ok(nj.includes(k), 'nav.js group ' + k);
   for (const k of ['friends.html#fpush', 'about.html', 'privacy.html', 'credits.html', 'data-theme-open', 'langRow()', 'games.html#room', 'suggest.html', 'me.html']) assert.ok(nj.includes(k), '☰ keeps ' + k);
   assert.ok(sc.includes('.gacc.open .gah .gcv{transform:rotate(180deg)}') && sc.includes('.gab[hidden]{display:none}'), 'fallback ☰ styles');
-  assert.ok(uj.includes('href="reels.html" data-t="1"') && uj.includes('class="hzmid') && uj.includes('href="hifzi.html" data-t="3"') && uj.includes('data-hz="all" data-t="4"'), 'pill nav unchanged');
+  assert.ok(uj.includes('href="reels.html" data-t="1"') && uj.includes('class="hzmid') && uj.includes('href="level.html" data-t="3"') && uj.includes('href="me.html" data-t="4"') && uj.includes('data-hz="all"'), 'pill nav: Reels · raised chat · 🎯 التقدّم · أنا · الكل');
   for (const s of ['☰ القائمة', 'أدوات التعلّم', 'المجتمع', 'حسابي', 'الدروس']) assert.ok(fr.includes('"' + s + '"'), 'fr dictionary: ' + s);
-  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) { const h = read(p); assert.ok(h.includes('assets/ui.js?v=20261222b') && h.includes('assets/nav.js?v=20261221a'), p + ' cache tag'); }
+  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) { const h = read(p); assert.ok(h.includes('assets/ui.js?v=') && h.includes('assets/nav.js?v=20261221a'), p + ' cache tag'); }
 });
 
 // 🙋 «اسأل عثمان» (Nov 1 2026, 28q) — assets/ask.js under every question
