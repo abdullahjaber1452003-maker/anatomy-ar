@@ -1118,8 +1118,10 @@
   /* 🚑 روشتة الإنقاذ: the smart lab saves its plan in nursin_rx_v1; it is pinned above everything
      on the home until the student commits, dismisses it, or 3 days pass. */
   function rxUI() {
-    var cc = d.getElementById("callcard");
-    if (!cc || !cc.parentNode) return;
+    // 🚑 the rescue card stays pinned at the very TOP of the home (above «مسار اليوم»), independent of where
+    // #callcard sits now that it moved below #hz. anchor = the home root; NULL root = not the home page → nothing to do.
+    var anchor = root || d.getElementById("hz");
+    if (!anchor || !anchor.parentNode) return;
     var rx = null;
     try { rx = JSON.parse(w.localStorage.getItem("nursin_rx_v1") || "null"); } catch (e) {}
     var old = d.getElementById("hmrx");
@@ -1131,7 +1133,7 @@
       card.innerHTML = '<div class="hrxh">🚑 روشتة إنقاذ اليوم<span class="hrxtag">من المختبر الذكي</span><button type="button" class="hrxx" aria-label="شيلها">✕</button></div>' +
         '<p class="hrxt"></p>' +
         '<div class="hrxf"><button type="button" class="hrxb"></button><small></small></div>';
-      cc.parentNode.insertBefore(card, cc);
+      anchor.parentNode.insertBefore(card, anchor);
       card.querySelector(".hrxx").addEventListener("click", function () {
         try { w.localStorage.removeItem("nursin_rx_v1"); } catch (e) {}
         if (card.parentNode) card.parentNode.removeChild(card);

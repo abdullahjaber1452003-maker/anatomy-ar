@@ -473,7 +473,7 @@ test('motivation in classes: 👑 champion + 📈 most improved (this + last wee
   assert.ok(js.includes('N.streakPill(C.prof[m.uid]) + N.badgeRow(C.prof[m.uid])'), 'member list shows 🔥 + badges');
   assert.ok(js.includes('A.logActivity(qs.length, N.ecgCount(qs, p.ans), ["class1"])'), 'class exam counts for the streak');
   const rules = read('firestore.rules');
-  assert.ok(rules.includes('Firestore rules v22') && rules.includes('match /dq/{key}') && rules.includes("key == request.resource.data.day + '_' + request.auth.uid") && rules.includes('examOpen(request.resource.data.day)'), 'v5: one answer per student per day');
+  assert.ok(rules.includes('Firestore rules v24') && rules.includes('match /dq/{key}') && rules.includes("key == request.resource.data.day + '_' + request.auth.uid") && rules.includes('examOpen(request.resource.data.day)'), 'v5: one answer per student per day');
   for (const k of ['match /classes/{cid}', 'match /members/{uid}', 'match /weeks/{wk}', 'match /results/{key}', 'match /rooms/{rid}', 'match /challenges/{cid}']) assert.ok(rules.includes(k), 'v4 kept: ' + k);
 });
 
@@ -972,7 +972,7 @@ test('🗑️ delete a class (Oct 26): admin deletes ANY class, owner his own, c
   assert.ok(js.includes('🚪 اطلع من الصف') && js.includes('async function leave()'), 'members can still leave');
   assert.ok(js.includes('.then(x => !x.exists(), e => denied(e))') && js.includes('if (dq === "x" && r === "x") return null;'), 'a deleted class drops out of members\' lists + goals quietly');
   const rules = read('firestore.rules');
-  assert.ok(rules.includes('Firestore rules v22') && rules.includes("allow delete: if isAnnOwner() || (signedIn() && resource.data.owner == request.auth.uid);") && rules.includes('!existsAfter(classPath(resource.data.cid))'), 'rules v10: admin + owner delete');
+  assert.ok(rules.includes('Firestore rules v24') && rules.includes("allow delete: if isAnnOwner() || (signedIn() && resource.data.owner == request.auth.uid);") && rules.includes('!existsAfter(classPath(resource.data.cid))'), 'rules v10: admin + owner delete');
   assert.strictEqual((rules.match(/allow read: if isMember\(cid\) \|\| isAnnOwner\(\);/g) || []).length, 8, 'admin reads members/weeks/starts/results/dq/qmiss/cq/duel to delete them');
   assert.ok(/request\.auth\.token\.email == 'abdullahjaber1452003@gmail\.com' && request\.auth\.token\.email_verified == true/.test(rules), 'admin by verified email token');
 });
@@ -1245,7 +1245,7 @@ test('🔥 study streak + ⏱️ pomodoro + 🏆 weekly challenge + 🎯 quiz be
   assert.ok(N.actWrite({ points: 120 }, 0, null, [], D, true).badges.p100 === D, '«١٠٠ نقطة»');
   const fb = read('assets/fb.js');
   assert.ok(fb.includes('q.bonus != null') && fb.includes('...N.weekWrite(d, before, points)') && fb.includes('board: () => loadBoard()') && fb.includes('logActivity(q.n | 0, null, q.badges || [], true)'), 'bonus points + week fields + board for the weekly card');
-  const rules = read('firestore.rules'), users = rules.slice(rules.indexOf('match /users/{uid}'), rules.indexOf('match /friends/{fid}'));
+  const rules = read('firestore.rules'), users = rules.slice(rules.indexOf('match /users/{uid}'), rules.indexOf('match /friends/{fid}')).replace(/allow update: if isAnnOwner\(\)[\s\S]*?;/, '');   // minus the admin-only proExp grant (v23-SEC)
   assert.ok(!users.includes('hasOnly'), 'users/{uid} accepts the extra fields with the published rules (no rules change needed)');
   const css = read('assets/style.css'), adx = css.indexOf('.adx{');
   for (const k of ['.pomofab{position:fixed', '.pomomini{position:fixed', '.stoast{position:fixed']) assert.ok(css.indexOf(k) > -1 && css.indexOf(k) < adx, k + ' before .adx');
@@ -1370,7 +1370,7 @@ test('🔔 goal reminders (Oct 26, 9:56 PM): switch «ذكّرني بأهداف�
   // mirror = only fields on the student's own users/{uid} (rules v10 allow any extra field there; no new collection)
   assert.ok(gs.includes('A.fs.doc(A.db, "users", A.user.uid)') && gs.includes('{ merge: true }') && !/pushSubs|collection\(/.test(gs.slice(gs.indexOf('/* ---- 🔔 goal reminders'), gs.indexOf('/* ---- UI ---- */'))), 'writes only the own profile, merged');
   assert.ok(gs.includes('function refresh() { paint(); fill(); mirror(); gsPush(); }') && gs.includes('if (!pushOn()) return;'), 'mirrors on every change, only when the reminders are on');
-  const rules = read('firestore.rules'); const u = rules.slice(rules.indexOf('match /users/{uid}'), rules.indexOf('match /friends/{fid}'));
+  const rules = read('firestore.rules'); const u = rules.slice(rules.indexOf('match /users/{uid}'), rules.indexOf('match /friends/{fid}')).replace(/allow update: if isAnnOwner\(\)[\s\S]*?;/, '');   // minus the admin-only proExp grant (v23-SEC)
   assert.ok(u.includes('request.auth.uid == uid') && !u.includes('hasOnly'), 'users/{uid} owner writes accept the goal fields (no v11 needed)');
   // the pure part: what the worker reads
   const w = { Nursin: { dayKey: () => '2026-10-27' } }; new Function('window', 'document', 'module', gs)(w, null, undefined);
@@ -1573,7 +1573,7 @@ test('☁️ goals sync across devices on one account (Oct 27, 1:46 PM: iMac 5 d
   assert.ok(src.includes('w.addEventListener("focus", function () { gsPull(); })') && src.includes('if (d.visibilityState === "visible") gsPull();') && src.includes('gsPull(true)'));
   assert.ok(/function goals\(\) \{[\s\S]*?gsToday\(\)[\s\S]*?return gsApply\(list, R\);/.test(src), 'the pill/sheet count uses the merged state');
   // rules: owner may merge a new field into users/{uid} (no hasOnly on the user doc) → no rules change needed
-  const rules = read('firestore.rules'), u = rules.slice(rules.indexOf('match /users/{uid}'), rules.indexOf('match /friends/{fid}'));
+  const rules = read('firestore.rules'), u = rules.slice(rules.indexOf('match /users/{uid}'), rules.indexOf('match /friends/{fid}')).replace(/allow update: if isAnnOwner\(\)[\s\S]*?;/, '');   // minus the admin-only proExp grant (v23-SEC)
   assert.ok(!u.includes('hasOnly'), 'users/{uid} accepts goalsSync without a rules change');
 });
 
@@ -2776,7 +2776,7 @@ test('🏠 home «G» (Oct 31 2026): header + search + chips → «🧭 مسار
   const h = read('index.html'), js = read('assets/home.js'), css = read('assets/home.css'), uj = read('assets/ui.js'), uc = read('assets/ui.css');
   const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
   assert.ok(main.indexOf('id="hz"') > -1 && main.indexOf('id="hz"') < main.indexOf('id="duel"') && !main.includes('id="osmhome"'), '#hz first in main; the old cards are path steps now (Oct 31 2026)');
-  assert.ok(h.includes('<body class="home hz ui">') && h.includes('<link rel="stylesheet" href="assets/home.css?v=20261229a">') && h.includes('<script src="assets/home.js?v=20261229h" defer></script>'), 'home files with cache tag');
+  assert.ok(h.includes('<body class="home hz ui">') && h.includes('<link rel="stylesheet" href="assets/home.css?v=20261229a">') && h.includes('<script src="assets/home.js?v=20261230a" defer></script>'), 'home files with cache tag');
   assert.ok(h.indexOf('<script src="assets/home.js') > h.indexOf('<script src="assets/retain.js') && h.indexOf('<script src="assets/home.js') < h.indexOf('<script src="assets/ads.js'), 'home.js after the data scripts');
   assert.ok(h.includes('<noscript><style>body.hz .topbar{display:block!important}</style></noscript>'), 'no-JS keeps the old header');
   assert.ok(!/adx|bauval|adsbygoogle|ad-slot/.test(js) && !/adx|bauval|adsbygoogle|ad-slot/.test(uj) && !/\.adx|ad-slot/.test(css.replace('/*', '')) && !/\.adx|ad-slot/.test(uc), 'no ad markup in the home files or the shared shell');
@@ -3285,7 +3285,7 @@ test('✏️ «غيّر اسمك» (Oct 31 2026): name.js on every page, 2–20 
   assert.ok(/async function setNick\(n\)/.test(fb) && /\{ nick: n, name, updatedAt: serverTimestamp\(\) \}/.test(fb) && /"presence", user\.uid/.test(fb) && /"classes", c\.id, "members", user\.uid\), \{ name \}/.test(fb), 'setNick writes the profile + copies');
   assert.ok(/profileWrite, setNick,/.test(fb), 'exported on NursinFB');
   // the rules already allow it: users/{uid} has no field list, name < 40 (nick ≤ 20 by name.js)
-  const rules = read('firestore.rules'), um = rules.slice(rules.indexOf('match /users/{uid}'), rules.indexOf('match /friends/{fid}'));
+  const rules = read('firestore.rules'), um = rules.slice(rules.indexOf('match /users/{uid}'), rules.indexOf('match /friends/{fid}')).replace(/allow update: if isAnnOwner\(\)[\s\S]*?;/, '');   // minus the admin-only proExp grant (v23-SEC)
   assert.ok(!/hasOnly/.test(um) && /name\.size\(\) < 40/.test(um), 'no rule change needed for users/{uid}.nick');
   // readers: home greeting, chat (current names over stored copies), class owner name
   const hm = read('assets/home.js'); assert.ok(hm.includes('w.NursinName.greetName()') && hm.includes('"nursin:name"'), 'home greeting');
@@ -8431,7 +8431,7 @@ test('#371 30o 🆕 whats-new 30o on top, plain line, parseable; ☁️ account 
   assert.ok(/\n  \{ id: "30o", date: "2026-11-08", text: "[^"\\]+", link: "\/index\.html" \},\n/.test(src), 'one plain line on top');
   assert.strictEqual(new Set(L.map(e => e.id)).size, L.length, 'unique ids');
   assert.ok(read('assets/lessons.js').includes('{ resume: r }, { merge: true }'), 'merged into his own user doc');
-  assert.ok(!/hasOnly/.test(read('firestore.rules').split('match /users/{uid} {')[1].split('match /friends/')[0]), 'v22 users rule takes any field');
+  assert.ok(!/hasOnly/.test(read('firestore.rules').split('match /users/{uid} {')[1].split('match /friends/')[0].replace(/allow update: if isAnnOwner\(\)[\s\S]*?;/, '')), 'v22 users rule takes any field');
 });
 test('#372 30p 🆕 whats-new 30p on top, plain line, parseable', () => {
   const src = read('assets/whatsnew-data.js'), c = {}; new Function('window', src)(c);

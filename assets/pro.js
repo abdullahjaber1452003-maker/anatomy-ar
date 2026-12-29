@@ -1,6 +1,6 @@
 (function (w, d) {
   "use strict";
-  var K = "nursin_pro_v1", TK = "nursin_pro_trial_v1", PK = "nursin_pro_preview_v1", ADMK = "nursin_adm_v1";
+  var K = "nursin_pro_v1", TK = "nursin_pro_trial_v1", PK = "nursin_pro_preview_v1";
   var UK = "nursin_pro_used_v1", NK = "nursin_pro_notif_v1", EVK = "nursin_eve_rem_v1", NDK = "nursin_pro_nudge_v1";
   var OWNER = "abdullahjaber1452003@gmail.com";
   var TRIAL_DAYS = 3, TRIAL_MS = TRIAL_DAYS * 864e5;
@@ -10,6 +10,29 @@
   function lsSet(k, v) { try { w.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function emit() { try { d.dispatchEvent(new CustomEvent("nursin:pro")); } catch (e) {} }
+
+  // 🔐 server-side Pro: activation codes (proCodes) live in Firestore and are read/written ONLY by the
+  // Cloudflare worker's service account (POST /pro/redeem by any signed-in student, /pro/newcode by the
+  // owner). The client only asks; it can no longer mint a code or self-grant Pro. Plain ES5 (iOS 12).
+  var W = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev";
+  function idTok() {
+    return new Promise(function (ok, no) {
+      var u = w.NursinFB && w.NursinFB.user;
+      if (!u) return no(new Error("auth"));
+      var p = u.getIdToken ? u.getIdToken() : null;
+      if (p && p.then) p.then(ok, no); else ok(u.accessToken || "");
+    });
+  }
+  function proReq(path, body) {
+    var o = { method: body ? "POST" : "GET" }, ac = null, tm = null;
+    if (body) { o.headers = { "Content-Type": "application/json" }; o.body = JSON.stringify(body); }
+    if (w.AbortController) { ac = new AbortController(); o.signal = ac.signal; tm = setTimeout(function () { ac.abort(); }, 20000); }
+    return w.fetch(W + path, o).then(function (r) {
+      if (tm) clearTimeout(tm);
+      return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} return { st: r.status, j: j }; });
+    });
+  }
+
   function todayB() {
     try { return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Beirut", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); }
     catch (e) { return new Date(Date.now() + 2 * 36e5).toISOString().slice(0, 10); }
@@ -21,16 +44,13 @@
 
   function normEm(s) { return String(s || "").trim().toLowerCase(); }
   function isRealAdmin() {
+    // [v23-SEC] admin is decided ONLY by the signed-in account's verified email — no localStorage flag
+    // (the old nursin_adm_v1 cache could be forged in DevTools to fake the admin UI).
     try {
       var u = w.NursinFB && w.NursinFB.user;
-      if (u && u.email) {
-        if (normEm(u.email) === OWNER) { lsSet(ADMK, 1); return true; }
-        lsSet(ADMK, 0);
-        return false;
-      }
+      if (u && u.email) return normEm(u.email) === OWNER;
       var me = (w.Nursin && w.Nursin.me) || lsGet("nursin_me_v1");
-      if (me && normEm(me.email) === OWNER) { lsSet(ADMK, 1); return true; }
-      if (lsGet(ADMK) === 1) return true;
+      if (me && normEm(me.email) === OWNER) return true;
     } catch (e) {}
     return false;
   }
@@ -96,19 +116,37 @@
 
   function checkCode(c) {
     c = String(c || "").trim().toUpperCase();
-    if (c === "NURSIN-PRO-2026" || /^NURSIN-\d{4}-[A-Z0-9]{4}$/.test(c)) {
-      lsSet(K, { code: c, exp: Date.now() + 30 * 864e5 });
-      paint();
-      emit();
-      return true;
-    }
-    return false;
+    if (!/^NURSIN-\d{4}-[A-Z0-9]{4}$/.test(c)) return Promise.resolve({ ok: false, error: "bad" });
+    return idTok().then(function (t) {
+      return proReq("/pro/redeem", { t: t, c: c });
+    }).then(function (x) {
+      var j = (x && x.j) || {};
+      if (x.st === 200 && j.ok && j.proExp) {
+        lsSet(K, { code: c, exp: +j.proExp });
+        paint(); emit();
+        return { ok: true, days: j.days || 30 };
+      }
+      var e = String(j.error || "");
+      return { ok: false, error: /used/.test(e) ? "used" : (x.st === 400 || /bad/.test(e)) ? "bad" : "update" };
+    }, function (err) { return { ok: false, error: (err && err.message === "auth") ? "auth" : "net" }; });
   }
 
   function genCode() {
-    var chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", suf = "", num = String(Math.floor(1000 + Math.random() * 9000));
-    for (var i = 0; i < 4; i++) suf += chars.charAt(Math.floor(Math.random() * chars.length));
-    return "NURSIN-" + num + "-" + suf;
+    return idTok().then(function (t) {
+      return proReq("/pro/newcode", { t: t });
+    }).then(function (x) {
+      var j = (x && x.j) || {};
+      return (x.st === 200 && j.ok && j.code) ? String(j.code) : "";
+    }, function () { return ""; });
+  }
+
+  function fillProCode(inp) {
+    if (!inp) return;
+    inp.value = ""; inp.placeholder = "⏳ عم نولّد كود…";
+    genCode().then(function (c) {
+      if (c) { inp.value = c; inp.placeholder = ""; }
+      else { inp.value = ""; inp.placeholder = "⚠️ فشل التوليد — جرّب مرة تانية"; }
+    });
   }
 
   function guard(featureName, trackKey) {
@@ -268,7 +306,7 @@
       ? "<div style='margin-bottom:12px;padding:10px;border-radius:12px;background:rgba(15,118,110,.09);border:1px solid rgba(15,118,110,.3)'>" +
         "<p style='margin:0 0 6px'><b>👑 أدوات الأدمن (Pro مفعّل إلك تلقائياً ✓)</b></p>" +
         "<p class='small' style='margin:0 0 4px'>🔑 توليد كود اشتراك جديد لطالب (30 يوم):</p>" +
-        "<input id='progenout' readonly value='" + genCode() + "'>" +
+        "<input id='progenout' readonly value='' placeholder='⏳ عم نولّد كود…'>" +
         "<div style='display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px'><button type='button' class='btn sm pri' id='procopy'>📋 انسخ الكود</button><button type='button' class='btn sm' id='pronew'>🔄 كود تاني</button></div>" +
         "<p class='small' style='margin:0 0 6px'>👁️ <b>معاينة كطالب</b> (لتشوف كيف بتبين التجربة والقفل للطلاب):</p>" +
         "<div style='display:flex;flex-wrap:wrap;gap:6px'>" +
@@ -319,7 +357,8 @@
     var px = d.getElementById("prox"); if (px) px.onclick = function () { dv.remove(); };
 
     if (rAdm) {
-      var pn = d.getElementById("pronew"); if (pn) pn.onclick = function () { d.getElementById("progenout").value = genCode(); };
+      var pn = d.getElementById("pronew"); if (pn) pn.onclick = function () { fillProCode(d.getElementById("progenout")); };
+      fillProCode(d.getElementById("progenout"));
       var pc = d.getElementById("procopy"); if (pc) pc.onclick = function () {
         var inp = d.getElementById("progenout"); inp.select();
         try { navigator.clipboard.writeText(inp.value); } catch (e) { try { d.execCommand("copy"); } catch (e2) {} }
@@ -337,8 +376,20 @@
     var pg = d.getElementById("progo");
     if (pg) pg.onclick = function () {
       var v = d.getElementById("procode").value;
-      if (checkCode(v)) { dv.remove(); alert("🎉 تم تفعيل اشتراك Pro لمدة 30 يوم!"); }
-      else { var er = d.getElementById("proerr"); er.textContent = "❌ الكود مش صحيح، تأكّد منو."; er.hidden = false; }
+      var er = d.getElementById("proerr");
+      if (er) er.hidden = true;
+      pg.disabled = true; pg.textContent = "⏳ عم نتحقق…";
+      checkCode(v).then(function (r) {
+        pg.disabled = false; pg.textContent = "✅ فعّل الكود";
+        if (r.ok) { dv.remove(); alert("🎉 تم تفعيل اشتراك Pro لمدة " + (r.days || 30) + " يوم!"); return; }
+        if (!er) return;
+        er.textContent = r.error === "used" ? "❌ هالكود مستعمل من قبل."
+          : r.error === "auth" ? "🔑 سجّل دخولك أول (بغوغل) وبعدها فعّل الكود."
+          : r.error === "update" ? "⚠️ صار في تحديث للموقع — جرّب بعد شوي."
+          : r.error === "bad" ? "❌ الكود مش صحيح، تأكّد منو."
+          : "⚠️ في مشكلة بالإنترنت — جرّب كمان مرة.";
+        er.hidden = false;
+      });
     };
   }
 

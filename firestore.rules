@@ -1,5 +1,12 @@
 rules_version = '2';
-// nursin.store — Firestore rules v22 (published 2026-12-29).
+// nursin.store — Firestore rules v24 (2026-12-30).
+// v24 = v23
+//   + [v24-SEC] proCodes (Pro activation codes, $4/month): created and redeemed ONLY by the Cloudflare
+//       worker's service account (POST /pro/newcode, /pro/redeem), which bypasses rules.
+//       No client may ever read or write them (same model as loginCodes).
+// v23 = v22
+//   + [v23-SEC] users/{uid}: a student can no longer self-grant Pro — proExp is protected
+//       (create forbids it, update forbids add/change/remove), and the site owner may set proExp only.
 // v22 = v11
 //   + [v22-FIX] the collections/paths the site code already uses but v11 never matched:
 //       config/duelPrizes, presence, studyTime, homework, suggestions, stats/{wk}/qmiss,
@@ -42,6 +49,7 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if signedIn() && request.query.limit <= 2000;
       allow create: if signedIn() && request.auth.uid == uid
+        && !('proExp' in request.resource.data)   // [v23-SEC] Pro entitlement (proExp) is owner/console-set only, never self-granted
         && request.resource.data.points is int
         && request.resource.data.points >= 0
         && request.resource.data.points < 1000000
@@ -56,6 +64,7 @@ service cloud.firestore {
             && request.resource.data.monthKey.matches('^[0-9]{4}-[0-9]{2}$')
             && request.resource.data['m' + request.resource.data.monthKey.replace('-', '')] == request.resource.data.monthPoints));
       allow update: if signedIn() && request.auth.uid == uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['proExp'])   // [v23-SEC] a student can never add/change/remove proExp on his own doc
         && request.resource.data.points is int
         && request.resource.data.points >= 0
         && request.resource.data.points < 1000000
@@ -85,6 +94,11 @@ service cloud.firestore {
             && request.resource.data.monthKey.matches('^[0-9]{4}-[0-9]{2}$')
             && request.resource.data['m' + request.resource.data.monthKey.replace('-', '')] == request.resource.data.monthPoints));
       allow delete: if signedIn() && request.auth.uid == uid;
+      // [v23-SEC] 👑 the site owner grants/extends Pro after a Whish payment: proExp = expiry ms since epoch.
+      // Narrowly scoped to proExp only; every other field still follows the rules above.
+      allow update: if isAnnOwner()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['proExp'])
+        && request.resource.data.proExp is int && request.resource.data.proExp >= 0;
       match /friends/{fid} {
         // [v22-TIGHTEN] own list only (nobody reads someone else's friends);
         allow read: if signedIn() && (request.auth.uid == uid || isAnnOwner());
@@ -261,6 +275,11 @@ service cloud.firestore {
     // 🔑 login codes (device-to-device sign-in): written and used ONLY by the Cloudflare worker's service account,
     // which bypasses rules. No client may ever read or write them.
     match /loginCodes/{code} {
+      allow read, write: if false;
+    }
+    // 💳 Pro activation codes ($4/month): generated and redeemed ONLY by the Cloudflare worker's service account
+    // (POST /pro/newcode, /pro/redeem), which bypasses rules. No client may ever read or write them.
+    match /proCodes/{code} {
       allow read, write: if false;
     }
 
