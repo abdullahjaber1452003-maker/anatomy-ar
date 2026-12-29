@@ -162,7 +162,7 @@ test('friends + levels: page, nav link and account script on every page, Firebas
   for (const p of pages) {
     const h = read(p);
     assert.ok(h.includes('<a href="friends.html"'), p + ' nav links friends.html');
-    assert.strictEqual((h.match(/assets\/account\.js\?v=20261221a/g) || []).length, 1, p + ' account.js once with cache tag');
+    assert.strictEqual((h.match(/assets\/account\.js\?v=20261229a/g) || []).length, 1, p + ' account.js once with cache tag');
     assert.ok(!h.includes('gstatic.com/firebasejs'), p + ' Firebase loads only through assets/fb.js, never in page HTML');
   }
   const f = read('friends.html');
@@ -1197,7 +1197,7 @@ test('📝 مادة ← دروسها (Oct 26): every subject page has a whole-su
 test('🎮 games page (Oct 26, 6:04 PM): 3 games from the site\'s own quiz bank + drug cards, subject picker, points + 🔥, in nav/home/sitemap, no ads', () => {
   const g = read('games.html');
   for (const k of ['id="gpick"', 'data-g="match"', 'data-g="stage"', 'data-g="er"', 'data-live="1"', 'data-room="1"', 'data-mil="1"', 'id="garea"', 'id="wkch"']) assert.ok(g.includes(k), 'games.html ' + k);
-  for (const s of ['quiz-data.js', 'pharma-data.js', 'games.js', 'study.js', 'account.js', 'nav.js']) assert.ok(g.includes('assets/' + s + '?v=' + (s === 'quiz-data.js' ? '20261229a' : '20261221a')), 'games.html loads ' + s);
+  for (const s of ['quiz-data.js', 'pharma-data.js', 'games.js', 'study.js', 'account.js', 'nav.js']) assert.ok(g.includes('assets/' + s + '?v=' + ((s === 'quiz-data.js' || s === 'account.js') ? '20261229a' : '20261221a')), 'games.html loads ' + s);
   assert.ok(!/bauval|ads\.js|mtag\.js|class="adx/.test(g), 'no ad units inside the games page');
   const gj = read('assets/games.js'), sj = read('assets/study.js');
   assert.ok(!/bauval|adsbygoogle|adx|nap5k/.test(gj + sj), 'no ads in games / timer / challenge code');
@@ -1281,7 +1281,7 @@ test('✅ goals: ⏱️ one pomodoro + 🎮 ONE game (not all) required, 📖 ne
   // 📖 the lesson registry: on every page before account.js, every topic and every lesson listed, documented "added" field
   const lj = read('assets/lessons.js');
   assert.ok(lj.includes('HOW TO ADD A NEW LESSON') && lj.includes("added: 'YYYY-MM-DD'"), 'how to set added is documented');
-  for (const p of pages.concat(['admin.html', 'chat.html'])) { const h = read(p); assert.ok(/<script src="assets\/lessons\.js\?v=20261221a" defer><\/script>(<script src="assets\/hifz\.js\?v=20261221a" defer><\/script>(<script src="assets\/cover\.js\?v=20261221a" defer><\/script>)?)?(<script src="assets\/notes\.js\?v=20261221a" defer><\/script>(<script src="assets\/highlight\.js\?v=20261221a" defer><\/script>(<script src="assets\/name\.js\?v=20261221a" defer><\/script>)?)?)?<script src="assets\/account\.js\?v=20261221a"/.test(h), p + ' loads lessons.js (+ hifz.js) before account.js'); }
+  for (const p of pages.concat(['admin.html', 'chat.html'])) { const h = read(p); assert.ok(/<script src="assets\/lessons\.js\?v=20261221a" defer><\/script>(<script src="assets\/hifz\.js\?v=20261221a" defer><\/script>(<script src="assets\/cover\.js\?v=20261221a" defer><\/script>)?)?(<script src="assets\/notes\.js\?v=20261221a" defer><\/script>(<script src="assets\/highlight\.js\?v=20261221a" defer><\/script>(<script src="assets\/name\.js\?v=20261221a" defer><\/script>)?)?)?<script src="assets\/account\.js\?v=20261229a"/.test(h), p + ' loads lessons.js (+ hifz.js) before account.js'); }
   const w = {}; w.window = w; vm.createContext(w);
   for (const f of ['lessons.js', 'quiz-data.js', 'account.js']) vm.runInContext(read('assets/' + f), w);
   const L = w.NursinLessons, N = w.Nursin;
@@ -6088,9 +6088,9 @@ test('#247 29i 🔑 «رمز دخول» UI: «📲 افتح على جهاز تا
   assert.strictEqual(fo, f.split('firebasejs/12.19.0/').join('firebasejs/10.14.1/'), 'fb-old.js = fb.js on Firebase 10.14.1 (regenerate it after every fb.js change)');
   assert.ok(!/firebasejs\/12/.test(fo) && (fo.match(/firebasejs\/10\.14\.1\//g) || []).length === 3, 'fb-old: only 10.14.1');
   assert.ok(!/gstatic\.com\/firebasejs/.test(read('assets/qstats.js')) && f.includes('increment, writeBatch },'), 'qstats.js takes increment from fb.js (no second SDK)');
-  for (const s of ['📲 افتح على جهاز تاني', 'Ouvrir sur un autre appareil', 'عندي رمز دخول', "J'ai un code de connexion", 'حدّث ملف Cloudflare', 'Cloudflare (worker v14)', 'خلص وقت الرمز', 'Le code a expiré', 'جرّبت كتير', "Trop d'essais"]) assert.ok(c.includes(s), s);
+  for (const s of ['📲 افتح على جهاز تاني', 'Ouvrir sur un autre appareil', 'عندي رمز دخول', "J'ai un code de connexion", 'حدّث ملف Cloudflare', 'Cloudflare (worker v19)', '٨ خانات', '8 caractères', 'خلص وقت الرمز', 'Le code a expiré', 'جرّبت كتير', "Trop d'essais"]) assert.ok(c.includes(s), s);
   assert.ok(c.includes('d.querySelectorAll(".gbtn:not([data-cdx])")') && c.includes('MutationObserver'), 'beside every Google sign-in button (fb.js, gate.js, goals.js, nav.js)');
-  assert.ok(c.includes('autocomplete="one-time-code"') && c.includes('inputmode="numeric"'), 'a phone keypad for the 6 digits');
+  assert.ok(c.includes('autocomplete="one-time-code"') && c.includes('maxlength="8"') && c.includes('autocapitalize="characters"') && c.includes('var TTL = 120, CODE_RE = /^[A-HJ-NP-Z2-9]{8}$/'), '8-char code input, 2-min TTL, no ambiguous characters');
   assert.ok(c.includes('https://summer-forest-fd40.abdullahjaber1452003.workers.dev') && c.includes('req("/code")') && c.includes('x.j.code === true'), 'asks the worker whether it knows codes first');
   assert.ok(read('assets/style.css').includes('.cdx-code{') && read('assets/style.css').includes('.cdx{position:fixed'), 'styles');
 });
@@ -6114,35 +6114,35 @@ function codeinCtx(routes) {
 test('#248 29i 🔑 code flow with a mocked worker: v13 → «حدّث ملف Cloudflare» (no POST), wrong code → tries left, 429 → wait, right code → signInWithCustomToken; «📲» → POST /code/new with the ID token → the code big + countdown', async () => {
   // a worker without codes (v13 answers "ok")
   let t = codeinCtx(p => p === '/code' ? [200, 'ok'] : [500, {}]);
-  t.C.open(); assert.strictEqual(await t.C.use('123456'), false);
+  t.C.open(); assert.strictEqual(await t.C.use('ABCD2345'), false);
   const msg = b => t.ctx.document.body && t.C && b;   // eslint quiet
   let box = t.calls.length && null;
   assert.deepStrictEqual(t.calls.map(c => c.url.replace(/^https:\/\/[^/]+/, '')), ['/code'], 'only the GET, no POST to the old worker (it would wake the tutor)');
-  // v14
-  const store = { '424242': 'uid-abdullah' }; let tries = 0, signed = null;
+  // v19
+  const store = { 'ABCD2345': 'uid-abdullah' }; let tries = 0, signed = null;
   t = codeinCtx((p, b) => {
-    if (p === '/code') return [200, { ok: true, code: true, v: 14 }];
+    if (p === '/code') return [200, { ok: true, code: true, v: 19 }];
     if (p === '/code/use') { if (++tries > 3) return [429, { ok: false, error: 'slow down' }]; const u = store[b.c]; if (!u) return [200, { ok: false, error: 'bad code', left: 4 - tries }]; delete store[b.c]; return [200, { ok: true, token: 'CT.' + u }]; }
-    if (p === '/code/new') return b && b.t === 'ID-TOKEN' ? [200, { ok: true, code: '070707', ttl: 300, v: 14 }] : [401, { ok: false }];
+    if (p === '/code/new') return b && b.t === 'ID-TOKEN' ? [200, { ok: true, code: 'ABCD2345', ttl: 120, v: 19 }] : [401, { ok: false }];
     return [404, {}];
   });
   t.ctx.NursinFB = { user: null, signInWithToken: tok => { signed = tok; return Promise.resolve({}); } };
   const sheet = t.C.open(), say = () => sheet.querySelector('.cdx-msg').textContent;
-  assert.strictEqual(await t.C.use('12a'), false); assert.ok(say().includes('٦ أرقام'), 'six digits asked');
-  assert.strictEqual(await t.C.use('111111'), false); assert.ok(say().includes('الرمز غلط') && say().includes('باقيلك 3'), say());
-  assert.strictEqual(await t.C.use('424242'), true); assert.strictEqual(signed, 'CT.uid-abdullah', 'signed in with the worker\'s custom token');
+  assert.strictEqual(await t.C.use('12a'), false); assert.ok(say().includes('٨ خانات'), 'eight chars asked');
+  assert.strictEqual(await t.C.use('AAAAAAAA'), false); assert.ok(say().includes('الرمز غلط') && say().includes('باقيلك 3'), say());
+  assert.strictEqual(await t.C.use('ABCD2345'), true); assert.strictEqual(signed, 'CT.uid-abdullah', 'signed in with the worker\'s custom token');
   assert.ok(say().includes('✅'));
-  t.C.open(); assert.strictEqual(await t.C.use('424242'), false, 'single use');
-  t.C.open(); await t.C.use('999999'); const s2 = t.ctx.document.body; assert.ok(s2);
+  t.C.open(); assert.strictEqual(await t.C.use('ABCD2345'), false, 'single use');
+  t.C.open(); await t.C.use('BBBBBBBB'); const s2 = t.ctx.document.body; assert.ok(s2);
   // 429
-  t.C.open(); const sh3 = t.C.open(); assert.strictEqual(await t.C.use('555555'), false); assert.ok(sh3.querySelector('.cdx-msg').textContent.includes('جرّبت كتير'));
+  t.C.open(); const sh3 = t.C.open(); assert.strictEqual(await t.C.use('CCCCCCCC'), false); assert.ok(sh3.querySelector('.cdx-msg').textContent.includes('جرّبت كتير'));
   // the signed-in device: «📲 افتح على جهاز تاني»
   t.ctx.NursinFB.user = { uid: 'uid-abdullah', getIdToken: () => Promise.resolve('ID-TOKEN') };
   t.C.panel(); const el = t.els.mecode;
   assert.ok(el.innerHTML.includes('cdx-new') && el.innerHTML.includes('افتح على جهاز تاني'), 'the button for a signed-in student');
   assert.strictEqual(await t.C.gen(), true);
   const show = el.querySelector('.cdx-show').innerHTML;
-  assert.ok(show.includes('class="cdx-code" dir="ltr"') && show.includes('070<span></span>707') && /باقي [45]:\d\d/.test(show), show);
+  assert.ok(show.includes('class="cdx-code" dir="ltr"') && show.includes('ABCD<span></span>2345') && /باقي [12]:\d\d/.test(show), show);
   const post = t.calls.find(c => /\/code\/new$/.test(c.url)); assert.deepStrictEqual(JSON.parse(post.o.body), { t: 'ID-TOKEN' }, 'only the ID token is sent');
   // signed out on «أنا»: the code entry button
   t.ctx.NursinFB.user = null; t.C.panel(); assert.ok(el.innerHTML.includes('cdx-open') && el.innerHTML.includes('عندي رمز دخول'));

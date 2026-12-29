@@ -1,20 +1,20 @@
 /* 🔑 «رمز دخول» — Abdullah, Nov 5 2026 4:43 PM: his old iPhone 6 Plus (iOS 12, old Safari) cannot sign in with Google.
-   1) a signed-in device: «أنا» (me.html #mecode) → «📲 افتح على جهاز تاني» → worker v14 POST /code/new with the Firebase ID token →
-      a 6-digit code, 5 minutes, single use (Firestore loginCodes/{code}, written by the worker's service account — rules v22 unchanged:
+   1) a signed-in device: «أنا» (me.html #mecode) → «📲 افتح على جهاز تاني» → worker v19 POST /code/new with the Firebase ID token →
+      an 8-char code (A-Z/2-9, no 0/1/I/O), 2 minutes, single use (Firestore loginCodes/{code}, written by the worker's service account — rules v22 unchanged:
       no client can read or write loginCodes) → shown big with a countdown.
-   2) any sign-in screen: «🔑 عندي رمز دخول» beside every Google button (.gbtn) + on me.html signed out → 6 digits → worker POST /code/use
+   2) any sign-in screen: «🔑 عندي رمز دخول» beside every Google button (.gbtn) + on me.html signed out → 8 chars → worker POST /code/use
       (wrong codes limited: 5 per IP + 300 site-wide per 10 min) → a Firebase custom token for that uid → NursinFB.signInWithToken → same account.
-   Before worker v14 is deployed (GET /code is not {code:true}) both say «حدّث ملف Cloudflare» and nothing breaks.
+   Before worker v19 is deployed (GET /code is not {code:true}) both say «حدّث ملف Cloudflare» and nothing breaks.
    Plain ES5 on purpose: it must run on iOS 12 Safari (no ?. / ?? / class fields here). */
 (function (w, d) {
   var W = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev";
-  var TTL = 300;
+  var TTL = 120, CODE_RE = /^[A-HJ-NP-Z2-9]{8}$/;
   function FR() { return !!(w.Lang && w.Lang.fr); }
   function T(ar, fr) { return FR() && fr ? fr : ar; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function fb() { return w.NursinFB || null; }
   function user() { var A = fb(); return A && A.user ? A.user : null; }
-  var OLD = T("⚠️ هالميزة بدّها تحديث: حدّث ملف Cloudflare (worker v14) وجرّب كمان مرّة.", "⚠️ Mise à jour nécessaire : mets à jour le fichier Cloudflare (worker v14), puis réessaie.");
+  var OLD = T("⚠️ هالميزة بدّها تحديث: حدّث ملف Cloudflare (worker v19) وجرّب كمان مرّة.", "⚠️ Mise à jour nécessaire : mets à jour le fichier Cloudflare (worker v19), puis réessaie.");
   function NET() { return T("⚠️ في مشكلة بالإنترنت. تأكّد من الاتصال وجرّب كمان مرّة.", "⚠️ Problème de connexion. Vérifie Internet et réessaie."); }
 
   function req(path, body) {
@@ -26,7 +26,7 @@
       return r.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} return { st: r.status, j: j }; });
     });
   }
-  // worker v14+ answers GET /code with {code:true}; v13 answers "ok" (text) → the «حدّث ملف Cloudflare» note, no POST at all
+  // worker v19+ answers GET /code with {code:true}; v13 answers "ok" (text) → the «حدّث ملف Cloudflare» note, no POST at all
   var ready = null;
   function check() {
     if (!ready) ready = req("/code").then(function (x) { if (!(x.j && x.j.code === true)) { ready = null; return false; } return true; }, function (e) { ready = null; throw e; });
@@ -53,14 +53,14 @@
     box = d.createElement("div"); box.className = "cdx"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
     box.innerHTML = '<div class="cdx-box"><button class="cdx-x" type="button" aria-label="' + esc(T("سكّر", "Fermer")) + '">✕</button>' +
       '<h2>🔑 ' + esc(T("عندي رمز دخول", "J'ai un code de connexion")) + "</h2>" +
-      '<p class="small">' + esc(T("على جهازك يلي مسجّل فيه: «👤 أنا» ← «📲 افتح على جهاز تاني». بيطلعلك رمز ٦ أرقام، اكتبو هون.", "Sur ton appareil déjà connecté : « 👤 Moi » → « 📲 Ouvrir sur un autre appareil ». Un code à 6 chiffres s'affiche : écris-le ici.")) + "</p>" +
-      '<form class="cdx-f"><input class="cdx-in" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" dir="ltr" placeholder="••••••" aria-label="' + esc(T("الرمز", "Code")) + '">' +
+      '<p class="small">' + esc(T("على جهازك يلي مسجّل فيه: «👤 أنا» ← «📲 افتح على جهاز تاني». بيطلعلك رمز ٨ خانات (حروف وأرقام، بلا 0/1/I/O)، اكتبو هون.", "Sur ton appareil déjà connecté : « 👤 Moi » → « 📲 Ouvrir sur un autre appareil ». Un code à 8 caractères (lettres/chiffres, sans 0/1/I/O) s'affiche : écris-le ici.")) + "</p>" +
+      '<form class="cdx-f"><input class="cdx-in" type="text" inputmode="text" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="8" autocomplete="one-time-code" dir="ltr" placeholder="••••••••" aria-label="' + esc(T("الرمز", "Code")) + '">' +
       '<button class="btn pri cdx-go" type="submit">' + esc(T("فوت", "Entrer")) + "</button></form>" +
       '<p class="cdx-msg small" aria-live="polite"></p></div>';
     d.body.appendChild(box);
     var inp = box.querySelector(".cdx-in");
     try { inp.focus(); } catch (e) {}
-    inp.addEventListener("input", function () { var v = inp.value.replace(/\D/g, "").slice(0, 6); if (v !== inp.value) inp.value = v; });
+    inp.addEventListener("input", function () { var v = inp.value.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8); if (v !== inp.value) inp.value = v; });
     box.querySelector(".cdx-f").addEventListener("submit", function (e) { e.preventDefault(); use(inp.value); });
     box.addEventListener("click", function (e) { if (e.target === box || (e.target.closest && e.target.closest(".cdx-x"))) close(); });
     return box;
@@ -68,8 +68,8 @@
   function say(m, ok) { var el = box && box.querySelector(".cdx-msg"); if (el) { el.textContent = m; el.className = "cdx-msg small" + (ok ? " cdx-ok" : ""); } }
   var busy = false;
   function use(raw) {
-    var c = String(raw || "").replace(/\D/g, "");
-    if (c.length !== 6) { say(T("✍️ اكتب الـ ٦ أرقام.", "✍️ Écris les 6 chiffres.")); return Promise.resolve(false); }
+    var c = String(raw || "").trim().toUpperCase();
+    if (!CODE_RE.test(c)) { say(T("✍️ اكتب الرمز كامل: ٨ خانات حروف وأرقام.", "✍️ Écris le code complet : 8 caractères lettres/chiffres.")); return Promise.resolve(false); }
     if (busy) return Promise.resolve(false);
     busy = true; say(T("⏳ عم نتأكّد…", "⏳ Vérification…"));
     var btn = box && box.querySelector(".cdx-go"); if (btn) btn.disabled = true;
@@ -86,7 +86,7 @@
           setTimeout(close, 1200);
           return true;
         }, function (e) {
-          say(e && e.message === "fb" ? T("⚠️ هالمتصفّح ما قدر يحمّل تسجيل الدخول. حدّث الصفحة وجرّب كمان مرّة.", "⚠️ Ce navigateur n'a pas pu charger la connexion. Recharge la page et réessaie.") : T("⚠️ ما زبط الدخول. اعمل رمز جديد وجرّب كمان مرّة.", "⚠️ La connexion a échoué. Crée un nouveau code et réessaie."));
+          say(e && e.message === "fb" ? T("⚠️ هالمتصفّح ما قدر يحمّل تسجيل الدخول. حدّث الصفحة وجرّب كمان مرّة.", "⚠️ Ce navigateur n'a pas pu charger la connexion. Recharge la page et réessaie.") : T("⚠️ ما زبط الدخول. اعمل رمز جديد وجرّب كمان مرّة.", "⚠️ La connexion a échoué. Crée un code et réessaie."));
           return false;
         });
       });
@@ -106,7 +106,7 @@
       if (!ok) { put(OLD); return false; }
       return u.getIdToken().then(function (t) { return req("/code/new", { t: t }); }).then(function (x) {
         var j = x.j || {};
-        if (!/^\d{6}$/.test(String(j.code || ""))) { put(x.st === 429 ? T("⛔ عملت رموز كتير. استنّى شوي.", "⛔ Trop de codes. Attends un peu.") : T("⚠️ ما قدرنا نعمل رمز هلّق. جرّب بعد شوي.", "⚠️ Impossible de créer un code. Réessaie plus tard.")); return false; }
+        if (!CODE_RE.test(String(j.code || ""))) { put(x.st === 429 ? T("⛔ عملت رموز كتير. استنّى شوي.", "⛔ Trop de codes. Attends un peu.") : T("⚠️ ما قدرنا نعمل رمز هلّق. جرّب بعد شوي.", "⚠️ Impossible de créer un code. Réessaie plus tard.")); return false; }
         shown = { code: String(j.code), end: Date.now() + (j.ttl > 0 ? j.ttl : TTL) * 1000 };
         paintCode(); stop(); timer = setInterval(paintCode, 1000);
         return true;
@@ -117,7 +117,7 @@
     var el = d.getElementById("mecode"), out = el && el.querySelector(".cdx-show"); if (!out || !shown) { stop(); return; }
     var left = Math.round((shown.end - Date.now()) / 1000);
     if (left <= 0) { stop(); shown = null; out.innerHTML = '<p class="small">' + esc(T("⌛ خلص وقت الرمز. اعمل واحد جديد.", "⌛ Le code a expiré. Crée-en un nouveau.")) + "</p>"; var m0 = el.querySelector(".cdx-gmsg"); if (m0) m0.textContent = ""; return; }
-    out.innerHTML = '<p class="cdx-code" dir="ltr" aria-label="' + esc(shown.code.split("").join(" ")) + '">' + esc(shown.code.slice(0, 3)) + "<span></span>" + esc(shown.code.slice(3)) + "</p>" +
+    out.innerHTML = '<p class="cdx-code" dir="ltr" aria-label="' + esc(shown.code.split("").join(" ")) + '">' + esc(shown.code.slice(0, 4)) + "<span></span>" + esc(shown.code.slice(4)) + "</p>" +
       '<p class="cdx-left small">⏳ ' + esc(T("باقي " + mm(left) + " · بيشتغل مرّة وحدة بس", "encore " + mm(left) + " · valable une seule fois")) + "</p>";
     var m = el.querySelector(".cdx-gmsg"); if (m) m.textContent = T("عالجهاز التاني: «🔑 عندي رمز دخول» واكتب هالرمز.", "Sur l'autre appareil : « 🔑 J'ai un code de connexion » et écris ce code.");
   }
@@ -128,7 +128,7 @@
     el.setAttribute("data-k", k); el.setAttribute("data-l", String(FR()));
     if (u) {
       el.innerHTML = "<h2>📲 " + esc(T("افتح حسابك على جهاز تاني", "Ouvrir ton compte sur un autre appareil")) + "</h2>" +
-        '<p class="small">' + esc(T("للتلفونات القديمة يلي ما بتقبل غوغل: بتاخد رمز ٦ أرقام (٥ دقايق، مرّة وحدة) وبتكتبو عالجهاز التاني ← بيفتح نفس حسابك.", "Pour les vieux téléphones où Google ne marche pas : un code à 6 chiffres (5 minutes, une seule fois) à écrire sur l'autre appareil → il ouvre ton compte.")) + "</p>" +
+        '<p class="small">' + esc(T("للتلفونات القديمة يلي ما بتقبل غوغل: بتاخد رمز ٨ خانات (حروف وأرقام، دقيقتين، مرّة وحدة) وبتكتبو عالجهاز التاني ← بيفتح نفس حسابك.", "Pour les vieux téléphones où Google ne marche pas : un code à 8 caractères (lettres/chiffres, 2 minutes, une seule fois) à écrire sur l'autre appareil → il ouvre ton compte.")) + "</p>" +
         '<p><button class="btn pri cdx-new" type="button">📲 ' + esc(T("افتح على جهاز تاني", "Ouvrir sur un autre appareil")) + "</button></p>" +
         '<div class="cdx-show"></div><p class="cdx-gmsg small" aria-live="polite"></p>';
       if (shown) { paintCode(); stop(); timer = setInterval(paintCode, 1000); }
