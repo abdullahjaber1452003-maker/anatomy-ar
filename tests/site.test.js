@@ -3292,7 +3292,7 @@ test('✏️ «غيّر اسمك» (Oct 31 2026): name.js on every page, 2–20 
   assert.ok(read('assets/classes.js').includes('ownerNow(members, cls)'), 'class owner name from his member card');
   // entry points: «أنا» (card button + settings row) and the avatar sheet (✏️ next to the name + account row); «الكل» #name; me.html#ui-name
   const me = read('assets/me.js'); assert.ok((me.match(/data-nm-open/g) || []).length >= 2 && me.includes('"nursin:name"'), '«أنا» entry points');
-  assert.ok(/name\.js\?v=20261221a/.test(read('me.html')) && /me\.js\?v=20261229c/.test(read('me.html')), 'me.html loads it');
+  assert.ok(/name\.js\?v=20261221a/.test(read('me.html')) && /me\.js\?v=20261229d/.test(read('me.html')), 'me.html loads it');
   const ui = read('assets/ui.js');
   assert.ok(/class="hznmb" type="button" data-nm-open/.test(ui) && /href="me\.html#ui-name" data-nm-open/.test(ui), 'avatar sheet entry points');
   assert.ok(me.includes('data-nm-open') && ui.includes('case "name":') && ui.includes('|theme|name)$/'), '«أنا» settings + the #ui-name sheet');
@@ -9237,4 +9237,19 @@ test('#420 31g 🎤 voice: iPhone / Safari → ar-SA first then fr-FR (ar-LB is 
   const e31g = c.NURSIN_WHATSNEW.find(x => x.id === '31g');
   assert.ok(e31g); assert.strictEqual(e31g.date, '2026-11-08'); assert.strictEqual(e31g.link, 'discuss.html');
   assert.strictEqual(e31g.text, '💬 حسين صار أذكى: بيجاوب أسئلتك، وإذا قلتلو ما بعرف بيشرحلك، وما عاد يبعتك على درس تاني عالفاضي، والفويس صار يسمع أحسن');
+});
+test('#421 🎯 تقدّمك (Dec 29 2026, phase 4): level.html = one progress page with 3 tabs — مستواك (level.js) · حفظي (hifzi.html in ?embed=1, lazy) · نقاط ضعفك (weak.js); hifzi.html / quiz.html#weak / old links still work', () => {
+  const h = read('level.html'), pj = read('assets/progress.js');
+  assert.ok(h.includes('role="tablist"') && (h.match(/role="tab"/g) || []).length === 3 && (h.match(/role="tabpanel"/g) || []).length === 3, '3 tabs + 3 panels');
+  for (const id of ['pvtab-level', 'pvtab-hifzi', 'pvtab-weak', 'pv-level', 'pv-hifzi', 'pv-weak', 'lvapp', 'weak']) assert.ok(h.includes('id="' + id + '"'), id);
+  assert.ok(h.includes('aria-controls="pv-level"') && h.includes('aria-selected="true"') && h.includes('aria-labelledby="pvtab-hifzi"'), 'aria');
+  assert.ok(h.indexOf('assets/quiz-data.js') < h.indexOf('assets/weak.js') && h.includes('assets/weak.js?v=20261221a') && h.includes('assets/link-data.js?v=20261221a') && h.includes('assets/level.js?v=20261222a') && h.includes('assets/progress.js?v=20261229a'), 'scripts order + tags');
+  assert.ok(pj.includes('hifzi.html?embed=1') && pj.includes('"loading", "lazy"') && pj.includes('[data-pv]'), 'حفظي lazy iframe in embed mode');
+  assert.ok(pj.includes('"target", "_top"') && pj.includes('m.nz === "close"'), 'links inside embedded حفظي open at the top');
+  assert.ok(h.includes('href="hifzi.html"'), 'full-page حفظي link stays');
+  const hz = read('hifzi.html'), q = read('quiz.html');
+  assert.ok(hz.includes('id="rmap"') && hz.includes('id="tricks"') && hz.includes('id="weak"') && hz.includes('id="cmist"') && hz.includes('id="due"'), 'hifzi.html still full');
+  assert.ok(q.includes('id="weak"') && read('assets/level.js').includes('d.getElementById("lvapp")'), 'quiz.html#weak + level.js root');
+  const ui = read('assets/ui.js'); assert.ok(ui.includes('["level.html", "🎯", "تقدّمك", "Progression"]') && ui.includes('["hifzi.html", "🗺️", "حفظي", "Ma mémoire"]'), '«الكل»: تقدّمك + حفظي');
+  assert.ok(read('assets/me.js').includes('r("level.html", "🎯"') && read('sitemap.xml').includes('level.html'), 'أنا settings + sitemap');
 });

@@ -43,7 +43,7 @@
       r("friends.html#fpush", "📳", T("إشعارات هالجهاز", "Notifications de cet appareil"), T("رسائل أصحابك + الدروس الجديدة", "Messages de tes amis + nouvelles leçons")) +
       b("data-me-howto", "❓", T("كيف بستعمل", "Comment ça marche"), T("رجّع شرح الجولة من الأوّل", "Revoir la visite guidée")) +
       b("data-me-wn", "🆕", T("شو الجديد", "Nouveautés"), T("آخر الإضافات والتحديثات بالموقع", "Les dernières nouveautés du site")) +
-      r("hifzi.html", "🗺️", T("حفظي", "Ma mémoire"), T("الحفظ، نقاط ضعفك والأخطاء الشائعة", "Mémoire, points faibles et erreurs fréquentes")) +
+      r("level.html", "🎯", T("تقدّمك", "Ta progression"), T("مستواك، خريطة حفظك، ونقاط ضعفك", "Ton niveau, ta mémoire et tes points faibles")) +
       r("notes.html", "📒", T("ملاحظاتي", "Mes notes"), T("كل ملاحظاتك مرتّبة حسب المادة والدرس", "Toutes tes notes, rangées par matière et leçon")) +
       r("highlights.html", "🖍️", T("تعليماتي", "Mes surlignages"), T("كل يلي علّمتو بالقلم بالدروس، مرتّب حسب المادة واللون", "Tout ce que tu as surligné dans les leçons, par matière et couleur")) +
       r("suggest.html", "🛠️", T("شو بدك نضيف أو نعدّل؟", "Une idée pour le site ?"), T("اقترح إضافة أو تعديل، أو خبّرنا عن مشكلة", "Propose un ajout, une modification, ou signale un problème"));

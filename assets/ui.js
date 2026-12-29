@@ -38,7 +38,7 @@
     "me.html": ["👤", "أنا", "Moi", 4], "about.html": ["ℹ️", "من نحن", "À propos", 4], "privacy.html": ["🔒", "سياسة الخصوصية", "Confidentialité", 4], "credits.html": ["📜", "المصادر والتراخيص", "Sources", 4],
     "admin.html": ["⚙️", "لوحة الأدمن", "Admin", 4], "404.html": ["🧭", "الصفحة مش موجودة", "Page introuvable", -1],
     "calls.html": ["📞", "سجل المكالمات", "Historique d'appels", 3], "comics.html": ["🎨", "كوميكس الدروس", "BD des leçons", 4], "deep.html": ["🎓", "شرح معمّق", "Explication approfondie", 4], "endo.html": ["🩺", "الغدد الصمّ والسكري", "Endocrinologie", 1],
-    "exam-prep.html": ["🧾", "خطة الامتحان والمصحّح", "Plan d'examen", 2], "level.html": ["🎯", "التقدّم", "Progrès", 4], "lt-exams.html": ["📜", "دورات LT الرسمية", "LT officiel", 2], "photo-lesson.html": ["📸", "درس من صورة", "Leçon en photo", 4],
+    "exam-prep.html": ["🧾", "خطة الامتحان والمصحّح", "Plan d'examen", 2], "level.html": ["🎯", "تقدّمك", "Progression", 4], "lt-exams.html": ["📜", "دورات LT الرسمية", "LT officiel", 2], "photo-lesson.html": ["📸", "درس من صورة", "Leçon en photo", 4],
     "plan.html": ["👨‍🏫", "خطة عثمان", "Plan d'Osman", 0], "podcast.html": ["🎙️", "البودكاست", "Podcast", 3], "study-buddy.html": ["🌍", "شريك الدراسة لايف", "Étudier ensemble", 3], "tools.html": ["🧩", "أدوات التعلّم", "Outils d'étude", 4]
   };
   /* the five main tabs (Dec 29 2026): one list for the bottom bar, the desktop side nav and PAGES' tab numbers (= group order of ALL) */
@@ -69,7 +69,7 @@
       ["friends.html", "👥", "أصحابي", "Amis"], ["chat.html", "💬", "المحادثات", "Discussions"], ["classes.html", "🏫", "الصفوف", "Classes"], ["suggest.html", "🛠️", "اقتراحاتك", "Tes idées"],
       ["discuss.html", "💬", "نقاش", "Discussion"], ["study-buddy.html", "🌍", "شريك الدراسة لايف", "Étudier ensemble"], ["podcast.html", "🎙️", "البودكاست", "Podcast"], ["calls.html", "📞", "سجل المكالمات", "Historique d'appels"]] },
     { k: "me", e: "👤", ar: "أنا", fr: "Moi", items: [
-      ["me.html", "👤", "أنا", "Moi et réglages"], ["level.html", "🎯", "التقدّم", "Progrès"], ["hifzi.html", "🗺️", "حفظي", "Ma mémoire"], ["tools.html", "🧩", "أدوات التعلّم", "Outils d'étude"],
+      ["me.html", "👤", "أنا", "Moi et réglages"], ["level.html", "🎯", "تقدّمك", "Progression"], ["hifzi.html", "🗺️", "حفظي", "Ma mémoire"], ["tools.html", "🧩", "أدوات التعلّم", "Outils d'étude"],
       ["ward.html", "🏥", "محطة التمريض الذكية", "Station infirmière"], ["comics.html", "🎨", "كوميكس الدروس", "BD des leçons"], ["deep.html", "🎓", "شرح معمّق", "Explication approfondie"], ["photo-lesson.html", "📸", "درس من صورة", "Leçon en photo"]] }
   ];
   var EXTRA = { materials: ["law.html", "mgmt.html", "quality.html", "geri.html", "endo.html", "community.html"], train: ["3d.html"], me: ["notes.html", "highlights.html", "about.html", "privacy.html", "credits.html"] };   // pages outside the short groups: same group when it opens on them
