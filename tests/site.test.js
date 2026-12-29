@@ -2941,18 +2941,20 @@ test('🧭 مسار اليوم = the whole day (Oct 31 2026 7:48 PM): 🧑‍�
   const rec = homeCtx(); rec.run('assets/ui.js'); rec.ctx.NursinUI.use('games', 123); rec.ctx.NursinUI.use('nope', 5);
   const uo = JSON.parse(rec.store.nursin_use_v1); assert.ok(uo.f.games === 123 && !uo.f.nope && uo.s, 'tracker stores known features only');
 });
-test('📋 «الكل» lists every page of the site, every link resolves; subject chips go to the real subject pages', () => {
+test('📋 «الكل» lists the pages of the site, every link resolves; subject chips go to the real subject pages', () => {
   const { ctx, run } = homeCtx(); run('assets/ui.js'); run('assets/home.js'); const H = ctx.HomePath;
   const hrefs = H.ALL.flatMap(g => Array.from(g.items, i => i[0]));
-  const actions = ['#search', '#avatar', '#theme', '#lang', '#goals', '#online', '#cards', '#case', '#blank', '#teach', '#install', '#pen', '#name', '#howto', '#whatsnew'];
-  for (const x of hrefs) { if (x.charAt(0) === '#') { assert.ok(actions.includes(x), 'action ' + x); continue; } assert.ok(fs.existsSync(path.join(SITE, x.split(/[?#]/)[0])), x); }
-  const pagesLinked = new Set(hrefs.filter(x => x.charAt(0) !== '#').map(x => x.split(/[?#]/)[0]));
-  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html') && !['404.html', 'admin.html', 'index.html'].includes(f))) assert.ok(pagesLinked.has(p), p + ' reachable from «الكل»');
-  assert.deepStrictEqual(Array.from(H.ALL, g => g.k), ['learn', 'study', 'community', 'account'], '🗂️ Nov 1: four folding groups');
+  for (const x of hrefs) { assert.ok(x.charAt(0) !== '#', 'no action button in the page index: ' + x); assert.ok(fs.existsSync(path.join(SITE, x.split(/[?#]/)[0])), x); }
+  const linked = new Set(hrefs.map(x => x.split(/[?#]/)[0]));
+  const navHrefs = Array.from(read('me.html').match(/<nav id="nav"[\s\S]*?<\/nav>/)[0].matchAll(/href="([^"#?]+\.html)[^"]*"/g), a => a[1])
+    .concat(Array.from(read('assets/me.js').matchAll(/["(]([a-z0-9-]+\.html)/g), a => a[1]));
+  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html') && !['404.html', 'admin.html', 'index.html'].includes(f))) assert.ok(linked.has(p) || navHrefs.includes(p), p + ' reachable from «الكل», ☰ or 👤 أنا');
+  assert.deepStrictEqual(Array.from(H.ALL, g => g.k), ['today', 'materials', 'train', 'community', 'me'], 'Dec 29: five page-index groups');
+  for (const g of H.ALL) assert.ok(g.items.length >= 6 && g.items.length <= 8, g.k + ': 6–8 main links, got ' + g.items.length);
   for (const s of H.SUBJ) assert.ok(fs.existsSync(path.join(SITE, s.p)), s.p);
-  for (const it of H.ALL[0].items) assert.ok(['medsurg.html', 'cardio.html', 'neuro.html', 'henderson.html', 'medsurg.html#iv', 'rea.html', 'pharma.html', 'law.html', 'mgmt.html', 'quality.html', 'geri.html', 'preventive.html', 'hemato.html', 'endo.html', 'community.html', '3d.html'].includes(it[0]), 'lessons incl. Med-Surg groups');
+  for (const it of ctx.NursinUI.SUBJECTS) assert.ok(['medsurg.html', 'cardio.html', 'neuro.html', 'henderson.html', 'medsurg.html#iv', 'rea.html', 'pharma.html', 'law.html', 'mgmt.html', 'quality.html', 'geri.html', 'preventive.html', 'hemato.html', 'endo.html', 'community.html', '3d.html'].includes(it[0]), 'lessons incl. Med-Surg groups');
   const js = read('assets/ui.js');
-  for (const k of ['"medsurg.html#iv"', '"quiz.html?t=mixed"', '"quiz.html?t=review"', '"exams.html"', '"live.html"', '"notes.html"', '"tutor.html"']) assert.ok(js.includes(k), k);
+  for (const k of ['"medsurg.html#iv"', '"quiz.html?t=review"', '"exams.html"', '"live.html"', '"notes.html"', '"mindmap.html"']) assert.ok(js.includes(k), k);
 });
 test('🧑‍⚕️ avatar: 12 original cartoon avatars (webp 256, small) or an own photo (square 256, ≤ 40 KB), kept on the device; cartoon id + photo on the profile, own photo in users/{uid}/avatar/main (rules v18)', () => {
   for (let i = 1; i <= 12; i++) {
@@ -3007,12 +3009,15 @@ test('🫧 Liquid Glass on EVERY page (Oct 31 2026 6:45 AM «هيدا الشي �
   for (const p of ['cardio.html', 'neuro.html', 'henderson.html', 'law.html', 'pharma.html', '3d.html']) assert.strictEqual(U.info(p).tab, 1, p + ' → المواد');
   assert.strictEqual(U.info('chat.html').tab, 2); assert.strictEqual(U.info('tutor.html').tab, 4); assert.strictEqual(U.info('hifzi.html').tab, 3); assert.strictEqual(U.info('quiz.html').tab, 4);
   assert.strictEqual(U.info('cardio.html').up, 'medsurg.html');
-  // «الكل» = every page (404 / admin aside: admin is added for the owner only), the same sheet on every page
-  const linked = new Set(U.ALL.flatMap(g => Array.from(g.items, x => x[0])).filter(x => x.charAt(0) !== '#').map(x => x.split(/[?#]/)[0]));
-  for (const p of pages.filter(p => !['404.html', 'admin.html', 'index.html'].includes(p))) assert.ok(linked.has(p), p + ' in «الكل»');
-  const uj = read('assets/ui.js');
-  assert.ok(uj.includes('if (g.k === "account" && owner()) items = items.concat([ADMIN]);') && uj.includes('var ADMIN = ["admin" + ".html"'), 'admin for the owner only');
-  for (const k of ['"#install"', '"friends.html#fpush"', '"#theme"', '"#lang"', '"#goals"', '"#avatar"', '"#search"']) assert.ok(uj.includes(k), 'old ☰ / top-bar items reachable: ' + k);
+  // «الكل» = the page index (5 groups) + the ☰ list on every page (404 / admin aside: admin is added for the owner only)
+  const linked = new Set(U.ALL.flatMap(g => Array.from(g.items, x => x[0])).map(x => x.split(/[?#]/)[0]));
+  const navHrefs = Array.from(read('me.html').match(/<nav id="nav"[\s\S]*?<\/nav>/)[0].matchAll(/href="([^"#?]+\.html)[^"]*"/g), a => a[1])
+    .concat(Array.from(read('assets/me.js').matchAll(/["(]([a-z0-9-]+\.html)/g), a => a[1]));
+  for (const p of pages.filter(p => !['404.html', 'admin.html', 'index.html'].includes(p))) assert.ok(linked.has(p) || navHrefs.includes(p), p + ' in «الكل», ☰ or 👤 أنا');
+  const uj = read('assets/ui.js'), me = read('assets/me.js');
+  assert.ok(uj.includes('if (g.k === "me" && owner()) items = items.concat([ADMIN]);') && uj.includes('var ADMIN = ["admin" + ".html"'), 'admin for the owner only');
+  for (const k of ['data-me-av', 'data-me-lang', 'data-theme-open', 'data-me-howto', 'data-me-wn', 'data-me-inst', 'friends.html#fpush']) assert.ok(me.includes(k) || read('me.html').includes(k), 'actions live in «أنا» settings: ' + k);
+  for (const k of ['case "avatar":', 'case "theme":', 'case "lang":', 'case "howto":', 'case "whatsnew":', 'case "install":', 'case "search":']) assert.ok(uj.includes(k), 'detail sheet still reachable: ' + k);
   assert.ok(uj.includes('accountHtml()') && uj.includes('سجّل دخول بغوغل') && uj.includes('T("أنا", "Moi et réglages")'), 'sign-in / account rows under the avatar');
   // nav: 5 entries (الرئيسية · Reels · نتناقش · التقدّم · أنا) — the old «المواد» slot is Reels since 30s
   assert.ok(uj.includes('data-t="0"') && uj.includes('href="reels.html" data-t="1"') && uj.includes('class="hzmid') && uj.includes('href="level.html" data-t="3"') && uj.includes('href="me.html" data-t="4"'));
@@ -3074,7 +3079,7 @@ test('🖍️ highlighter (Oct 31 2026 7:35–7:37 AM): on every page after the 
   for (const c of ['y', 'g', 'p', 'b', 'o']) assert.ok(uc.includes('--hl' + c + ':rgba(') && uc.includes('.hl-' + c + '{--hlc:var(--hl' + c + ')}'), 'semi-transparent marker ' + c);
   assert.ok(/html\[data-theme=night\] body\.ui\{--hly:rgba\(/.test(uc), 'own marker colours in dark');
   const uj = read('assets/ui.js');
-  assert.ok(uj.includes('w.NursinHL.headerBtn()') && uj.includes('case "pen":') && uj.includes('["#pen", "🖊️", "وضع القلم", "Mode stylo", "pen"]'), '🖊️ in the lesson header + «الكل»');
+  assert.ok(uj.includes('w.NursinHL.headerBtn()') && uj.includes('case "pen":') && read('assets/highlight.js').includes('headerBtn'), '🖊️ in the lesson header');
 });
 test('🖍️ anchoring round-trip: exact text + context + offsets; survives moved text, duplicates, whitespace, long selections, small edits; store merges across devices', () => {
   const { ctx, run } = homeCtx(); run('assets/highlight.js'); const H = ctx.NursinHL;
@@ -3115,8 +3120,7 @@ test('🖍️ «تعليماتي» page: highlights.html (no ads), in «الكل
   assert.ok(h.includes('id="hl-app"') && h.includes('<title>🖍️ تعليماتي') && h.includes('<body class="hlpage ui">'), 'page');
   assert.ok(!/ca-pub-|adsbygoogle|ads\.js|class="adx|bauval/.test(h), 'no ads on highlights.html');
   const { ctx, run } = homeCtx(); run('assets/ui.js'); const U = ctx.NursinUI;
-  const tools = U.ALL.find(g => g.k === 'study').items.map(x => x[0]);
-  assert.ok(tools.indexOf('highlights.html') === tools.indexOf('notes.html') + 1, 'under 🧠 أدوات التعلّم (was أدواتي), after ملاحظاتي');
+  assert.ok(read('assets/me.js').includes('r("highlights.html", "🖍️"') && U.groupOf('highlights.html') === 'me', 'in 👤 أنا settings, grouped under أنا');
   assert.strictEqual(U.info('highlights.html').ar, 'تعليماتي');
   for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) if (read(p).includes('<nav id="nav"')) assert.ok(read(p).includes('<li><a href="highlights.html"><span aria-hidden="true">🖍️</span> <bdi>تعليماتي</bdi>'), p + ' ☰');
   assert.ok(read('assets/me.js').includes('r("highlights.html", "🖍️"') && read('hifzi.html').includes('href="highlights.html"'), '👤 أنا + 🗺️ حفظي');
@@ -3283,10 +3287,10 @@ test('✏️ «غيّر اسمك» (Oct 31 2026): name.js on every page, 2–20 
   assert.ok(read('assets/classes.js').includes('ownerNow(members, cls)'), 'class owner name from his member card');
   // entry points: «أنا» (card button + settings row) and the avatar sheet (✏️ next to the name + account row); «الكل» #name; me.html#ui-name
   const me = read('assets/me.js'); assert.ok((me.match(/data-nm-open/g) || []).length >= 2 && me.includes('"nursin:name"'), '«أنا» entry points');
-  assert.ok(/name\.js\?v=20261221a/.test(read('me.html')) && /me\.js\?v=20261221a/.test(read('me.html')), 'me.html loads it');
+  assert.ok(/name\.js\?v=20261221a/.test(read('me.html')) && /me\.js\?v=20261229c/.test(read('me.html')), 'me.html loads it');
   const ui = read('assets/ui.js');
   assert.ok(/class="hznmb" type="button" data-nm-open/.test(ui) && /href="me\.html#ui-name" data-nm-open/.test(ui), 'avatar sheet entry points');
-  assert.ok(ui.includes('["#name", "✏️", "اسمي", "Mon nom"]') && ui.includes('case "name":') && ui.includes('|theme|name)$/'), '«الكل» + hash');
+  assert.ok(me.includes('data-nm-open') && ui.includes('case "name":') && ui.includes('|theme|name)$/'), '«أنا» settings + the #ui-name sheet');
   // 🇫🇷 every UI string has its French; no ads; CSS present
   assert.ok(!/\bT\("[^"]*"\)/.test(js), 'no Arabic-only T()');
   for (const k of ['empty', 'short', 'long', 'chars', 'letter', 'bad', 'res']) assert.ok(new RegExp(k + ': \\["[^"]+", "[^"]+"\\]').test(js), 'fr error ' + k);
@@ -3365,7 +3369,7 @@ test('🧠 «حيلة حفظ» (Oct 31 2026): every lesson has 1–3 memory tric
   assert.ok(ex.includes('top.parentNode.insertBefore(c, top)') && ex.includes('bd.appendChild(mk(id))'), 'card at the end of each lesson, inside the lesson text (.tbody → 🖍️ works on it)');
   assert.ok(read('assets/highlight.js').includes('closest("details.topic[id]")'), 'the highlighter keys parts by details.topic, so the nested card keeps the lesson part');
   assert.ok(read('hifzi.html').includes('<section id="tricks"') && ex.includes('function trickPage()'), 'all tricks on حفظي');
-  const ui = read('assets/ui.js'); assert.ok(ui.includes('["hifzi.html#tricks", "🧠", "حِيَل الحفظ", "Astuces mémo"]') && ui.includes('["quiz.html?t=link", "🔗", "اربط", "Relier"]'), '«الكل» lists both');
+  const ui = read('assets/ui.js'); assert.ok(ui.includes('["hifzi.html", "🗺️", "حفظي", "Ma mémoire"]') && ex.includes('href="quiz.html?t=link"'), 'حفظي in «الكل» + the link questions from the lessons');
   for (const p of pages.concat('admin.html', 'chat.html')) { const h = read(p); assert.ok(h.includes('<script src="assets/extra.js?v=20261221a" defer></script>') && h.indexOf('assets/ui.js') < h.indexOf('assets/extra.js'), p + ' loads extra.js after ui.js'); }
   const css = read('assets/ui.css'); assert.ok(css.includes('details.xtrk') && !/xtrk[^}]*backdrop-filter/.test(css), 'card styled, no extra blur');
 });
@@ -4187,64 +4191,72 @@ test('🏥 غرفة الطوارئ: wiring — first big card on games.html, ré
   assert.ok(read('assets/ui.css').includes('html.fr .erlk-fr{display:inline}'), 'réa link language switch');
 });
 
-/* 🗂️ Nov 1 2026 10:34 PM (Abdullah «قصّر القائمة… قسّمها لأربع مجموعات قابلة للطي») — 20261028t */
-const OLD_ALL_HREFS = ["medsurg.html", "cardio.html", "neuro.html", "henderson.html", "medsurg.html#iv", "rea.html", "pharma.html", "law.html", "mgmt.html", "quality.html", "geri.html", "community.html", "3d.html", "midterm.html", "homework.html", "quiz.html", "quiz.html?t=review", "quiz.html?t=mixed", "#case", "quiz.html#weak", "hifzi.html", "quiz.html?t=link", "hifzi.html#tricks", "#cards", "#blank", "#teach", "quiz.html#blanks", "exams.html", "law.html#classquiz", "index.html#duel", "live.html", "games.html", "friends.html", "chat.html", "classes.html", "classes.html#cdq", "#online", "suggest.html", "tutor.html", "notes.html", "highlights.html", "#pen", "#goals", "#search", "#avatar", "#name", "#theme", "#lang", "friends.html#fpush", "#install", "me.html", "about.html", "privacy.html", "credits.html"];
-test('🗂️ «الكل» in 4 folding groups: 📚 الدروس · 🧠 أدوات التعلّم · 👥 المجتمع · 👤 حسابي — every old link still there, fr names, admin in حسابي for the owner', () => {
+/* 🗂️ Dec 29 2026 («كمل بالمراحل لبعدها»): «الكل» = a real page index, five groups of 6–8 links, no action buttons */
+const NEW_ALL_HREFS = ["index.html", "index.html#path", "quiz.html?t=review", "homework.html", "live.html", "index.html#duel", "reels.html", "plan.html",
+  "medsurg.html", "cardio.html", "neuro.html", "henderson.html", "pharma.html", "rea.html", "preventive.html", "hemato.html",
+  "quiz.html", "exams.html", "midterm.html", "lt-exams.html", "exam-prep.html", "games.html", "mindmap.html", "learn.html",
+  "friends.html", "chat.html", "classes.html", "suggest.html", "discuss.html", "study-buddy.html", "podcast.html", "calls.html",
+  "me.html", "level.html", "hifzi.html", "tools.html", "ward.html", "comics.html", "deep.html", "photo-lesson.html"];
+test('🗂️ «الكل» (Dec 29 2026) = a real page index in 5 folding groups: ☀️ اليوم · 📚 المواد · 🎯 تدرّب · 👥 المجتمع · 👤 أنا — 6–8 main links each, no action buttons, fr names, admin in أنا for the owner', () => {
   const { ctx, run } = homeCtx(); run('assets/ui.js'); const U = ctx.NursinUI;
-  assert.deepStrictEqual(Array.from(U.ALL, g => g.e + ' ' + g.ar), ['📚 الدروس', '🧠 أدوات التعلّم', '👥 المجتمع', '👤 حسابي']);
+  assert.deepStrictEqual(Array.from(U.ALL, g => g.e + ' ' + g.ar), ['☀️ اليوم', '📚 المواد', '🎯 تدرّب', '👥 المجتمع', '👤 أنا']);
   for (const g of U.ALL) assert.ok(g.fr && !/[\u0600-\u06FF]/.test(g.fr), 'fr name ' + g.k);
+  for (const g of U.ALL) assert.ok(g.items.length >= 6 && g.items.length <= 8, g.k + ': 6–8 main links, got ' + g.items.length);
+  for (const it of U.ALL.flatMap(g => g.items)) assert.ok(it[0].charAt(0) !== '#', 'no action button in the menu: ' + it[0]);
   const now = U.ALL.flatMap(g => Array.from(g.items, i => i[0]));
-  for (const h of OLD_ALL_HREFS) assert.ok(now.includes(h), 'still in «الكل»: ' + h);
+  for (const h of NEW_ALL_HREFS) assert.ok(now.includes(h), 'in «الكل»: ' + h);
   assert.strictEqual(new Set(now).size, now.length, 'each link once');
+  assert.strictEqual(now.length, NEW_ALL_HREFS.length, 'exactly these links');
   const by = k => U.ALL.find(g => g.k === k).items.map(i => i[0]);
-  for (const p of ['medsurg.html', 'cardio.html', 'neuro.html', 'henderson.html', 'rea.html', 'pharma.html', 'law.html', 'mgmt.html', 'quality.html', 'geri.html', 'community.html']) assert.ok(by('learn').includes(p), 'lesson ' + p);
-  for (const p of ['3d.html', 'quiz.html', 'exams.html', 'midterm.html', 'games.html', 'games.html#room', 'hifzi.html', 'notes.html', 'highlights.html', 'homework.html', 'tutor.html', '#cards']) assert.ok(by('study').includes(p), 'tool ' + p);
-  for (const p of ['classes.html', 'friends.html', 'live.html', 'chat.html', 'index.html#duel', 'suggest.html', '#online']) assert.ok(by('community').includes(p), 'community ' + p);
-  for (const p of ['me.html', '#theme', '#lang', 'privacy.html', 'about.html', 'credits.html']) assert.ok(by('account').includes(p), 'account ' + p);
+  for (const p of ['medsurg.html', 'cardio.html', 'neuro.html', 'henderson.html', 'pharma.html', 'rea.html', 'preventive.html', 'hemato.html']) assert.ok(by('materials').includes(p), 'material ' + p);
+  for (const p of ['quiz.html', 'exams.html', 'midterm.html', 'lt-exams.html', 'exam-prep.html', 'games.html', 'mindmap.html', 'learn.html']) assert.ok(by('train').includes(p), 'train ' + p);
+  for (const p of ['friends.html', 'chat.html', 'classes.html', 'suggest.html', 'discuss.html', 'study-buddy.html', 'podcast.html', 'calls.html']) assert.ok(by('community').includes(p), 'community ' + p);
+  for (const p of ['me.html', 'level.html', 'hifzi.html', 'tools.html', 'ward.html', 'comics.html', 'deep.html', 'photo-lesson.html']) assert.ok(by('me').includes(p), 'me ' + p);
+  for (const p of ['index.html', 'index.html#path', 'quiz.html?t=review', 'homework.html', 'live.html', 'index.html#duel', 'reels.html', 'plan.html']) assert.ok(by('today').includes(p), 'today ' + p);
   for (const it of U.ALL.flatMap(g => g.items)) assert.ok(it[3] && it[2], 'ar + fr label ' + it[0]);
+  for (const s of ['law.html', 'mgmt.html', 'quality.html', 'geri.html', 'endo.html', 'community.html', '3d.html', 'medsurg.html#iv']) assert.ok(U.SUBJECTS.some(x => x[0] === s), 'subject sheet + side nav keep ' + s);
   const html = U.allHtml('');
-  assert.strictEqual((html.match(/class="hzgrp hzfold/g) || []).length, 4, '4 folding sections');
-  assert.strictEqual((html.match(/<button type="button" class="hzgh"[^>]*aria-expanded="(true|false)" aria-controls="hzg-/g) || []).length, 4, 'header buttons with aria-expanded + aria-controls');
-  for (const g of U.ALL) assert.ok(html.includes('<span class="gc" aria-label="' + g.items.filter(i => i[0] !== '#install').length + ' رابط">'), 'count on the header ' + g.k);
+  assert.strictEqual((html.match(/class="hzgrp hzfold/g) || []).length, 5, '5 folding sections');
+  assert.strictEqual((html.match(/<button type="button" class="hzgh"[^>]*aria-expanded="(true|false)" aria-controls="hzg-/g) || []).length, 5, 'header buttons with aria-expanded + aria-controls');
+  for (const g of U.ALL) assert.ok(html.includes('<span class="gc" aria-label="' + g.items.length + ' رابط">'), 'count on the header ' + g.k);
   assert.ok(!html.includes('admin.html'), 'no admin for a student');
   ctx.NursinFB = { user: { email: 'abdullahjaber1452003@gmail.com', emailVerified: true } };
-  const own = U.allHtml(''); assert.ok(own.indexOf('href="admin.html"') > own.indexOf('data-g="account"'), 'admin inside 👤 حسابي for the owner');
-  const flat = U.allHtml('learn'); assert.ok(!flat.includes('hzfold') && flat.includes('href="cardio.html"'), '«المواد» sheet (📚 in the nav) stays one flat group');
+  const own = U.allHtml(''); assert.ok(own.indexOf('href="admin.html"') > own.indexOf('data-g="me"'), 'admin inside 👤 أنا for the owner');
+  const flat = U.allHtml('materials'); assert.ok(!flat.includes('hzfold') && flat.includes('href="cardio.html"'), '«المواد» sheet (📚 in the nav) stays one flat group');
 });
 test('🗂️ folding: the current page\'s group opens, the first group when nothing is kept, the choice is kept (nursin_menu_v1), closed groups are inert, badges stay on the header', () => {
-  // the home page, nothing kept: only 📚 open
+  // the home page, nothing kept: only ☀️ اليوم open
   let h = homeCtx(); h.run('assets/ui.js'); let U = h.ctx.NursinUI;
   const openOf = html => Array.from(html.matchAll(/class="hzgrp hzfold( open)?[^"]*" data-g="(\w+)"/g)).filter(m => m[1]).map(m => m[2]);
-  assert.deepStrictEqual(openOf(U.allHtml('')), ['learn'], 'home, first visit → the first group');
-  assert.strictEqual(U.groupOf('cardio.html'), 'learn'); assert.strictEqual(U.groupOf('quiz.html'), 'study'); assert.strictEqual(U.groupOf('chat.html'), 'community');
-  assert.strictEqual(U.groupOf('privacy.html'), 'account'); assert.strictEqual(U.groupOf('admin.html'), 'account'); assert.strictEqual(U.groupOf('index.html'), '', 'home is in no group');
+  assert.deepStrictEqual(openOf(U.allHtml('')), ['today'], 'home, first visit → the first group');
+  assert.strictEqual(U.groupOf('cardio.html'), 'materials'); assert.strictEqual(U.groupOf('quiz.html'), 'train'); assert.strictEqual(U.groupOf('chat.html'), 'community');
+  assert.strictEqual(U.groupOf('privacy.html'), 'me'); assert.strictEqual(U.groupOf('admin.html'), 'me'); assert.strictEqual(U.groupOf('law.html'), 'materials'); assert.strictEqual(U.groupOf('3d.html'), 'train'); assert.strictEqual(U.groupOf('notes.html'), 'me'); assert.strictEqual(U.groupOf('index.html'), 'today', 'home is in اليوم');
   // on chat.html: 👥 opens (and is marked current), the others closed + inert
   const store = {};
   h = homeCtx(store); h.ctx.location = { pathname: '/chat.html' }; h.run('assets/ui.js'); U = h.ctx.NursinUI;
   let html = U.allHtml('');
   assert.deepStrictEqual(openOf(html), ['community'], 'the current page\'s group');
-  assert.ok(html.includes('class="hzgrp hzfold open cur" data-g="community"') && /id="hzg-learn" role="region" aria-labelledby="hzg-learn-h" inert>/.test(html), 'current marked, closed = inert');
+  assert.ok(html.includes('class="hzgrp hzfold open cur" data-g="community"') && /id="hzg-today" role="region" aria-labelledby="hzg-today-h" inert>/.test(html), 'current marked, closed = inert');
   // a tap on 📚 opens it and keeps the choice; a tap on 👥 closes it
   const fake = k => { const attrs = {}, cls = new Set(html.includes('data-g="' + k + '"') && openOf(html).includes(k) ? ['hzfold', 'open'] : ['hzfold']);
     const wr = { setAttribute: (a, v) => { attrs['w:' + a] = v; }, removeAttribute: a => { delete attrs['w:' + a]; } };
     const sec = { classList: { contains: c => cls.has(c), toggle: (c, on) => { if (on) cls.add(c); else cls.delete(c); } }, querySelector: () => wr, getAttribute: () => k };
     const btn = { closest: () => sec, setAttribute: (a, v) => { attrs[a] = v; } };
     return { btn, cls, attrs }; };
-  const L = fake('learn'); assert.strictEqual(U.toggleGroup(L.btn), true);
-  assert.ok(L.cls.has('open') && L.attrs['aria-expanded'] === 'true' && !('w:inert' in L.attrs), 'opened, aria-expanded true, not inert');
+  const M = fake('materials'); assert.strictEqual(U.toggleGroup(M.btn), true);
+  assert.ok(M.cls.has('open') && M.attrs['aria-expanded'] === 'true' && !('w:inert' in M.attrs), 'opened, aria-expanded true, not inert');
   const C = fake('community'); assert.strictEqual(U.toggleGroup(C.btn), false);
   assert.ok(!C.cls.has('open') && C.attrs['aria-expanded'] === 'false' && C.attrs['w:inert'] === '', 'closed, aria-expanded false, inert');
-  assert.deepStrictEqual(JSON.parse(store.nursin_menu_v1).o, { learn: true, community: false }, 'kept in localStorage');
-  // next time on chat.html: 📚 stays open (kept), 👥 opens again (current page); on the home: 📚 open (kept), 👥 closed (kept)
+  assert.deepStrictEqual(JSON.parse(store.nursin_menu_v1).o, { materials: true, community: false }, 'kept in localStorage');
+  // next time on chat.html: 📚 stays open (kept), 👥 opens again (current page); on the home: ☀️ + 📚 open (kept), 👥 closed (kept)
   h = homeCtx(store); h.ctx.location = { pathname: '/chat.html' }; h.run('assets/ui.js');
-  assert.deepStrictEqual(openOf(h.ctx.NursinUI.allHtml('')), ['learn', 'community']);
-  h = homeCtx(store); h.run('assets/ui.js'); assert.deepStrictEqual(openOf(h.ctx.NursinUI.allHtml('')), ['learn']);
-  // badges (counts / «جديد») ride on the header even when the group is closed
-  h = homeCtx({ nursin_menu_v1: JSON.stringify({ o: { study: false } }) }); h.ctx.NursinSRS = { count: () => 7 }; h.ctx.NursinHW = { open: () => [{}, {}] }; h.ctx.Date = class extends Date { static now() { return Date.UTC(2026, 10, 2); } };
+  assert.deepStrictEqual(openOf(h.ctx.NursinUI.allHtml('')), ['materials', 'community']);
+  h = homeCtx(store); h.run('assets/ui.js'); assert.deepStrictEqual(openOf(h.ctx.NursinUI.allHtml('')), ['today', 'materials']);
+  // badges (counts) ride on the header even when the group is closed
+  h = homeCtx({ nursin_menu_v1: JSON.stringify({ o: { today: false } }) }); h.ctx.location = { pathname: '/cardio.html' }; h.ctx.NursinSRS = { count: () => 7 }; h.ctx.NursinHW = { open: () => [{}, {}] };
   h.run('assets/ui.js'); html = h.ctx.NursinUI.allHtml('');
-  const st = html.slice(html.indexOf('data-g="study"'), html.indexOf('</h3>', html.indexOf('data-g="study"')));
-  assert.ok(!/hzfold open[^"]*" data-g="study"/.test(html) && st.includes('<span class="gbd">') && st.includes('📌 2') && st.includes('🔁 7') && st.includes('🏥 جديد'), 'closed 🧠 header shows 📌 2 · 🔁 7 · 🏥 جديد');
-  h = homeCtx(); h.ctx.Date = class extends Date { static now() { return Date.UTC(2026, 10, 20); } }; h.run('assets/ui.js'); assert.ok(!h.ctx.NursinUI.allHtml('').includes('🏥 جديد'), '«جديد» ends Nov 15');
+  const td = html.slice(html.indexOf('data-g="today"'), html.indexOf('</h3>', html.indexOf('data-g="today"')));
+  assert.ok(!/hzfold open[^"]*" data-g="today"/.test(html) && td.includes('<span class="gbd">') && td.includes('📌 2') && td.includes('🔁 7'), 'closed ☀️ header shows 📌 2 · 🔁 7');
 });
 test('🗂️ wiring: smooth fold css (light + dark through the glass tokens), ☰ (nav.js) = the same 4 groups with a no-shell fallback, bottom pill nav + 🧭 مسار اليوم untouched, French', () => {
   const uj = read('assets/ui.js'), uc = read('assets/ui.css'), nj = read('assets/nav.js'), fr = read('assets/fr/ui.js'), sc = read('assets/style.css');
@@ -4634,7 +4646,7 @@ test('#177 28t live wiring: home card above «🧭 مسار اليوم», games 
   const ih = read('index.html'); assert.ok(ih.includes('assets/livecase.css?v=20261221a') && ih.includes('assets/livecase.js?v=20261221a'));
   const gh = read('games.html'); assert.ok(gh.indexOf('livecase.js?v=20261221a') > gh.indexOf('erroom.js?v=20261221a') && gh.indexOf('livecase-room.js?v=20261221a') > gh.indexOf('livecase.js?v=20261221a'), 'after the solo room (stations + paths)');
   assert.ok(/data-live="1"/.test(gh) && gh.indexOf('data-live="1"') < gh.indexOf('data-room="1"'), 'games card first');
-  assert.ok(read('assets/ui.js').includes('["games.html#live", "🔴", "حالة لايف", "Cas en direct", "nw"]'), '«الكل» → 🧠');
+  assert.ok(read('assets/ui.js').includes('["live.html", "🔴", "تحدّي لايف", "Défi live"]'), '«الكل» → ☀️ اليوم');
   assert.ok(read('assets/nav.js').includes('row(["games.html#live", "🔴", "حالة لايف"'), '☰ too');
   const js = read('assets/livecase.js'), rj = read('assets/livecase-room.js'), css = read('assets/livecase.css');
   assert.ok(js.includes('mode === "preview" && why === "rules"') && js.includes('حالة اليوم المشتركة') && rj.includes('الحالة اللايف رح تشتغل قريباً'), 'before the rules: local preview + the room note');
@@ -5548,7 +5560,7 @@ test('#219 29b 📒 wiring: «📒» in the hospital top bar + the ended-case ca
   const r = read('assets/livecase-room.js');
   assert.ok(r.includes('data-lclog="1" aria-label="\' + esc(u("myLog")) + \'">📒</button>'), 'top bar (29h: no ended card over the room any more)');
   assert.ok(r.includes('w.NursinLog.open("room")') && r.includes('d.addEventListener("nursin:caselog"') && r.includes('myLog: { ar: "📒 سجل حالاتي", fr: "📒 Mon carnet de cas" }'), 'opens the log; says when an entry lands');
-  assert.ok(read('assets/ui.js').includes('["hifzi.html#caselog", "📒", "سجل حالاتي", "Carnet de cas", "nw"]'), '«الكل»');
+  assert.ok(read('assets/ui.js').includes('["hifzi.html", "🗺️", "حفظي", "Ma mémoire"]') && read('assets/caselog.js').includes('location.hash === "#caselog"'), '«الكل» → 👤 أنا → 🗺️ حفظي → سجل حالاتي');
   const js = read('assets/caselog.js');
   assert.ok(js.includes('id = "clgcard"') && js.includes('location.hash === "#caselog"') && js.includes('data-clgopen'), 'حفظي card + #caselog');
   assert.ok(js.includes('var V = "20261031g"') && /assets\/(erroom-data|livecase)\.js/.test(js), 'loads the bank where the page has none, same cache tag');
@@ -7386,7 +7398,7 @@ test('#311 30b 💻 desktop layout lives ONLY inside @media (min-width:1024px): 
 test('#312 30b 💻 side nav (right in Arabic) with the main sections + every subject, built only on ≥1024 px screens; bottom glass bar hidden there; content max 1200 px; home in 2 columns; quizzes 720 px', () => {
   const j = read('assets/ui.js'), c = read('assets/desk.css');
   assert.ok(j.includes('var DKQ = "(min-width:1024px)"') && j.includes('if (dkSide || !dkWide() || !d.body) return;') && j.includes('function lessonList() {\n    if (!dkWide()) return;'), 'nothing is built under 1024 px');
-  assert.ok(j.includes('ALL[0].items.forEach(function (it) { h += dkItem(it); });') && j.includes('data-hz="all"'), 'every subject + «كل شي»');
+  assert.ok(j.includes('SUBJECTS.forEach(function (it) { h += dkItem(it); });') && j.includes('data-hz="all"'), 'every subject + «كل شي»');
   for (const h of ['index.html', 'tutor.html', 'mindmap.html', 'quiz.html', 'quiz.html?t=review', 'midterm.html', 'games.html', 'games.html#live', 'notes.html']) assert.ok(j.includes('["' + h + '", '), 'main section ' + h);
   assert.ok(/mq\.addEventListener\("change", mqf\); else if \(mq\.addListener\) mq\.addListener\(mqf\)/.test(j), 'widening a window builds it (Safari 12 addListener)');
   assert.ok(c.includes('html.uion .hzside{display:flex;flex-direction:column;position:fixed;z-index:46;top:0;bottom:0;inset-inline-start:0;width:232px') && c.includes('html.uion body{padding-inline-start:232px}') && c.includes('html.uion .hznav{display:none!important}'), 'side nav at the start edge (right in RTL)');
@@ -7643,7 +7655,7 @@ test('#330 30e ONE list: no «✅ درس اليوم N/8» header chip / goals sh
   assert.ok(!/insertBefore\(pill/.test(code) && !/pill = d\.createElement/.test(code) && !/addEventListener\("click", open\)/.test(code), 'no header pill is mounted');
   assert.ok(/function open\(\) \{[\s\S]{0,400}index\.html#path/.test(code) && !/function open\(\) \{[\s\S]{0,200}gsheet/.test(code), 'open() goes to the path, no sheet');
   assert.ok(code.includes('mounted = true') && code.includes('list: function () { return signed() ? goals() : null; }') && code.includes('mirror()'), 'the data engine (list / marks / push mirror) still runs');
-  assert.ok(read('assets/ui.js').includes('case "goals": closeSheet(); location.href = "index.html#path"; return;') && read('assets/ui.js').includes('["#goals", "🧭", "مسار اليوم"'), 'menu → the path');
+  assert.ok(read('assets/ui.js').includes('case "goals": closeSheet(); location.href = "index.html#path"; return;') && read('assets/ui.js').includes('["index.html#path", "🧭", "مسار اليوم", "Parcours du jour"]'), 'menu → the path');
   assert.ok(read('assets/lessons.js').includes('location.href = "index.html#path"') && !read('assets/lessons.js').includes('querySelector(".gopill")'), 'lesson page button → the path');
   const hj = read('assets/home.js'); assert.ok(hj.includes('<section class="hzpath" id="path"') && hj.includes('location.hash === "#path"'), 'home#path scrolls to the path');
   for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) assert.ok(!/class="gopill|id="gosheet/.test(read(p)), p + ': no goals chip in the html');
@@ -7845,7 +7857,7 @@ test('#342 30i ❓ replay from the menu + never inside ?embed=1 + synced to the 
   const js = read('assets/tour.js');
   assert.ok(/function replay\(\)[\s\S]*?start\(id, null, true\)/.test(js) && js.includes('"index.html#tour"'), 'replay forces the seen tour again (home from any page)');
   const ui = read('assets/ui.js');
-  assert.ok(ui.includes('["#howto", "❓", "كيف بستعمل"') && ui.includes('case "howto": closeSheet(); setTimeout(function () { if (w.NursinTour) w.NursinTour.replay();'), '«❓ كيف بستعمل» in the «الكل» menu');
+  assert.ok(read('assets/me.js').includes('data-me-howto') && ui.includes('case "howto": closeSheet(); setTimeout(function () { if (w.NursinTour) w.NursinTour.replay();'), '«❓ كيف بستعمل» in «أنا» settings');
   assert.ok(js.includes('li.className = "trmenu"'), 'and on the old ☰ #nav menu');
   assert.ok(!read('index.html').includes('كيف بستعمل'), 'nothing new permanently on home');
   assert.strictEqual(Tr.due('cardio.html', '', true), '', 'embed: never'); Tr.mark('x'); 
@@ -8144,7 +8156,7 @@ test('#357 30m 🏆 the game is on the games page (card + engine + css, cache ta
   assert.deepStrictEqual(oldSafariSyntax(js), [], 'old Safari parses it');
   assert.ok(!/adsbygoogle|bauval|adx|adsterra/i.test(js + css), 'no ads in the game');
   assert.ok(!/animation\s*:|@keyframes/.test(css), 'no continuous animations');
-  assert.ok(read('assets/nav.js').includes('["games.html#mil", "🏆", "مين بدو يربح المليون؟"') && read('assets/ui.js').includes('["games.html#mil", "🏆", "مين بدو يربح المليون؟"'), 'reachable from the menus');
+  assert.ok(read('assets/nav.js').includes('["games.html#mil", "🏆", "مين بدو يربح المليون؟"') && read('assets/ui.js').includes('["games.html", "🎮", "الألعاب", "Jeux"]'), 'reachable from the menus');
   assert.ok(/@media \(min-width:1024px\)\{[\s\S]*\.mil \.mlladder\{grid-area:lad/.test(read('assets/desk.css')), 'desktop side ladder only in desk.css');
   assert.ok(js.includes('window.NursinMilSnd') || js.includes('w.NursinMilSnd'), 'sound module (30n: ON by default, see #362)');
 });
@@ -8580,7 +8592,7 @@ test('#385 30t 💻 desktop side navigation: «🎬 Reels» right after الرئ
   assert.strictEqual((m.match(/"reels\.html"/g) || []).length, 1, 'once');
   assert.ok(uj.includes('|| page === "reels.html"));'), 'active on reels.html#r=…');
   const sn = uj.slice(uj.indexOf('function sideNav()'), uj.indexOf('function dkTopics()'));
-  assert.ok(sn.includes('DKMAIN.forEach') && sn.includes('ALL[0].items.forEach') && sn.includes('"المواد"'), 'the «📚 المواد» subjects list stays in the side nav');
+  assert.ok(sn.includes('DKMAIN.forEach') && sn.includes('SUBJECTS.forEach(function (it) { h += dkItem(it); });') && sn.includes('"المواد"'), 'the «📚 المواد» subjects list stays in the side nav');
   for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) assert.ok(/assets\/ui\.js\?v=\w+/.test(read(p)), p + ' takes the new side nav');
 });
 test('#386 30t 💻 Reels on a computer: desk.css rules only ≥1024 px, one wheel/trackpad swipe = one reel, ↑/↓ glide, phone untouched', () => {

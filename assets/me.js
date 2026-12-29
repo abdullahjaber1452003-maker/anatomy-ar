@@ -37,9 +37,12 @@
     var b = function (attr, e, n, s) { return '<button class="gi" type="button" ' + attr + '><span class="gie" aria-hidden="true">' + e + '</span><span class="git"><b>' + esc(n) + "</b>" + (s ? "<small>" + esc(s) + "</small>" : "") + "</span></button>"; };
     var nm = w.NursinName ? w.NursinName.current() : { name: "" };            // ✏️ «غيّر اسمك» (assets/name.js) — signed out: a name for this device only
     var h = b("data-nm-open", "✏️", T("غيّر اسمك", "Changer ton nom"), nm.name ? nm.name : T("الاسم يلي بيبيّن بالترحيب وعند أصحابك", "Le nom affiché dans l'accueil et chez tes amis")) +
+      b("data-me-av", "🧑‍⚕️", T("صورتي", "Mon avatar"), T("صورة من عندك أو شخصية كرتونية", "Ta photo ou un personnage")) +
       b("data-theme-open", "🎨", T("المظهر", "Apparence"), T("كلاسيك، ليلي، وردي…", "Classique, nuit, rose…")) +
-      b("data-me-lang", "🌐", T("لغة الدراسة", "Langue d'étude"), T("فرنسي وعربي، أو فرنسي بس", "Français + arabe, ou français seulement")) +
+      b("data-me-lang", "🌐", T("لغة الدراسة", "Langue d'étude"), T("اضغط لتبديلها: فرنسي وعربي ↔ فرنسي بس", "Touche pour basculer : français+arabe ↔ français seulement")) +
       r("friends.html#fpush", "📳", T("إشعارات هالجهاز", "Notifications de cet appareil"), T("رسائل أصحابك + الدروس الجديدة", "Messages de tes amis + nouvelles leçons")) +
+      b("data-me-howto", "❓", T("كيف بستعمل", "Comment ça marche"), T("رجّع شرح الجولة من الأوّل", "Revoir la visite guidée")) +
+      b("data-me-wn", "🆕", T("شو الجديد", "Nouveautés"), T("آخر الإضافات والتحديثات بالموقع", "Les dernières nouveautés du site")) +
       r("hifzi.html", "🗺️", T("حفظي", "Ma mémoire"), T("الحفظ، نقاط ضعفك والأخطاء الشائعة", "Mémoire, points faibles et erreurs fréquentes")) +
       r("notes.html", "📒", T("ملاحظاتي", "Mes notes"), T("كل ملاحظاتك مرتّبة حسب المادة والدرس", "Toutes tes notes, rangées par matière et leçon")) +
       r("highlights.html", "🖍️", T("تعليماتي", "Mes surlignages"), T("كل يلي علّمتو بالقلم بالدروس، مرتّب حسب المادة واللون", "Tout ce que tu as surligné dans les leçons, par matière et couleur")) +
@@ -52,7 +55,10 @@
   d.addEventListener("click", function (e) {
     var t = e.target.closest ? e.target : e.target.parentElement;
     if (t.closest("#mepush .gopsw")) { e.preventDefault(); if (w.NursinGoals && w.NursinGoals.toggle) w.NursinGoals.toggle(); return; }
-    if (t.closest("[data-me-lang]")) { if (w.NursinNav && w.NursinNav.open) w.NursinNav.open("more"); return; }
+    if (t.closest("[data-me-lang]")) { var U = w.NursinUI; if (U && U.act) U.act("lang"); else if (w.Lang && w.Lang.set) w.Lang.set(FR() ? "ar" : "fr"); return; }
+    if (t.closest("[data-me-av]")) { e.preventDefault(); var UA = w.NursinUI; if (UA && UA.act) UA.act("avatar", t.closest(".gi")); else location.href = "index.html#avatar"; return; }
+    if (t.closest("[data-me-howto]")) { e.preventDefault(); var UH = w.NursinUI; if (UH && UH.act) UH.act("howto"); else location.href = "index.html#tour"; return; }
+    if (t.closest("[data-me-wn]")) { e.preventDefault(); var UW = w.NursinUI; if (UW && UW.act) UW.act("whatsnew"); return; }
     if (t.closest("[data-me-inst]")) { var P = w.NursinPWA; if (P && P.install) P.install(); else if (w.NursinNav) w.NursinNav.open("more"); }
   });
   function all() { card(); push(); settings(); }

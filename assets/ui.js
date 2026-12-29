@@ -4,8 +4,9 @@
         (Reels → Reels, chat → المحادثات, level/hifzi → التقدّم, me → أنا, lesson pages → الرئيسية, everything else → no lit tab). It hides while scrolling down and comes back on the
         way up, and stays away during an active quiz / game / live round, flashcards, a patient case, the search and while typing.
      ② the compact glass header on inner pages: back (RTL ›) · page title · the page's own buttons (🔎, ✅ goals, 🔔, دخول) · the avatar,
-        which opens the same picker as the home. The old ☰ «المزيد» items live in «الكل» (theme, language, notifications, install, admin).
-     ③ the sheets (glass, swipe down / backdrop / Esc to close): «الكل» with EVERY page, «المواد», the avatar picker (+ account rows).
+        which opens the same picker as the home. Theme, language, name, avatar, install and how-to live in «أنا» settings (assets/me.js).
+     ③ the sheets (glass, swipe down / backdrop / Esc to close): «الكل» = the page index in five groups (اليوم · المواد · تدرّب · المجتمع · أنا),
+        «المواد», the avatar picker (+ account rows).
      ④ the avatar: 12 original cartoon avatars (assets/avatars/a01–a12.webp) or an own photo (square 256 px, ≤ 40 KB, on this device;
         signed in → users/{uid}/avatar/main, rules v18); the cartoon id + its URL go on the profile so friends see it.
    No ad markup anywhere in this file. Styles: assets/ui.css. The home page keeps its own header / «مسار اليوم» in assets/home.js. */
@@ -40,38 +41,33 @@
   function navTab() { var t = info().tab; if (t === 0) return 0; if (t === 1) return page === "reels.html" ? 1 : 0; if (t === 2 || t === 3) return t; return page === "me.html" ? 4 : -1; }
   function info(p) { var x = PAGES[p || page] || ["📄", "nursin", "nursin", 4]; return { e: x[0], ar: x[1], fr: x[2], tab: x[3], up: x[4] || "index.html" }; }
 
-  /* ---------------- «الكل»: every page of the site (tests check none is missing) — [href, emoji, ar, fr, badge-key] ----------------
-     🗂️ Nov 1 2026 10:34 PM (Abdullah: «قصّر القائمة… قسّمها لأربع مجموعات قابلة للطي: الدروس، أدوات التعلم (3D، كويز، امتحانات)، المجتمع، حساب»):
-     four folding groups. Each header = emoji + name + count (+ the badges of its items, so «جديد» / counts still show when it is closed);
-     a tap opens / closes it (smooth), the choice is kept in localStorage (nursin_menu_v1); the group of the current page opens by itself,
-     and with no choice kept yet the first group is the open one. Nothing was removed — every old link is still in one of the four. */
+  /* ---------------- «الكل» (Dec 29 2026): a real page index — five groups, 6–8 main links each: اليوم · المواد · تدرّب · المجتمع · أنا.
+     No action buttons inside any more (theme / language / avatar / name / install / ❓ how-to / 🆕 what's-new moved to 👤 أنا ← ⚙️ الإعدادات).
+     [href, emoji, ar, fr, badge-key]; folding + kept choice (nursin_menu_v1) unchanged. */
   var ALL = [
-    { k: "learn", e: "📚", ar: "الدروس", fr: "Les leçons", items: [
-      ["medsurg.html", "🏥", "Med-Surg", "Med-Surg"], ["cardio.html", "🫀", "القلب", "Cardio"], ["neuro.html", "🧠", "الأعصاب", "Neuro"],
-      ["henderson.html", "🧩", "Henderson", "Henderson"], ["medsurg.html#iv", "💉", "التسريب", "Perfusion"], ["rea.html", "🚑", "الإنعاش", "Réa"],
-      ["pharma.html", "💊", "الأدوية", "Pharmaco"], ["law.html", "⚖️", "القانون", "Législation"], ["mgmt.html", "🏢", "الإدارة", "Management"],
-      ["quality.html", "✅", "الجودة والاعتماد", "Qualité"], ["geri.html", "👴", "الشيخوخة", "Gériatrie"], ["preventive.html", "🛡️", "الصحة الوقائية", "Préventive"], ["hemato.html", "🩸", "أمراض الدم", "Hémato"], ["endo.html", "🩺", "الغدد الصمّ والسكري", "Endocrinologie"], ["community.html", "🏘️", "صحة المجتمع", "Santé comm."]] },
-    { k: "study", e: "🧠", ar: "أدوات التعلّم", fr: "Outils d'étude", items: [
-      ["ward.html", "🏥", "محطة التمريض الذكية", "Station infirmière", "nw"], ["tutor.html", "👨‍🏫", "الأستاذ عثمان", "Prof. Osman"],["study-buddy.html", "🌍", "شريك الدراسة لايف", "Étudier ensemble"],  ["reels.html", "🎬", "Reels", "Reels"],["podcast.html", "🎙️", "البودكاست", "Podcast"], ["calls.html", "📞", "سجل المكالمات", "Historique d'appels"], ["comics.html", "🎨", "كوميكس الدروس", "BD des leçons"], ["deep.html", "🎓", "شرح معمّق", "Explication approfondie"], ["level.html", "🎯", "التقدّم", "Progrès"], ["plan.html", "👨‍🏫", "خطة عثمان", "Plan d'Osman"], ["tools.html", "🧩", "أدوات التعلّم", "Outils d'étude"],  ["mindmap.html", "🗺️", "الخرائط الذهنية", "Cartes mentales"], ["discuss.html", "💬", "نقاش", "Discussion"], ["learn.html", "📖", "وضع التعلّم", "Mode apprentissage"],["photo-lesson.html", "📸", "درس من صورة", "Leçon en photo"],  ["3d.html", "🧊", "المجسّمات 3D", "Anatomie 3D"], ["quiz.html", "⚡", "الكويز", "Quiz"],
-      ["midterm.html", "🎯", "امتحان الفصل", "Examen de mi-semestre"], ["exams.html", "📅", "الامتحانات", "Examens"],["exam-prep.html", "🧾", "خطة الامتحان والمصحّح", "Plan d'examen"], ["lt-exams.html", "📜", "دورات LT الرسمية", "LT officiel"],  ["homework.html", "📌", "الوظائف", "Devoirs", "hw"],
-      ["games.html", "🎮", "الألعاب", "Jeux"], ["games.html#live", "🔴", "حالة لايف", "Cas en direct", "nw"], ["games.html#room", "🏥", "غرفة الطوارئ", "Salle d'urgence", "nw"], ["games.html#mil", "🏆", "مين بدو يربح المليون؟", "Qui veut gagner des millions ?", "nw"], ["hifzi.html#caselog", "📒", "سجل حالاتي", "Carnet de cas", "nw"],
-      ["quiz.html?t=review", "🔁", "مراجعة اليوم", "Révision", "due"], ["quiz.html?t=mixed", "🗓️", "الأسبوعي", "Hebdo", "wex"],
-      ["#case", "🩺", "حالة مريض", "Cas clinique"], ["quiz.html#weak", "🎯", "نقاط ضعفك", "Points faibles"], ["hifzi.html", "🗺️", "حفظي", "Ma mémoire"],
-      ["#cards", "🃏", "البطاقات", "Cartes"], ["hifzi.html#tricks", "🧠", "حِيَل الحفظ", "Astuces mémo"], ["quiz.html?t=link", "🔗", "اربط", "Relier"],
-      ["#blank", "📃", "الورقة البيضا", "Page blanche"], ["#teach", "🧑‍🏫", "علِّم عثمان", "Enseigne à Osman"],
-      ["quiz.html#blanks", "✍️", "عبّي الفراغ", "Trous"], ["law.html#classquiz", "📝", "كويز الصف", "Quiz de classe"],
-      ["notes.html", "📒", "ملاحظاتي", "Mes notes"], ["highlights.html", "🖍️", "تعليماتي", "Mes surlignages"], ["#pen", "🖊️", "وضع القلم", "Mode stylo", "pen"],
-      ["#goals", "🧭", "مسار اليوم", "Parcours du jour"], ["#search", "🔎", "دوّر", "Chercher"]] },
+    { k: "today", e: "☀️", ar: "اليوم", fr: "Aujourd'hui", items: [
+      ["index.html", "🏠", "الرئيسية", "Accueil"], ["index.html#path", "🧭", "مسار اليوم", "Parcours du jour"], ["quiz.html?t=review", "🔁", "مراجعة اليوم", "Révision", "due"], ["homework.html", "📌", "الوظائف", "Devoirs", "hw"],
+      ["live.html", "🔴", "تحدّي لايف", "Défi live"], ["index.html#duel", "🏆", "البطولة", "Tournoi"], ["reels.html", "🎬", "Reels", "Reels"], ["plan.html", "👨‍🏫", "خطة عثمان", "Plan d'Osman"]] },
+    { k: "materials", e: "📚", ar: "المواد", fr: "Matières", items: [
+      ["medsurg.html", "🏥", "Med-Surg", "Med-Surg"], ["cardio.html", "🫀", "القلب", "Cardio"], ["neuro.html", "🧠", "الأعصاب", "Neuro"], ["henderson.html", "🧩", "Henderson", "Henderson"],
+      ["pharma.html", "💊", "الأدوية", "Pharmaco"], ["rea.html", "🚑", "الإنعاش", "Réa"], ["preventive.html", "🛡️", "الصحة الوقائية", "Préventive"], ["hemato.html", "🩸", "أمراض الدم", "Hémato"]] },
+    { k: "train", e: "🎯", ar: "تدرّب", fr: "S'entraîner", items: [
+      ["quiz.html", "⚡", "الكويز", "Quiz"], ["exams.html", "📅", "الامتحانات", "Examens"], ["midterm.html", "🎯", "امتحان الفصل", "Examen de mi-semestre"], ["lt-exams.html", "📜", "دورات LT الرسمية", "LT officiel"],
+      ["exam-prep.html", "🧾", "خطة الامتحان والمصحّح", "Plan d'examen"], ["games.html", "🎮", "الألعاب", "Jeux"], ["mindmap.html", "🗺️", "الخرائط الذهنية", "Cartes mentales"], ["learn.html", "📖", "وضع التعلّم", "Mode apprentissage"]] },
     { k: "community", e: "👥", ar: "المجتمع", fr: "Communauté", items: [
-      ["classes.html", "🏫", "الصفوف", "Classes"], ["classes.html#cdq", "❓", "سؤال اليوم", "Question du jour"], ["friends.html", "👥", "أصحابي", "Amis"],
-      ["#online", "🟢", "مين أونلاين", "En ligne"], ["live.html", "🔴", "تحدّي لايف", "Défi live"], ["index.html#duel", "🏆", "البطولة", "Tournoi"],
-      ["chat.html", "💬", "المحادثات", "Discussions"], ["suggest.html", "🛠️", "اقتراحاتك", "Tes idées"]] },
-    { k: "account", e: "👤", ar: "حسابي", fr: "Mon compte", items: [
-      ["me.html", "👤", "أنا", "Moi et réglages"], ["#howto", "❓", "كيف بستعمل", "Comment ça marche"], ["#whatsnew", "🆕", "شو الجديد", "Nouveautés"], ["#avatar", "🧑‍⚕️", "صورتي", "Mon avatar"], ["#name", "✏️", "اسمي", "Mon nom"],
-      ["#theme", "🎨", "المظهر", "Apparence"], ["#lang", "🇫🇷", "Français / عربي", "عربي / Français"], ["friends.html#fpush", "🔔", "الإشعارات", "Notifications"],
-      ["#install", "📲", "حمّل التطبيق", "Installer l'app"], ["privacy.html", "🔒", "سياسة الخصوصية", "Confidentialité"], ["about.html", "ℹ️", "من نحن", "À propos"],
-      ["credits.html", "📜", "المصادر والتراخيص", "Sources"]] }
+      ["friends.html", "👥", "أصحابي", "Amis"], ["chat.html", "💬", "المحادثات", "Discussions"], ["classes.html", "🏫", "الصفوف", "Classes"], ["suggest.html", "🛠️", "اقتراحاتك", "Tes idées"],
+      ["discuss.html", "💬", "نقاش", "Discussion"], ["study-buddy.html", "🌍", "شريك الدراسة لايف", "Étudier ensemble"], ["podcast.html", "🎙️", "البودكاست", "Podcast"], ["calls.html", "📞", "سجل المكالمات", "Historique d'appels"]] },
+    { k: "me", e: "👤", ar: "أنا", fr: "Moi", items: [
+      ["me.html", "👤", "أنا", "Moi et réglages"], ["level.html", "🎯", "التقدّم", "Progrès"], ["hifzi.html", "🗺️", "حفظي", "Ma mémoire"], ["tools.html", "🧩", "أدوات التعلّم", "Outils d'étude"],
+      ["ward.html", "🏥", "محطة التمريض الذكية", "Station infirmière"], ["comics.html", "🎨", "كوميكس الدروس", "BD des leçons"], ["deep.html", "🎓", "شرح معمّق", "Explication approfondie"], ["photo-lesson.html", "📸", "درس من صورة", "Leçon en photo"]] }
   ];
+  var EXTRA = { materials: ["law.html", "mgmt.html", "quality.html", "geri.html", "endo.html", "community.html"], train: ["3d.html"], me: ["notes.html", "highlights.html", "about.html", "privacy.html", "credits.html"] };   // pages outside the short groups: same group when it opens on them
+  /* every subject page with lessons (the flat «المواد» sheet + the desktop side nav) — assets/lessons.js can add a new one at runtime */
+  var SUBJECTS = [
+    ["medsurg.html", "🏥", "Med-Surg", "Med-Surg"], ["cardio.html", "🫀", "القلب", "Cardio"], ["neuro.html", "🧠", "الأعصاب", "Neuro"],
+    ["henderson.html", "🧩", "Henderson", "Henderson"], ["medsurg.html#iv", "💉", "التسريب", "Perfusion"], ["rea.html", "🚑", "الإنعاش", "Réa"],
+    ["pharma.html", "💊", "الأدوية", "Pharmaco"], ["law.html", "⚖️", "القانون", "Législation"], ["mgmt.html", "🏢", "الإدارة", "Management"],
+    ["quality.html", "✅", "الجودة والاعتماد", "Qualité"], ["geri.html", "👴", "الشيخوخة", "Gériatrie"], ["preventive.html", "🛡️", "الصحة الوقائية", "Préventive"], ["hemato.html", "🩸", "أمراض الدم", "Hémato"], ["endo.html", "🩺", "الغدد الصمّ والسكري", "Endocrinologie"], ["community.html", "🏘️", "صحة المجتمع", "Santé comm."], ["3d.html", "🧊", "المجسّمات 3D", "Anatomie 3D"] ];
   var ADMIN = ["admin" + ".html", "🛠️", "لوحة الأدمن", "Admin"];     // shown to the owner only (assets/nav.js did the same in ☰)
   function owner() { var A = w.NursinFB, u = A && A.user; return !!(u && u.email === OWNER && u.emailVerified); }
 
@@ -210,21 +206,19 @@
     el.addEventListener("touchend", end); el.addEventListener("touchcancel", end);
   }
   function badges() {
-    var S = w.NursinSRS, due = S && S.count ? S.count() : 0, wx = false;
-    try { var st = w.Retain && w.Retain.wstatus ? w.Retain.wstatus() : null; wx = !!(st && st.ready && !st.done); } catch (e) {}
-    var pn = w.NursinHL && w.NursinHL.pen && w.NursinHL.pen();                // 🖍️ pen mode on → «شغّال» on its «الكل» item
+    var S = w.NursinSRS, due = S && S.count ? S.count() : 0;
+    var pn = w.NursinHL && w.NursinHL.pen && w.NursinHL.pen();
     var hwn = 0; try { var HWX = w.NursinHW; hwn = HWX && HWX.open ? HWX.open().length : 0; } catch (e) {}   // 📌 homework not handed in yet (index / homework.html)
-    var nw = Date.now() < NEWTILL ? T("جديد", "Nouveau") : "";                       // 🏥 the walkable ER room (Nov 1) is «جديد» for two weeks
-    return { due: due > 0 ? String(due) : "", wex: wx ? T("جاهز", "Prêt") : "", pen: pn ? T("شغّال", "ON") : "", hw: hwn > 0 ? String(hwn) : "", nw: nw };
+    return { due: due > 0 ? String(due) : "", pen: pn ? T("شغّال", "ON") : "", hw: hwn > 0 ? String(hwn) : "" };
   }
-  function installable() { var P = w.NursinPWA; try { return !!(P && P.installable && P.installable()); } catch (e) { return false; } }
-  /* 🗂️ the four folding groups (Nov 1 2026): which group holds a page, which groups are open, the toggle */
-  var MENU = "nursin_menu_v1", NEWTILL = Date.UTC(2026, 10, 15);
+  /* 🗂️ the five folding groups: which group holds a page, which groups are open, the toggle */
+  var MENU = "nursin_menu_v1";
   function menuState() { try { var o = JSON.parse(localStorage.getItem(MENU) || "null"); if (o && typeof o === "object" && o.o && typeof o.o === "object") return o; } catch (e) {} return { o: {} }; }
   function menuSave(k, open) { var s = menuState(); s.o[k] = !!open; s.at = Date.now(); try { localStorage.setItem(MENU, JSON.stringify(s)); } catch (e) {} }
   function groupOf(p) {                                                 // the group of a page = the group of its plain link (no ?query / #part)
-    p = String(p || page).toLowerCase(); if (p === "admin.html") return "account";
+    p = String(p || page).toLowerCase(); if (p === "admin.html") return "me";
     for (var i = 0; i < ALL.length; i++) for (var j = 0; j < ALL[i].items.length; j++) { var h = ALL[i].items[j][0]; if (h === p) return ALL[i].k; }
+    for (var k in EXTRA) if (EXTRA[k].indexOf(p) > -1) return k;
     return "";
   }
   function isOpen(k, i, cur, st) {
@@ -233,15 +227,14 @@
     return cur ? false : i === 0;                                       // nothing kept yet: the first group (or the current one)
   }
   function groupItems(g) {
-    var items = g.items.filter(function (it) { return it[0] !== "#install" || installable(); });
-    if (g.k === "account" && owner()) items = items.concat([ADMIN]);
+    var items = g.items;
+    if (g.k === "me" && owner()) items = items.concat([ADMIN]);
     return items;
   }
   function tile(it, b) {
-    var bd = it[4] ? b[it[4]] : "", isBtn = it[0].charAt(0) === "#", here = !isBtn && it[0] === page;
+    var bd = it[4] ? b[it[4]] : "", here = it[0] === page;
     var inner = '<span class="ie" aria-hidden="true">' + it[1] + (bd ? "<em>" + esc(bd) + "</em>" : "") + "</span><b>" + esc(T(it[2], it[3])) + "</b>";
-    return isBtn ? '<button type="button" class="it' + (bd ? " hl" : "") + '" data-hz="' + it[0].slice(1) + '">' + inner + "</button>"
-      : '<a class="it' + (bd ? " hl" : "") + (here ? " here" : "") + '" href="' + esc(it[0]) + '"' + (here ? ' aria-current="page"' : "") + ">" + inner + "</a>";
+    return '<a class="it' + (bd ? " hl" : "") + (here ? " here" : "") + '" href="' + esc(it[0]) + '"' + (here ? ' aria-current="page"' : "") + ">" + inner + "</a>";
   }
   function groupHtml(g, i, b, cur, st) {
     var items = groupItems(g), id = "hzg-" + g.k, open = isOpen(g.k, i, cur, st);
@@ -294,6 +287,7 @@
     }
   }
   function openAll(only, from) {
+    if (only === "learn") only = "materials";
     var s = openSheet("hzall", only ? T("📚 المواد", "📚 Les matières") : T("كل شي بالموقع", "Tout le site"), allHtml(only), from);
     s.addEventListener("click", function (e) {
       var gh = e.target.closest && e.target.closest(".hzgh"); if (gh) { e.preventDefault(); toggleGroup(gh); return; }     // 🗂️ open / close a group
@@ -488,7 +482,7 @@
     var h = '<a class="dkbr" href="index.html"><span aria-hidden="true">🩺</span><span>nursin</span></a>';
     DKMAIN.forEach(function (it) { h += dkItem(it); });
     h += '<p class="dkh">📚 ' + esc(T("المواد", "Matières")) + "</p>";
-    ALL[0].items.forEach(function (it) { h += dkItem(it); });
+    SUBJECTS.forEach(function (it) { h += dkItem(it); });
     h += '<div class="dkft"><button class="dki" type="button" data-hz="all"><span class="ie" aria-hidden="true">☰</span><span>' + esc(T("كل شي", "Tout")) + "</span></button>" +
       '<a class="dki" href="me.html"><span class="ie" aria-hidden="true">👤</span><span>' + esc(T("أنا", "Moi et réglages")) + "</span></a></div>";
     dkSide = d.createElement("aside"); dkSide.className = "hzside"; dkSide.setAttribute("aria-label", T("التنقّل", "Navigation")); dkSide.innerHTML = h;
@@ -581,7 +575,7 @@
   }
   w.NursinDesk = { wide: dkWide, side: sideNav, lessons: lessonList, opts: dkOpts, key: dkKey };
   function syncSubjects() {
-    var LS = (w.NLESSONS && w.NLESSONS.subjects) || {}, grp = ALL[0] && ALL[0].items;
+    var LS = (w.NLESSONS && w.NLESSONS.subjects) || {}, grp = SUBJECTS;
     if (!grp) return;
     var has = {};
     grp.forEach(function (it) { has[String(it[0]).split("#")[0]] = 1; });
@@ -722,7 +716,7 @@
       }).observe(d.body, { childList: true, subtree: true });
     } catch (e) {}
   }
-  w.NursinUI = { ALL: ALL, PAGES: PAGES, info: info, open: openAll, groupOf: groupOf, menuState: menuState, allHtml: allHtml, toggleGroup: toggleGroup, openSheet: openSheet, close: closeSheet, drag: drag, picker: picker, act: act,
+  w.NursinUI = { ALL: ALL, SUBJECTS: SUBJECTS, PAGES: PAGES, info: info, open: openAll, groupOf: groupOf, menuState: menuState, allHtml: allHtml, toggleGroup: toggleGroup, openSheet: openSheet, close: closeSheet, drag: drag, picker: picker, act: act,
     setAvatar: setAvatar, avUrl: avUrl, avHtml: avHtml, myAvatar: myAvatar, AKEY: AK, AVN: AVN, shrink: shrink, pull: pull, fcHref: fcHref,
     lessonsNow: lessonsNow, lastNow: lastNow, lastLes: lastLes, caseLes: caseLes, blobTo: blobTo, navCur: navCur, navHome: navHome, focusMode: focusMode,
     busyRound: busyRound, isOpen: function () { return !!sh; }, page: page, use: useMark, usage: useGet, UKEY: UK, bidiFix: bidiFixNode, setChatBadge: setChatBadge };
