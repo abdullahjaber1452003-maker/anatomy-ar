@@ -2776,7 +2776,7 @@ test('🏠 home «G» (Oct 31 2026): header + search + chips → «🧭 مسار
   const h = read('index.html'), js = read('assets/home.js'), css = read('assets/home.css'), uj = read('assets/ui.js'), uc = read('assets/ui.css');
   const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
   assert.ok(main.indexOf('id="hz"') > -1 && main.indexOf('id="hz"') < main.indexOf('id="duel"') && !main.includes('id="osmhome"'), '#hz first in main; the old cards are path steps now (Oct 31 2026)');
-  assert.ok(h.includes('<body class="home hz ui">') && h.includes('<link rel="stylesheet" href="assets/home.css?v=20261221a">') && h.includes('<script src="assets/home.js?v=20261229g" defer></script>'), 'home files with cache tag');
+  assert.ok(h.includes('<body class="home hz ui">') && h.includes('<link rel="stylesheet" href="assets/home.css?v=20261229a">') && h.includes('<script src="assets/home.js?v=20261229h" defer></script>'), 'home files with cache tag');
   assert.ok(h.indexOf('<script src="assets/home.js') > h.indexOf('<script src="assets/retain.js') && h.indexOf('<script src="assets/home.js') < h.indexOf('<script src="assets/ads.js'), 'home.js after the data scripts');
   assert.ok(h.includes('<noscript><style>body.hz .topbar{display:block!important}</style></noscript>'), 'no-JS keeps the old header');
   assert.ok(!/adx|bauval|adsbygoogle|ad-slot/.test(js) && !/adx|bauval|adsbygoogle|ad-slot/.test(uj) && !/\.adx|ad-slot/.test(css.replace('/*', '')) && !/\.adx|ad-slot/.test(uc), 'no ad markup in the home files or the shared shell');
@@ -2935,7 +2935,8 @@ test('🧭 مسار اليوم = the whole day (Oct 31 2026 7:48 PM): 🧑‍�
   // 🧑‍🏫 the inline questions record like a quiz answer; fr strings; dark; usage tracker on every page (assets/ui.js)
   assert.ok(js.includes('w.Weak.record(q, ok)') && js.includes('w.NursinSRS.record(q, ok)') && js.includes('R.apply(id, ok ? "ok" : "bad")'), 'answers move weak points / reviews / memory');
   assert.ok(js.includes('"tutor.html?q="') || js.includes("tutor.html?q="), 'ask Osman about the lesson (prefilled)');
-  for (const fr of ['Deux questions rapides', "De retour de l'institut", 'Tes points faibles', "que tu n'as pas joué", 'Important aujourd\'hui', 'Le tournoi de ta classe']) assert.ok(js.includes(fr), 'fr: ' + fr);
+  for (const fr of ['Deux questions rapides', "De retour de l'institut", 'Tes points faibles', "que tu n'as pas joué", 'Important aujourd\'hui']) assert.ok(js.includes(fr), 'fr: ' + fr);
+  assert.ok(read('assets/ui.js').includes('["index.html#duel", "🏆", "البطولة", "Tournoi"]'), 'tournament reachable from «المزيد» / «كل شي» (Le tournoi)');
   assert.ok(read('assets/home.css').includes('html[data-theme=night] .hzqf.ok b'), 'dark colours');
   const ui = read('assets/ui.js'); assert.ok(ui.includes('nursin_use_v1') && ui.includes('"nursin:flash"') && ui.includes('"nursin:quiz-done"') && ui.includes('useWire()'), 'last-used dates kept on every page');
   const rec = homeCtx(); rec.run('assets/ui.js'); rec.ctx.NursinUI.use('games', 123); rec.ctx.NursinUI.use('nope', 5);
@@ -3666,7 +3667,8 @@ test('🧭 the path keeps «مسار اليوم» whole: + ONE 🎯 step until N
   assert.strictEqual(HW.clean('x', { title: '', due: '2026-11-05' }), null); assert.strictEqual(HW.clean('x', { title: 't', due: '5/11' }), null);
   assert.strictEqual(HW.clean('x', { title: 't'.repeat(200), due: '2026-11-05' }).title.length, 120);
   const js = read('assets/home.js');
-  for (const k of ['case "mid":', 'case "hw":', 'data-hzhw', 'سلّمتها ✅', "Je l'ai rendu ✅", 'تحضير امتحان الفصل', "Préparation de l'examen", 'href="midterm.html"', '/^(bus|osm|rev|cls|imp|duel|mid|hw|today)$/']) assert.ok(js.includes(k), 'home.js ' + k);
+  for (const k of ['case "mid":', 'case "hw":', 'data-hzhw', 'سلّمتها ✅', "Je l'ai rendu ✅", 'تحضير امتحان الفصل', "Préparation de l'examen", '/^(bus|osm|rev|cls|imp|duel|mid|hw|today)$/']) assert.ok(js.includes(k), 'home.js ' + k);
+  assert.ok(read('assets/ui.js').includes('["midterm.html", "🎯", "امتحان الفصل"'), 'midterm.html reachable from «المزيد» / «كل شي»');
   const hj = read('assets/homework.js'); assert.ok(hj.includes('A.fs.collection(A.db, "homework")') && hj.includes('hwDone') && hj.includes('list: [], err:'), 'reads homework/, degrades to nothing when refused');
 });
 test('📌 admin «زيد وظيفة»: form + list + delete on homework/{id}; rules v20 = the whole v19 + the homework block only (written, not published)', () => {
@@ -3830,9 +3832,9 @@ test('🛠️ home: «اقتراحاتك — شو بدك نضيف أو نعدّ�
   const js = read('assets/home.js'), css = read('assets/home.css'), sg = read('assets/suggest.js'), h = read('index.html');
   // drawn order inside #hz: header → the path section (steps + footer + tournament) → the suggestion card → «📚 موادي»
   const shell = js.slice(js.indexOf('root.innerHTML = \'<div class="hztop">'), js.indexOf('parts = { top:'));
-  assert.ok(shell.indexOf('hzfoot"></div><div class="hzsugw"') > -1 && shell.indexOf('hzsugw') < shell.indexOf('hzduelbox'), 'card slot inside the «المزيد/all» extra panel after the footer tools (ced9a34 tabs)');
-  assert.ok(shell.indexOf('hzpin') < shell.indexOf('hzsugw') && shell.indexOf('hzfoot') < shell.indexOf('hzsugw'), 'not inside the path steps');
-  assert.ok(js.includes('lastSugH = setHtml(parts.sug, safeH(sugHtml, ""), lastSugH);'), 'drawn on every redraw (all/more tabs)');
+  assert.ok(shell.indexOf('hzfoldsw"></div><div class="hzsugw"') > -1 && shell.indexOf('hzsugw') < shell.indexOf('hzduelbox'), 'card slot inside the «المزيد» extra panel after the accordion');
+  assert.ok(shell.indexOf('hzpin') < shell.indexOf('hzsugw'), 'not inside the path steps');
+  assert.ok(js.includes('lastSugH = setHtml(parts.sug, safeH(sugHtml, ""), lastSugH);'), 'drawn on every redraw (more tab)');
   const { ctx, run, store } = homeCtx(); run('assets/ui.js'); run('assets/home.js'); const H = ctx.HomePath;
   let c = H.sugHtml();
   assert.ok(/^<a class="hzsug" href="suggest\.html"/.test(c) && fs.existsSync(path.join(SITE, 'suggest.html')), 'links to suggest.html');
@@ -4647,7 +4649,7 @@ test('#176 28t live pushes: new case once a day, 📉/📈 only on real changes,
   const js = read('assets/livecase.js'); assert.ok(js.includes('{ livePush: !!on }'), 'the switch is saved on his profile (the worker reads it)');
 });
 test('#177 28t live wiring: home card above «🧭 مسار اليوم», games card + #live, «الكل» → 🧠, preview until the rules are published, no ads, tag t', () => {
-  const hj = read('assets/home.js'); assert.ok(hj.includes('<div class="hztop"></div><div class="hzlivew"></div><section class="hzpath" id="path" aria-labelledby="hzpathh">'), '29t: the compact 🏥 strip right under the greeting, the path right under it');
+  const hj = read('assets/home.js'); assert.ok(hj.includes('<div class="hztop"></div>') && hj.indexOf('<section class="hzpath" id="path" aria-labelledby="hzpathh">') > -1 && hj.indexOf('class="hzxplw"') > hj.indexOf('<section class="hzpath"') && hj.indexOf('class="hzlivew"') > hj.indexOf('<section class="hzpath"'), 'Dec 29: the path is first; the exploratory cards (🏥/لايف/برو) sit below it');
   const ih = read('index.html'); assert.ok(ih.includes('assets/livecase.css?v=20261221a') && ih.includes('assets/livecase.js?v=20261221a'));
   const gh = read('games.html'); assert.ok(gh.indexOf('livecase.js?v=20261221a') > gh.indexOf('erroom.js?v=20261221a') && gh.indexOf('livecase-room.js?v=20261221a') > gh.indexOf('livecase.js?v=20261221a'), 'after the solo room (stations + paths)');
   assert.ok(/data-live="1"/.test(gh) && gh.indexOf('data-live="1"') < gh.indexOf('data-room="1"'), 'games card first');
@@ -5851,7 +5853,7 @@ test('#235 29f 🏠 ONE «🧭 مسار اليوم» (Abdullah Nov 4 12:15 PM «
   const hj = read('assets/home.js');
   const sh = hj.slice(hj.indexOf("root.innerHTML = '<div class=\"hztop\">"));
   const iL = sh.indexOf('hzlivew'), iP = sh.indexOf('<section class="hzpath" id="path" aria-labelledby="hzpathh">');
-  assert.ok(iL > -1 && iP > -1 && iL < iP, '29t: the hospital strip → the path');
+  assert.ok(iL > -1 && iP > -1 && iP < iL, 'Dec 29: «🧭 مسار اليوم» first; the hospital strip sits below it');
   assert.strictEqual((sh.slice(0, sh.indexOf('</section>') + 10).match(/<section/g) || []).length, 1, 'one path section');
   assert.ok(!hj.includes('hzdaily') && !hj.includes('المهام اليومية"') && !hj.includes('dailyHtml') && !read('assets/home.css').includes('.hzdaily'), 'no separate daily-tasks block');
   assert.ok(!read('index.html').includes('المهام اليومية') && !read('index.html').includes('hzdaily'), 'nothing on index.html either');
@@ -6246,7 +6248,7 @@ function remCtx(lsInit, fr) {
 test('#251 29j 📌 «تذكيرات اليوم» card: first thing on the home (under the greeting, above the chips and «🧭 مسار اليوم»), short (4 lines + «+N»), AR + FR', () => {
   const ix = read('index.html'), h = read('assets/home.js'), r = read('assets/remind.js');
   assert.ok(ix.indexOf('<script src="assets/remind.js?v=') > -1 && ix.indexOf('<script src="assets/remind.js?v=') < ix.indexOf('<script src="assets/home.js?v='), 'remind.js on the home, before home.js');
-  assert.ok(h.includes('lastPinH = setHtml(parts.pin, safeH(rsmHtml, "") + safeH(function () { return pathHtml(p); }, pathFallback) + safeH(remHtml, ""), lastPinH);') && h.includes('"nursin:rem"') && h.includes('todayNow: todayNow, lessonsNow: lessonsNow'), 'home.js draws the reminders under the path and redraws on nursin:rem');
+  assert.ok(h.includes('var startH = isNewbie() ? safeH(starterHtml, "") : safeH(rsmHtml, "");') && h.includes('lastPinH = setHtml(parts.pin, startH + safeH(function () { return pathHtml(p); }, pathFallback) + safeH(remHtml, ""), lastPinH);') && h.includes('"nursin:rem"') && h.includes('todayNow: todayNow, lessonsNow: lessonsNow'), 'home.js draws the reminders under the path and redraws on nursin:rem');
   const { R } = remCtx();
   const x = { day: '2026-11-07', hm: 9 * 60, exam: '2026-11-16', hw: [{ id: 'h1', title: 'Etude de cas — Massage', due: '2026-11-08' }],
     today: { n: 'Cardio · ECG', href: 'cardio.html#ecg' }, q: { id: 'q001', q: 'Quel est le rôle de la troponine ?' }, cls: { n: 'Pharmaco · Digoxine', href: 'pharma.html#dig' } };
@@ -6507,7 +6509,7 @@ test('#263 29n 🚌 one tap opens the review (key points → ≥ 3 quick questio
   const h = read('assets/home.js');
   assert.ok(h.includes('case "bus": var B = w.NursinBus; return !!(B && B.isDone && B.isDone(p.d));'), 'ticks like the other steps');
   assert.ok(h.includes('w.NursinBus.open(p.d); return;') && h.includes('location.hash === "#bus"'), 'one tap / #bus opens it');
-  assert.ok(!h.includes('insertBefore(lv') && h.indexOf('<div class="hztop"></div><div class="hzlivew"></div><section class="hzpath"') > -1, '29t: the compact 🏥 strip right above the path (strip + path on the first screen)');
+  assert.ok(!h.includes('insertBefore(lv') && h.indexOf('<section class="hzpath" id="path"') > -1 && h.indexOf('class="hzlivew"') > h.indexOf('<section class="hzpath"'), 'Dec 29: the path comes first; the 🏥 strip sits below it');
   const c = read('assets/commute.js'); assert.ok(!/\?\.|\?\?|\.flat\(|\.at\(|=>/.test(c), 'ES2017-safe for iOS 12');
   assert.ok(c.includes('w.Weak.record(q, ok)') && c.includes('NursinSRS'), 'answers feed the mistakes + review trackers');
   const R = read('assets/remind.js'); assert.ok(R.includes('href: "index.html#bus"') && R.includes('if (!x.busDone)'), '🏫 line → the review, gone once done');
@@ -6623,7 +6625,7 @@ test('#270 29p 🧑‍⚕️ standing, he keeps the 29l idle rate (~12 fps); ful
 // 29r (Nov 6 2026): compact 🏥 home card under the path + triage ABCDE reason lines
 test('#276 29r 🏥 home: the compact hospital card under the greeting, before the path (COMPACT hospital card)', () => {
   const hj = read('assets/home.js'), i0 = hj.indexOf('root.innerHTML = \'<div class="hztop">'), sh = hj.slice(i0, hj.indexOf(';', i0));
-  assert.ok(sh.indexOf('class="hzlivew"') > sh.indexOf('class="hztop"') && sh.indexOf('class="hzlivew"') < sh.indexOf('class="hzpath"'), '29t: the hospital strip under the greeting, before the path');
+  assert.ok(sh.indexOf('class="hztop"') > -1 && sh.indexOf('class="hzpath"') > sh.indexOf('class="hztop"') && sh.indexOf('class="hzlivew"') > sh.indexOf('class="hzpath"'), 'Dec 29: greeting → path → hospital strip below the fold');
   assert.ok(!hj.includes('busUp') && !hj.includes('insertBefore(lv'), 'never moved above the path again');
   const lj = read('assets/livecase.js'), hc = lj.slice(lj.indexOf('function homeCard(st)'), lj.indexOf('function homeInit()'));
   assert.strictEqual((hc.match(/<span class="hzlv/g) || []).length, 2, 'two spans: the line + the button');
@@ -6958,8 +6960,8 @@ test('#289 29w 🗺️ every lesson has its map: a sample per subject has ≥ 1 
 test('#290 29w 🗺️ entry: «🗺️ الخرائط الذهنية» with the subject chips at the top of home + «📚 موادي», and in every subject page header; home order unchanged', () => {
   const hj = read('assets/home.js');
   const chips = hj.slice(hj.indexOf('function chipsHtml()'), hj.indexOf('function subsHtml()'));
-  assert.ok(chips.includes('data-hzt="all"') && chips.includes('data-hzt="path"') && chips.includes('data-hzt="subs"') && chips.includes('data-hzt="more"') && chips.indexOf('SUBJ.map') < 0, 'ced9a34: four home tabs, no per-subject chips');
-  assert.ok(hj.slice(hj.indexOf('function subsHtml()'), hj.indexOf('function footHtml()')).includes('class="hzsubs"') && hj.slice(hj.indexOf('function footHtml()'), hj.indexOf('function renderTabPanel')).includes('href="mindmap.html"'), '📚 موادي grid + mind maps in the tools footer');
+  assert.ok(!chips.includes('data-hzt="all"') && chips.includes('data-hzt="path"') && chips.includes('data-hzt="subs"') && chips.includes('data-hzt="more"') && chips.indexOf('SUBJ.map') < 0, 'Dec 29: three home tabs (no «الكل»), no per-subject chips');
+  assert.ok(hj.slice(hj.indexOf('function subsHtml()'), hj.indexOf('var SUGK')).includes('class="hzsubs"') && read('assets/ui.js').includes('["mindmap.html", "🗺️", "الخرائط الذهنية"'), '📚 موادي grid + mind maps in the 5-group index');
   assert.ok(hj.includes('lastTopH = setHtml(parts.top, safeH(headHtml, "") + safeH(chipsHtml, ""), lastTopH);'), 'top = header + tabs (chips/filters are drawn elsewhere)');
   const r = read('assets/ready.js');
   assert.ok(r.includes('class="mmlk" href="mindmap.html') && r.includes('"#s=" + esc(s)'), 'subject header link');
@@ -7412,7 +7414,7 @@ test('#312 30b 💻 side nav (right in Arabic) with the main sections + every su
   assert.ok(c.includes('main.qpage{max-width:760px!important}') && c.includes('body.ui main#main .qcard,body.ui main#main .exsheet{max-width:720px;margin-inline:auto'), 'quizzes at a readable width');
   assert.ok(/\.hzside \.dki:hover/.test(c) && /body\.ui \.opt:not\(\[disabled\]\):hover/.test(c) && /cursor:pointer/.test(c), 'hover + pointer');
   const hj = read('assets/home.js');
-  assert.ok(hj.includes('root.innerHTML = \'<div class="hztop"></div><div class="hzlivew"></div><section class="hzpath"'), 'phone home order unchanged: greeting → 🏥 strip → 🧭 path');
+  assert.ok(hj.includes('root.innerHTML = \'<div class="hztop"></div>') && hj.indexOf('<section class="hzpath"') > -1 && hj.indexOf('class="hzlivew"') > hj.indexOf('<section class="hzpath"'), 'Dec 29: greeting → 🧭 path → 🏥 strip below the path');
 });
 test('#313 30b 💻 subject pages: a sticky «📑 دروس هالمادة» list beside the lessons (click opens + scrolls), and keyboard: 1/2/3/4 or a/b/c/d answer, Enter = next / send, Ctrl/⌘+Enter sends a written answer — ES2017', () => {
   const j = read('assets/ui.js'), c = read('assets/desk.css');
@@ -7713,7 +7715,7 @@ test('#334 30f 🧭 no «+N كمان» (Abdullah Nov 7 12:46 PM «خليهم د�
   assert.ok(!hj.includes('data-hzmore') && !hj.includes('moreOpen') && !hj.includes('hzmorebt') && !css.includes('.hzmorebt'), 'no expander in code or CSS');
   const sh = hj.slice(hj.indexOf("root.innerHTML = '<div class=\"hztop\">"));
   const iL = sh.indexOf('hzlivew'), iP = sh.indexOf('<section class="hzpath" id="path"');
-  assert.ok(iL > -1 && iP > iL, 'phone home order: greeting/chips → hospital strip → path');
+  assert.ok(iL > -1 && iP > -1 && iP < iL, 'Dec 29: greeting/chips → path → hospital strip below');
   const store = {}; const { ctx, run } = homeCtx(store); for (const f of ['assets/lessons.js', 'assets/quiz-data.js', 'assets/ui.js', 'assets/midterm.js', 'assets/homework.js', 'assets/home.js']) run(f);
   const H = ctx.HomePath, M = ctx.NursinMid;
   const L = ctx.NLESSONS.list.map(l => ({ id: l.s + ':' + (l.l || l.t), s: l.s, t: l.t, l: l.l || '', n: l.n, href: l.href, score: null, read: false, q: 10, added: l.added || '' }));
@@ -7954,7 +7956,7 @@ test('#347 30j 📅 «🎯 باقي X يوم» = the NEXT exam: 14/11 before it,
   const h2 = M.examsHtml('2026-11-15'); assert.ok(/<li class="dn"><b>[^<]*14\/11/.test(h2) && /<li class="nx"><b>[^<]*16\/11/.test(h2), 'after 14/11: ✅ + next 16/11');
   const st = M.step('2026-11-15'); assert.strictEqual(st.xd, '2026-11-16'); assert.strictEqual(M.step('2026-11-10').xl, 'وقائية + Réa');
   const js = read('assets/midterm.js'); assert.ok(js.includes('examsHtml(td)') && js.includes('dayLabel(nx.d) + " · " + esc(exLabel(nx))'), 'hero: next exam + the 4 dates');
-  assert.ok(read('assets/home.js').includes('M.next ? M.next() : null') && read('assets/home.js').includes('" لـ" + s.xl'), 'home chip + path tag name the next exam');
+  assert.ok(read('assets/home.js').includes('M.step(today())') && read('assets/home.js').includes('" لـ" + s.xl'), 'path tag names the next exam');
   assert.ok(read('assets/quiz.js').includes('M.daysTo(subj)'), 'a subject mock counts down to ITS date');
   assert.ok(read('assets/ui.css').includes('.midexams{'), 'styles');
 });
@@ -8375,8 +8377,8 @@ test('#367 30o 🏠 bar: under the chips, above the 🏥 strip; renders with sav
   assert.ok(R.html(now, Object.assign({}, rec, { ts: now - 13 * 864e5 }), null).length > 0, '13 days → shown');
   assert.ok(!R.html(now, Object.assign({}, rec, { t: '<img src=x>' }), null).includes('<img'), 'escaped');
   const hj = read('assets/home.js');
-  assert.ok(hj.includes('safeH(headHtml, "") + safeH(chipsHtml, "")') && hj.includes('safeH(rsmHtml, "") + safeH(function () { return pathHtml(p); }, pathFallback)'), 'resume bar rendered at the top of the path panel (home refresh)');
-  assert.ok(hj.includes('root.innerHTML = \'<div class="hztop"></div><div class="hzlivew"></div><section class="hzpath"'), 'home order otherwise unchanged');
+  assert.ok(hj.includes('safeH(headHtml, "") + safeH(chipsHtml, "")') && hj.includes('safeH(rsmHtml, "")') && hj.includes('var startH = isNewbie() ? safeH(starterHtml, "") : safeH(rsmHtml, "");') && hj.includes('lastPinH = setHtml(parts.pin, startH + safeH(function () { return pathHtml(p); }, pathFallback) + safeH(remHtml, ""), lastPinH);'), 'resume bar rendered at the top of the path panel (home refresh)');
+  assert.ok(hj.includes('root.innerHTML = \'<div class="hztop"></div>') && hj.indexOf('class="hzlivew"') > hj.indexOf('<section class="hzpath"'), 'path first, exploratory strip below');
   const c = read('assets/home.css'); assert.ok(/\.hz \.rsm\{[^}]*min-height:40px/.test(c) && /\.hz \.rsmt\{[^}]*white-space:nowrap;text-overflow:ellipsis/.test(c), 'one ~40px line');
   const ix = read('index.html'); assert.ok(ix.indexOf('src="assets/lessons.js') < ix.indexOf('src="assets/home.js'), 'NursinResume exists before home draws');
 });
@@ -8515,15 +8517,17 @@ test('#379 Dec 29 🧭 bottom nav: five tabs (اليوم · المواد · rais
   assert.ok(uj.includes('function navTab() { var t = info().tab; return t >= 0 && t < 5 ? t : -1; }'), 'pages light their tab; -1 = no lit tab');
   for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) assert.ok(/assets\/ui\.js\?v=\w+/.test(read(p)), p + ' carries the shared nav');
 });
-test('#380 30s 🏠 home tabs (ced9a34 redesign) = «الكل» · «مسار اليوم» · «موادي» (subjects) · «المزيد» (tools, podcast, suggest); no per-subject chips in the header; resume bar sits at the top of the path panel', () => {
-  const hj = read('assets/home.js'), chips = hj.slice(hj.indexOf('function chipsHtml()'), hj.indexOf('function dsNew()'));
+test('#380 30s/Dec29 home tabs = «مسار اليوم» (default) · «موادي» · «المزيد» (5-group accordion); no «الكل» tab, no per-subject chips in the header; resume/starter sits at the top of the path panel', () => {
+  const hj = read('assets/home.js'), chips = hj.slice(hj.indexOf('function chipsHtml()'), hj.indexOf('function subsHtml()'));
   const body = chips.slice(chips.indexOf('return '));
-  assert.strictEqual((body.match(/<button /g) || []).length, 4, 'four tabs');
-  for (const [t, label] of [['all', 'الكل'], ['path', 'مسار اليوم'], ['subs', 'موادي'], ['more', 'المزيد']]) assert.ok(body.includes('data-hzt="' + t + '"') && body.includes('T("' + label + '"'), t + ' tab');
+  assert.strictEqual((body.match(/<button /g) || []).length, 3, 'three tabs');
+  for (const [t, label] of [['path', 'مسار اليوم'], ['subs', 'موادي'], ['more', 'المزيد']]) assert.ok(body.includes('data-hzt="' + t + '"') && body.includes('T("' + label + '"'), t + ' tab');
+  assert.ok(!body.includes('data-hzt="all"') && !body.includes('T("الكل"'), 'the «الكل» tab is gone from the home');
+  assert.ok(hj.includes('var homeTab = "path";'), '«مسار اليوم» is the default tab');
   assert.ok(!/SUBJ\.map|hzsubs/.test(body), 'no per-subject chips in the header');
   assert.ok(hj.includes('function subsHtml()') && hj.includes('class="hzsubs"') && hj.includes('data-hzt="subs"'), '«موادي» renders the subjects inside the home');
-  assert.ok(hj.includes('href="discuss.html">💬') && hj.includes('href="mindmap.html"'), 'نقاش + mind maps stay reachable from the home tools');
-  assert.ok(hj.includes('safeH(headHtml, "") + safeH(chipsHtml, "")') && hj.includes('safeH(rsmHtml, "") + safeH(function () { return pathHtml(p); }, pathFallback)'), 'greeting/chips → hospital strip → resume bar at the path top');
+  assert.ok(hj.includes('foldsHtml("hzm-")') && hj.includes('lastFoldH = setHtml(parts.fol') && hj.includes('lastSugH = setHtml(parts.sug'), '«المزيد» draws the 5-group accordion + the suggestion card');
+  assert.ok(hj.includes('safeH(headHtml, "") + safeH(chipsHtml, "")') && hj.includes('var startH = isNewbie() ? safeH(starterHtml, "") : safeH(rsmHtml, "");'), 'greeting/chips → resume or starter at the path top');
 });
 test('#381 30s 🎬 reels data: many reels per subject from his lesson pages, each with a source link; MCQs from the bank', () => {
   const w = reelsCtx(), D = w.NREELS, Q = (() => { const c = {}; new Function('window', read('assets/quiz-data.js'))(c); return c.QUIZ; })();
@@ -8873,7 +8877,7 @@ test('#401 31c 💬 partner by date: حسين، ريم، علي، سارة، ك�
   for (let i = 0; i < 7; i++) { const p = D.partner(D.addDays('2026-11-08', i)); assert.strictEqual(p.voice, p.g === 'f' ? '21m00Tcm4TlvDq8ikWAM' : 'pNInz6obpgDQGcFmaJgB'); }
   assert.deepStrictEqual(want.map((n, i) => D.partner(D.addDays('2026-11-08', i)).g).join(''), 'mfmfmff');
   assert.strictEqual(D.partner('2026-11-08').n, D.partner('2026-11-08').n, 'same day = same partner');
-  const hj = read('assets/home.js'); assert.ok(hj.includes('href="discuss.html">💬'), 'home quick button (the daily card was swapped for the podcast card in e24817b; discuss.js keeps homeHtml + the nudge)');
+  const hj = read('assets/home.js'), uj2 = read('assets/ui.js'); assert.ok(uj2.includes('["discuss.html", "💬", "نقاش", "Discussion"]'), 'discuss.html reachable from the home «المزيد» accordion (same 5 groups as «كل شي بالموقع»)');
   const { D: D2 } = dsCtx(); const card = D2.homeHtml('2026-11-08');
   assert.ok(card.includes('حسين بدو يناقشك اليوم 💬') && card.includes('href="discuss.html"') && /درس /.test(card) && card.includes('يلّا'), card);
 });
@@ -9265,4 +9269,93 @@ test('#422 visual audit fixes (Dec 29 2026): CSP frame-src \'self\' on every pag
   assert.ok(hj.includes('.hzv2-tab{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis'), 'home tabs shrink instead of overflowing 360');
   assert.ok(read('assets/progress.js').includes('@media(max-width:400px){.pv-tabs{gap:4px;padding:3px}.pv-tab{font-size:12px;padding:8px 4px}}'), 'level tabs fit at 360');
   assert.ok(read('materials.html').includes('.uirow small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5}'), 'materials descriptions wrap');
+});
+test('#423 🏠 home restructure (Dec 29 2026): «مسار اليوم» default (no «الكل» tab) · «المزيد» = the same 5 groups as «كل شي بالموقع» as an accordion (≤8 links, independent, localStorage, no nested accordion) · exploratory cards below the path · a new visitor gets «ابدأ درس تجريبي» + 3 materials instead of the empty «كمّل»', () => {
+  const js = read('assets/home.js'), css = read('assets/home.css');
+  // «مسار اليوم» default + only 3 tabs (path / subs / more), no «الكل»
+  assert.ok(js.includes('var homeTab = "path";') && js.includes('homeTab = (next === "subs" || next === "more") ? next : "path";'), 'default = path, unknowns fall back to the path');
+  const chips = js.slice(js.indexOf('function chipsHtml()'), js.indexOf('function liveHtml()'));
+  assert.strictEqual((chips.match(/role="tab"/g) || []).length, 3, 'three tabs');
+  assert.ok(chips.includes('data-hzt="path"') && chips.includes('data-hzt="subs"') && chips.includes('data-hzt="more"') && !chips.includes('data-hzt="all"'), 'no «الكل» tab on the home');
+  assert.ok(!/live\.html|ward\.html|محطة التمريض/.test(chips), 'no exploratory cards in the tabs');
+  const lv = js.slice(js.indexOf('function liveHtml()'), js.indexOf('function subsHtml()'));
+  assert.ok(lv.includes('liveStoriesHtml') && lv.includes('NursinPro.barHtml'), 'live + pro (+ ward) render in liveHtml');
+  // exploratory cards come AFTER the path section in the home shell and hide on other tabs
+  const shell = js.slice(js.indexOf('root.innerHTML = \'<div class="hztop">'), js.indexOf('parts = { top:'));
+  assert.ok(shell.indexOf('</section>') > -1 && shell.indexOf('</section>') < shell.indexOf('hzlivew') && shell.indexOf('hzlivew') < shell.indexOf('hzxplw'), 'live/explore cards below the path (below the fold)');
+  assert.ok(js.includes('parts.live.hidden = homeTab !== "path";') && js.includes('parts.livew.hidden = homeTab !== "path";'), 'hidden outside the path tab');
+  assert.ok(js.includes('lastLiveH = setHtml(parts.live, safeH(liveHtml, ""), lastLiveH);'), 'exploratory cards rendered in parts.live');
+  // «المزيد» = the same 5 groups as «كل شي بالموقع», as a stand-alone accordion
+  assert.ok(js.includes('var UU = U(); return UU.foldsHtml ? UU.foldsHtml("hzm-") : "";') && js.includes('parts.extra.hidden = homeTab !== "more";'), '«المزيد» uses NursinUI.foldsHtml("hzm-")');
+  const { ctx, run, store } = homeCtx(); run('assets/ui.js');
+  const U = ctx.NursinUI, ALL = U.ALL;
+  assert.deepStrictEqual(Array.from(ALL, g => g.k), ['today', 'materials', 'train', 'community', 'me'], 'the same 5 groups as «كل شي بالموقع»');
+  let html = U.foldsHtml('hzm-');
+  const folds = html.split('<section class="hzgrp hzfold').slice(1);
+  assert.strictEqual(folds.length, 5, '5 folding groups');
+  folds.forEach((p, i) => {
+    const sec = p.slice(0, p.indexOf('</section>'));
+    assert.ok(p.includes('data-g="' + ALL[i].k + '"'), ALL[i].k + ' group');
+    const links = (sec.match(/<a class="it/g) || []).length;
+    assert.ok(links >= 6 && links <= 8, ALL[i].k + ': ' + links + ' links (≤ 8)');
+    assert.ok(!/hzgrp hzfold/.test(sec.slice(sec.indexOf('<div class="hzgw"'))), ALL[i].k + ': no accordion inside an accordion');
+  });
+  assert.strictEqual(html.match(/class="hzfolds"/g).length, 1, 'one accordion container');
+  assert.strictEqual((html.match(/class="hzgh"/g) || []).length, 5, 'one toggle per group');
+  const ids = (html.match(/ id="[^"]+"/g) || []).map(x => x.slice(5, -1));
+  assert.strictEqual(ids.length, 10, '2 ids per group');
+  assert.strictEqual(new Set(ids).size, 10, 'ids unique');
+  assert.ok(ids.every(x => /^hzm-(today|materials|train|community|me)(-h)?$/.test(x)), 'ids prefixed hzm- (no clash with the sheet hzg-)');
+  assert.strictEqual((html.match(/class="hzgrp hzfold open"/g) || []).length, 1, 'only the first group open by default');
+  assert.ok(html.includes('data-g="today"><h3><button type="button" class="hzgh" id="hzm-today-h" aria-expanded="true"'), 'today open, no forced-current group');
+  // open/close independently + remembered in nursin_menu_v1
+  function foldBtn(k, initiallyOpen) {
+    const set = new Set(initiallyOpen ? ['hzfold', 'open'] : ['hzfold']); let exp = initiallyOpen ? 'true' : 'false';
+    const wr = { setAttribute: (n, v) => { if (n === 'inert') wr.inert = v; }, removeAttribute: n => { if (n === 'inert') wr.inert = null; }, inert: initiallyOpen ? null : '' };
+    const s = { classList: { contains: c => set.has(c), toggle: (c, on) => { on ? set.add(c) : set.delete(c); } }, querySelector: sel => sel === '.hzgw' ? wr : null, getAttribute: n => n === 'data-g' ? k : null };
+    const btn = { closest: sel => sel === '.hzfold' ? s : null, setAttribute: (n, v) => { if (n === 'aria-expanded') exp = v; } };
+    return { btn, wr, state: () => ({ open: set.has('open'), exp, inert: wr.inert }) };
+  }
+  let f = foldBtn('materials', false);
+  assert.strictEqual(U.toggleGroup(f.btn), true, 'materials opens');
+  assert.deepStrictEqual(f.state(), { open: true, exp: 'true', inert: null }, 'aria-expanded + inert follow');
+  assert.strictEqual(JSON.parse(store.nursin_menu_v1).o.materials, true, 'saved in nursin_menu_v1');
+  html = U.foldsHtml('hzm-');
+  assert.ok(/data-g="today"><h3><button[^>]*aria-expanded="true"/.test(html) && /data-g="materials"><h3><button[^>]*aria-expanded="true"/.test(html), 'independent: opening materials keeps today open');
+  f = foldBtn('today', true);
+  assert.strictEqual(U.toggleGroup(f.btn), false, 'today closes');
+  assert.deepStrictEqual(f.state(), { open: false, exp: 'false', inert: '' }, 'closed keeps inert');
+  assert.strictEqual(JSON.parse(store.nursin_menu_v1).o.today, false, 'closed state saved');
+  html = U.foldsHtml('hzm-');
+  assert.ok(/data-g="today"><h3><button[^>]*aria-expanded="false"/.test(html) && /data-g="materials"><h3><button[^>]*aria-expanded="true"/.test(html), 'independent: closing today leaves materials open');
+  const h2 = homeCtx(Object.assign({}, store)); h2.run('assets/ui.js');
+  const html2 = h2.ctx.NursinUI.foldsHtml('hzm-');
+  assert.ok(/data-g="today"><h3><button[^>]*aria-expanded="false"/.test(html2) && /data-g="materials"><h3><button[^>]*aria-expanded="true"/.test(html2), 'state remembered after reload (localStorage)');
+  assert.ok(css.includes('.hz .hzfolds .it') && css.includes('.hz .hzfolds .it .ie'), 'accordion tile styles in home.css');
+  // new visitor: «ابدأ درس تجريبي» + 3 materials instead of the empty «كمّل» block
+  const s = homeCtx(); s.run('assets/lessons.js'); s.run('assets/ui.js'); s.run('assets/home.js');
+  const H = s.ctx.HomePath;
+  assert.ok(js.includes('var startH = isNewbie() ? safeH(starterHtml, "") : safeH(rsmHtml, "");'), 'starter replaces resume only for a new visitor');
+  assert.strictEqual(H.isNewbie(), true, 'empty storage = new visitor');
+  const st = H.starterHtml();
+  assert.ok(st.includes('id="hzstart"') && st.includes('أول مرة هون؟') && st.includes('ابدأ درس تجريبي'), '«ابدأ درس تجريبي» card');
+  const um = /class="hzstartbtn" href="learn\.html\?u=([^"]+)"/.exec(st);
+  assert.ok(um, 'trial lesson link');
+  const uh = decodeURIComponent(um[1]);
+  assert.ok(/^[a-z0-9-]+\.html#/.test(uh) && fs.existsSync(path.join(SITE, uh.split('#')[0])), 'trial = a real lesson part: ' + uh);
+  const mm = st.slice(st.indexOf('class="hzstartm"'));
+  assert.strictEqual((mm.match(/<a href="/g) || []).length, 3, '3 materials');
+  for (const p of ['medsurg.html', 'cardio.html', 'neuro.html']) assert.ok(mm.includes('href="' + p + '"'), 'material ' + p);
+  assert.ok(css.includes('.hzstart .hzstartm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))'), '3 materials in one row');
+  s.store.nursin_read_v1 = JSON.stringify({ 'cardio.html#infarctus': Date.now() });
+  assert.strictEqual(H.isNewbie(), false, 'read progress = not new'); delete s.store.nursin_read_v1;
+  s.store.nursin_ret_v1 = JSON.stringify({ L: { 'cardio:infarctus': { r: 80, t: 1 } } });
+  assert.strictEqual(H.isNewbie(), false, 'memorised lessons = not new'); delete s.store.nursin_ret_v1;
+  s.store.nursin_learn_v1 = JSON.stringify({ 'cardio.html#infarctus': { i: 2, ts: Date.now() } });
+  assert.strictEqual(H.isNewbie(), false, 'learning-mode progress = not new'); delete s.store.nursin_learn_v1;
+  s.ctx.NursinResume = { get: () => ({ id: 'cardio:infarctus', href: 'cardio.html#infarctus' }) };
+  assert.strictEqual(H.isNewbie(), false, 'resume = not new'); delete s.ctx.NursinResume;
+  s.ctx.NursinNav = { lastLesson: () => ({ href: 'cardio.html#infarctus' }) };
+  assert.strictEqual(H.isNewbie(), false, 'last lesson = not new'); delete s.ctx.NursinNav;
+  assert.strictEqual(H.isNewbie(), true, 'back to new visitor');
 });

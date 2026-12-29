@@ -237,9 +237,10 @@
     if (Object.prototype.hasOwnProperty.call(st.o, k)) return !!st.o[k];
     return cur ? false : i === 0;                                       // nothing kept yet: the first group (or the current one)
   }
-  function groupItems(g) {
+  function groupItems(g, cap) {
     var items = g.items;
     if (g.k === "me" && owner()) items = items.concat([ADMIN]);
+    if (cap && items.length > cap) items = items.slice(0, cap);
     return items;
   }
   function tile(it, b) {
@@ -247,8 +248,8 @@
     var inner = '<span class="ie" aria-hidden="true">' + it[1] + (bd ? "<em>" + esc(bd) + "</em>" : "") + "</span><b>" + esc(T(it[2], it[3])) + "</b>";
     return '<a class="it' + (bd ? " hl" : "") + (here ? " here" : "") + '" href="' + esc(it[0]) + '"' + (here ? ' aria-current="page"' : "") + ">" + inner + "</a>";
   }
-  function groupHtml(g, i, b, cur, st) {
-    var items = groupItems(g), id = "hzg-" + g.k, open = isOpen(g.k, i, cur, st);
+  function groupHtml(g, i, b, cur, st, pre, cap) {
+    var items = groupItems(g, cap), id = (pre || "hzg-") + g.k, open = isOpen(g.k, i, cur, st);
     var bds = items.filter(function (it) { return it[4] && b[it[4]]; }).map(function (it) { return '<em data-b="' + it[4] + '">' + it[1] + " " + esc(b[it[4]]) + "</em>"; }).join("");
     return '<section class="hzgrp hzfold' + (open ? " open" : "") + (cur === g.k ? " cur" : "") + '" data-g="' + g.k + '"><h3><button type="button" class="hzgh" id="' + id + '-h" aria-expanded="' + open + '" aria-controls="' + id + '">' +
       '<span class="ge" aria-hidden="true">' + g.e + '</span><span class="gtx"><span class="gl1"><span class="gn">' + esc(T(g.ar, g.fr)) + '</span><span class="gc" aria-label="' + items.length + " " + T("رابط", "liens") + '">' + items.length + "</span></span>" +
@@ -271,6 +272,11 @@
         var items = groupItems(g);
         return '<section class="hzgrp"><h3>' + g.e + " " + T(g.ar, g.fr) + "<small>" + items.length + " " + T("مادة", "matières") + '</small></h3><div class="hzgr">' + items.map(function (it) { return tile(it, b); }).join("") + "</div></section>";
       }).join("") : '<div class="hzfolds">' + ALL.map(function (g, i) { return groupHtml(g, i, b, cur, st); }).join("") + "</div>");
+  }
+  // the same five groups as a stand-alone accordion (home «المزيد»): no forced-current group, ≤ 8 links each, ids prefixed
+  function foldsHtml(pre) {
+    var b = badges(), st = menuState(), pf = pre || "hzm-";
+    return '<div class="hzfolds">' + ALL.map(function (g, i) { return groupHtml(g, i, b, "", st, pf, 8); }).join("") + "</div>";
   }
   // the hash-items of «الكل»: buttons that reuse what the site already has
   function act(k, from) {
@@ -735,7 +741,7 @@
       }).observe(d.body, { childList: true, subtree: true });
     } catch (e) {}
   }
-  w.NursinUI = { ALL: ALL, SUBJECTS: SUBJECTS, PAGES: PAGES, TABS: TABS, info: info, open: openAll, groupOf: groupOf, menuState: menuState, allHtml: allHtml, toggleGroup: toggleGroup, openSheet: openSheet, close: closeSheet, drag: drag, picker: picker, act: act,
+  w.NursinUI = { ALL: ALL, SUBJECTS: SUBJECTS, PAGES: PAGES, TABS: TABS, info: info, open: openAll, groupOf: groupOf, menuState: menuState, allHtml: allHtml, foldsHtml: foldsHtml, toggleGroup: toggleGroup, openSheet: openSheet, close: closeSheet, drag: drag, picker: picker, act: act,
     setAvatar: setAvatar, avUrl: avUrl, avHtml: avHtml, myAvatar: myAvatar, AKEY: AK, AVN: AVN, shrink: shrink, pull: pull, fcHref: fcHref,
     lessonsNow: lessonsNow, lastNow: lastNow, lastLes: lastLes, caseLes: caseLes, blobTo: blobTo, navCur: navCur, navHome: navHome, focusMode: focusMode,
     busyRound: busyRound, isOpen: function () { return !!sh; }, page: page, use: useMark, usage: useGet, UKEY: UK, bidiFix: bidiFixNode, setChatBadge: setChatBadge };

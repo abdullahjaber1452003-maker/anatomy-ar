@@ -931,7 +931,7 @@
     }
     return sh.n | 0;
   }
-  var homeTab = "all";
+  var homeTab = "path";
   function homeCss() {
     if (d.getElementById("hzv2css")) return;
     var s = d.createElement("style"); s.id = "hzv2css";
@@ -1006,17 +1006,16 @@
     return h;
   }
   function chipsHtml() {
-    var pb = (w.NursinPro && w.NursinPro.barHtml) ? w.NursinPro.barHtml() : "";
-    return liveStoriesHtml() + pb +
-      '<div class="hzv2-tabs" role="tablist">' +
-      '<button type="button" class="hzv2-tab' + (homeTab === "all" ? " on" : "") + '" data-hzt="all">🏠 ' + T("الكل", "Tout") + '</button>' +
-      '<button type="button" class="hzv2-tab' + (homeTab === "path" ? " on" : "") + '" data-hzt="path">🧭 ' + T("مسار اليوم", "Parcours") + '</button>' +
-      '<button type="button" class="hzv2-tab' + (homeTab === "subs" ? " on" : "") + '" data-hzt="subs">📚 ' + T("موادي", "Matières") + '</button>' +
-      '<button type="button" class="hzv2-tab' + (homeTab === "more" ? " on" : "") + '" data-hzt="more">✨ ' + T("المزيد", "Plus") + '</button>' +
+    return '<div class="hzv2-tabs" role="tablist">' +
+      '<button type="button" role="tab" aria-selected="' + (homeTab === "path") + '" class="hzv2-tab' + (homeTab === "path" ? " on" : "") + '" data-hzt="path">🧭 ' + T("مسار اليوم", "Parcours") + '</button>' +
+      '<button type="button" role="tab" aria-selected="' + (homeTab === "subs") + '" class="hzv2-tab' + (homeTab === "subs" ? " on" : "") + '" data-hzt="subs">📚 ' + T("موادي", "Matières") + '</button>' +
+      '<button type="button" role="tab" aria-selected="' + (homeTab === "more") + '" class="hzv2-tab' + (homeTab === "more" ? " on" : "") + '" data-hzt="more">✨ ' + T("المزيد", "Plus") + '</button>' +
       '</div>';
   }
-  function dsNew() { var s = null; try { s = JSON.parse(localStorage.getItem("nursin_discuss_v1") || "null"); } catch (e) {} return !(s && s.visited) && Date.now() < Date.parse("2026-11-22T00:00:00Z"); }
-  function podCard() { try { return w.NursinPodcast ? w.NursinPodcast.homeHtml() : ""; } catch (e) { return ""; } }
+  function liveHtml() {
+    var pb = (w.NursinPro && w.NursinPro.barHtml) ? w.NursinPro.barHtml() : "";
+    return safeH(liveStoriesHtml, "") + pb;
+  }
   function subsHtml() {
     var L = []; try { L = (w.NursinRet && w.NursinRet.list) ? w.NursinRet.list() : []; } catch (e) {}
     var subj = SUBJ.slice(), seen = {}, LS = (w.NLESSONS && w.NLESSONS.subjects) || {};
@@ -1033,29 +1032,6 @@
           (pc == null ? T("ابدأ ◀", "Commencer ▶") : T("حفظك ", "Mémoire ") + pc + "%") + "</small></a>";
       }).join("") + "</div>";
   }
-  function footHtml() {
-    var R = w.NursinRet, c = null; try { c = R && R.counts ? R.counts() : null; } catch (e) {}
-    var tn = tnNow();
-    var arr = T("◀", "▶");
-    return '<div class="hzv2-sechd">✨ ' + T("أدوات ومحتوى تفاعلي", "Outils & contenu") + '</div>' +
-      '<div class="hzv2-qgrid">' +
-      '<a class="hzv2-qbtn" href="ward.html">🏥 <span>' + T("محطة التمريض الذكية", "Unité de soins") + '</span></a>' +
-      '<a class="hzv2-qbtn" href="mindmap.html">🗺️ <span>' + T("الخرائط الذهنية", "Cartes mentales") + '</span></a>' +
-      '<a class="hzv2-qbtn" href="podcast.html">🎙️ <span>' + T("البودكاست الصوتي", "Podcast") + '</span></a>' +
-      '<a class="hzv2-qbtn" href="3d.html">🧊 <span>' + T("المجسّمات 3D", "Anatomie 3D") + '</span></a>' +
-      '<a class="hzv2-qbtn" href="discuss.html">💬 <span>' + T("نقاش الطلاب", "Discussion") + '</span></a>' +
-      '<a class="hzv2-qbtn" href="games.html">🎮 <span>' + T("ألعاب مراجعة", "Jeux") + '</span></a>' +
-      '<a class="hzv2-qbtn" href="notes.html">📒 <span>' + T("ملاحظاتي", "Mes notes") + '</span></a>' +
-      '<a class="hzv2-qbtn" href="highlights.html">🖍️ <span>' + T("تعليماتي", "Mes surlignages") + '</span></a>' +
-      '</div>' +
-      '<div class="hzv2-sechd">🏆 ' + T("التحدّي والمتابعة", "Défis & suivi") + '</div>' +
-      '<div class="hzmore-stack">' +
-      '<a class="hzmore-row" href="plan.html"><span class="mi" aria-hidden="true">👨‍🏫</span><span class="mt"><b>' + T("خطة عثمان اليومية", "Plan quotidien d'Osman") + "</b><small>" + T("خطتك مفصّلة على صفحتها", "Ton plan détaillé sur sa page") + '</small></span><span class="ma" aria-hidden="true">' + arr + '</span></a>' +
-      '<button type="button" class="hzmore-row" data-hzduel><span class="mi" aria-hidden="true">⚔️</span><span class="mt"><b>' + T("بطولة صفّك", "Le tournoi de ta classe") + "</b><small>" + esc(tn && tn.txt ? tn.txt : T("الجدول، الترتيب والجوائز", "Tableau, classement et prix")) + '</small></span><span class="ma" aria-hidden="true">' + arr + '</span></button>' +
-      (w.NursinMid && w.NursinMid.active() ? '<a class="hzmore-row" href="midterm.html"><span class="mi" aria-hidden="true">🎯</span><span class="mt"><b>' + T("الامتحان الجاي", "Prochain examen") + "</b><small>" + (function (M) { var nx = M.next ? M.next() : null; return T("باقي " + M.daysLeft() + " يوم" + (nx ? " · " + M.dmOf(nx.d) + " " + nx.ar : ""), "J-" + M.daysLeft() + (nx ? " · " + M.dmOf(nx.d) + " " + nx.fr : "")); })(w.NursinMid) + '</small></span><span class="ma" aria-hidden="true">' + arr + '</span></a>' : "") +
-      '<a class="hzmore-row" href="hifzi.html"><span class="mi" aria-hidden="true">🗺️</span><span class="mt"><b>' + T("حفظي", "Ma mémoire") + "</b><small>" + (c ? '<i class="rdot r-green"></i>' + c.green + ' <i class="rdot r-yellow"></i>' + c.yellow + ' <i class="rdot r-red"></i>' + c.red : T("خريطة حفظك لكل الدروس", "La carte de ta mémoire")) + '</small></span><span class="ma" aria-hidden="true">' + arr + '</span></a>' +
-      '</div>';
-  }
   var SUGK = "nursin_sug_open_v1";
   function sugHtml() {
     var fresh = !lsGet(SUGK);
@@ -1066,6 +1042,32 @@
   var parts = null;
   function rsmHtml() { var X = w.NursinResume; try { return X && X.html ? X.html() : ""; } catch (e) { return ""; } }
   function remHtml() { var R = w.NursinRem; try { return R && R.homeHtml ? R.homeHtml() : ""; } catch (e) { return ""; } }
+  function isNewbie() {
+    try {
+      var X = w.NursinResume; if (X && X.get && X.get()) return false;
+      var rm = lsGet("nursin_read_v1"); if (rm && typeof rm === "object" && Object.keys(rm).length) return false;
+      var r = lsGet("nursin_ret_v1"), rl = r && (r.L || r.list);
+      if (rl && (Array.isArray(rl) ? rl.length : Object.keys(rl).length)) return false;
+      var NN = w.NursinNav; if (NN && NN.lastLesson && NN.lastLesson()) return false;
+      var ln = lsGet("nursin_learn_v1"); if (ln && typeof ln === "object" && Object.keys(ln).length) return false;
+      return true;
+    } catch (e) { return true; }
+  }
+  function starterHtml() {
+    var L = lessonsNow(), cands = [];
+    for (var i = 0; i < L.length; i++) if (L[i] && L[i].href && String(L[i].href).indexOf("#") > 0) cands.push(L[i]);
+    var pick = null;
+    for (var j = 0; j < cands.length; j++) { if (!pick && (cands[j].q | 0) >= 3) pick = cands[j]; }
+    if (!pick && cands.length) pick = cands[0];
+    var href = pick ? "learn.html?u=" + encodeURIComponent(pick.href) : "learn.html";
+    var ms = SUBJ.slice(0, 3).map(function (s) {
+      return '<a href="' + s.p + '"><span class="e" aria-hidden="true">' + s.e + '</span><b>' + esc(T(s.ar, s.fr)) + '</b></a>';
+    }).join("");
+    return '<div class="hzstart" id="hzstart"><h3>🎓 ' + T("أول مرة هون؟", "Première fois ici ?") + '</h3>' +
+      '<p>' + T("جرّب درس تجريبي قصير، أو افتح وحدة من المواد.", "Essaie une leçon d'essai courte, ou ouvre une matière.") + '</p>' +
+      '<a class="hzstartbtn" href="' + esc(href) + '">▶ ' + T("ابدأ درس تجريبي", "Commencer une leçon d'essai") + '</a>' +
+      '<div class="hzstartm">' + ms + '</div></div>';
+  }
   function safeH(fn, fb) { try { return fn(); } catch (e) { try { console.warn("nursin: home", e); } catch (x) {} return fb || ""; } }
   function safePlan() {
     try { return refreshDone(plan()); } catch (e) {
@@ -1075,29 +1077,30 @@
       }
     }
   }
-  var lastTopH = "", lastPinH = "", lastSubsH = "", lastPodH = "", lastFootH = "", lastSugH = "";
+  var lastTopH = "", lastPinH = "", lastSubsH = "", lastLiveH = "", lastFoldH = "", lastSugH = "";
   function setHtml(el, h, prev) {
     if (!el || h === prev) return prev;
     el.innerHTML = h;
     return h;
   }
   function renderTabPanel(tab) {
-    if (tab === "all" || tab === "path") {
+    if (tab === "path") {
       var p = safePlan();
       var pathFallback = '<div class="bx" style="padding:14px;border-radius:14px;text-align:center"><p class="small">⚠️ صار تحديث ببيانات مسار اليوم.</p><button type="button" class="btn pri sm" data-hzresetpath>🔄 تحديث مسار اليوم</button></div>';
-      lastPinH = setHtml(parts.pin, safeH(rsmHtml, "") + safeH(function () { return pathHtml(p); }, pathFallback) + safeH(remHtml, ""), lastPinH);
+      var startH = isNewbie() ? safeH(starterHtml, "") : safeH(rsmHtml, "");
+      lastPinH = setHtml(parts.pin, startH + safeH(function () { return pathHtml(p); }, pathFallback) + safeH(remHtml, ""), lastPinH);
+      lastLiveH = setHtml(parts.live, safeH(liveHtml, ""), lastLiveH);
     }
-    if (tab === "all" || tab === "subs") {
+    if (tab === "subs") {
       lastSubsH = setHtml(parts.subs, safeH(subsHtml, ""), lastSubsH);
     }
-    if (tab === "all" || tab === "more") {
-      lastPodH = setHtml(parts.pod, safeH(podCard, ""), lastPodH);
-      lastFootH = setHtml(parts.foot, safeH(footHtml, ""), lastFootH);
+    if (tab === "more") {
+      lastFoldH = setHtml(parts.fol, safeH(function () { var UU = U(); return UU.foldsHtml ? UU.foldsHtml("hzm-") : ""; }, ""), lastFoldH);
       lastSugH = setHtml(parts.sug, safeH(sugHtml, ""), lastSugH);
     }
   }
   function switchTab(next) {
-    homeTab = next || "all";
+    homeTab = (next === "subs" || next === "more") ? next : "path";
     if (!parts) { draw(); return; }
     var btns = parts.top ? parts.top.querySelectorAll("[data-hzt]") : [];
     for (var i = 0; i < btns.length; i++) {
@@ -1105,9 +1108,11 @@
       btns[i].classList.toggle("on", on);
       btns[i].setAttribute("aria-selected", on ? "true" : "false");
     }
-    parts.pin.hidden = homeTab !== "all" && homeTab !== "path";
-    parts.subs.hidden = homeTab !== "all" && homeTab !== "subs";
-    parts.extra.hidden = homeTab !== "all" && homeTab !== "more";
+    parts.pin.hidden = homeTab !== "path";
+    parts.live.hidden = homeTab !== "path";
+    parts.livew.hidden = homeTab !== "path";
+    parts.subs.hidden = homeTab !== "subs";
+    parts.extra.hidden = homeTab !== "more";
     renderTabPanel(homeTab);
   }
   /* 🚑 روشتة الإنقاذ: the smart lab saves its plan in nursin_rx_v1; it is pinned above everything
@@ -1151,15 +1156,20 @@
     homeCss();
     rxUI();
     if (!parts) {
-      root.innerHTML = '<div class="hztop"></div><div class="hzlivew"></div><section class="hzpath" id="path" aria-labelledby="hzpathh"><div class="hzpin"></div><div class="hzsubw"></div>' +
-        '<div class="hzextra" style="margin-top:6px"><div class="hzpodw"></div><div class="hzfoot"></div><div class="hzsugw" style="margin-top:10px"></div></div><div class="hzduelbox" id="hzduelbox" hidden></div></section>';
-      parts = { top: root.querySelector(".hztop"), pin: root.querySelector(".hzpin"), extra: root.querySelector(".hzextra"), pod: root.querySelector(".hzpodw"), foot: root.querySelector(".hzfoot"), duel: root.querySelector(".hzduelbox"), sug: root.querySelector(".hzsugw"), subs: root.querySelector(".hzsubw") };
+      root.innerHTML = '<div class="hztop"></div>' +
+        '<section class="hzpath" id="path" aria-labelledby="hzpathh"><div class="hzpin"></div><div class="hzsubw"></div>' +
+        '<div class="hzextra" style="margin-top:6px"><div class="hzfoldsw"></div><div class="hzsugw" style="margin-top:10px"></div></div>' +
+        '<div class="hzduelbox" id="hzduelbox" hidden></div></section>' +
+        '<div class="hzlivew"></div><div class="hzxplw"></div>';
+      parts = { top: root.querySelector(".hztop"), pin: root.querySelector(".hzpin"), extra: root.querySelector(".hzextra"), fol: root.querySelector(".hzfoldsw"), duel: root.querySelector(".hzduelbox"), sug: root.querySelector(".hzsugw"), subs: root.querySelector(".hzsubw"), live: root.querySelector(".hzxplw"), livew: root.querySelector(".hzlivew") };
       var du = d.getElementById("duel"); if (du) parts.duel.appendChild(du);
     }
     lastTopH = setHtml(parts.top, safeH(headHtml, "") + safeH(chipsHtml, ""), lastTopH);
-    parts.pin.hidden = homeTab !== "all" && homeTab !== "path";
-    parts.subs.hidden = homeTab !== "all" && homeTab !== "subs";
-    parts.extra.hidden = homeTab !== "all" && homeTab !== "more";
+    parts.pin.hidden = homeTab !== "path";
+    parts.live.hidden = homeTab !== "path";
+    parts.livew.hidden = homeTab !== "path";
+    parts.subs.hidden = homeTab !== "subs";
+    parts.extra.hidden = homeTab !== "more";
     renderTabPanel(homeTab);
   }
   function openDuel(scroll) {
@@ -1173,9 +1183,12 @@
     var b;
     if ((b = t.closest("[data-hzresetpath]"))) { try { localStorage.removeItem(PK); } catch (x) {} draw(); return; }
     if ((b = t.closest("[data-hzt]"))) {
-      switchTab(b.getAttribute("data-hzt") || "all");
+      switchTab(b.getAttribute("data-hzt") || "path");
       return;
     }
+    if ((b = t.closest(".hzgh"))) { var TGU = U(); if (TGU.toggleGroup) TGU.toggleGroup(b); return; }
+    var ai = t.closest("a.it");
+    if (ai && (ai.getAttribute("href") || "") === "index.html#duel") { e.preventDefault(); openDuel(); return; }
     var p = lsGet(PK); if (!p || p.d !== today() || p.v !== V) return;
     if ((b = t.closest("[data-hzaddopen]"))) { addOpen = !addOpen; draw(); var inp0 = d.getElementById("hzcust-inp"); if (inp0) try { inp0.focus(); } catch (x) {} return; }
     if ((b = t.closest("[data-hzaddclose]"))) { addOpen = false; draw(); return; }
@@ -1358,7 +1371,7 @@
       '<button type="button" class="btn sm" style="background:#f59e0b;color:#111;border:0;font-weight:800;flex-shrink:0">▶ ' + esc(T("يلا عالدرس", "Go")) + '</button>';
     d.body.appendChild(t);
     var btn = t.querySelector("button");
-    if (btn) btn.onclick = function () { if (t.parentNode) t.parentNode.removeChild(t); if (homeTab !== "all") switchTab("path"); brkAct("go"); };
+    if (btn) btn.onclick = function () { if (t.parentNode) t.parentNode.removeChild(t); if (homeTab !== "path") switchTab("path"); brkAct("go"); };
     setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 18000);
   }
   function brkNotify(mins) {
@@ -1489,7 +1502,7 @@
     w.addEventListener("hashchange", pathH); if (location.hash === "#path") { setTimeout(pathH, 400); setTimeout(pathH, 1200); }
   }
   var UI = U();
-  w.HomePath = { inlineHref: inlineHref, learnHref: learnHref, embUrl: embUrl, bidiT: bidiT, openSheet: openSheet, closeSheet: closeSheet, carryOf: carryOf, carryMerge: carryMerge, carryTag: carryTag, carryClean: carryClean, rank: rank, busOn: busOn, todayNow: todayNow, lessonsNow: lessonsNow, remHtml: remHtml, pathHtml: pathHtml, buildAll: buildAll, ORDER: ORDER, allSteps: allSteps, doneLast: doneLast, isDoneS: isDoneS, ruleNow: ruleNow, evHits: evHits, shCheck: shCheck, RULE: RULE, sugHtml: sugHtml, SUGK: SUGK, build: build, plan: plan, isDone: isDone, refreshDone: refreshDone, merge: merge, skey: skey, usePick: usePick, weakPick: weakPick, classNewest: classNewest, afterClass: afterClass, openDuel: openDuel, ctAdd: ctAdd, ctToggle: ctToggle, ctDel: ctDel, ctLoad: ctLoad, ctMerge: ctMerge, snoozeAdd: snoozeAdd, snoozeClear: snoozeClear, snoozeMap: snoozeMap, V: V, MAXS: MAXS, MINS: MINS, ALL: UI.ALL, SUBJ: SUBJ, KEY: PK, AKEY: AK, setAvatar: UI.setAvatar, avUrl: UI.avUrl, AVN: UI.AVN, shrink: UI.shrink, texts: texts, greet: greet, open: UI.open, picker: UI.picker, close: UI.close };
+  w.HomePath = { inlineHref: inlineHref, learnHref: learnHref, embUrl: embUrl, bidiT: bidiT, openSheet: openSheet, closeSheet: closeSheet, carryOf: carryOf, carryMerge: carryMerge, carryTag: carryTag, carryClean: carryClean, rank: rank, busOn: busOn, todayNow: todayNow, lessonsNow: lessonsNow, remHtml: remHtml, starterHtml: starterHtml, isNewbie: isNewbie, pathHtml: pathHtml, buildAll: buildAll, ORDER: ORDER, allSteps: allSteps, doneLast: doneLast, isDoneS: isDoneS, ruleNow: ruleNow, evHits: evHits, shCheck: shCheck, RULE: RULE, sugHtml: sugHtml, SUGK: SUGK, build: build, plan: plan, isDone: isDone, refreshDone: refreshDone, merge: merge, skey: skey, usePick: usePick, weakPick: weakPick, classNewest: classNewest, afterClass: afterClass, openDuel: openDuel, ctAdd: ctAdd, ctToggle: ctToggle, ctDel: ctDel, ctLoad: ctLoad, ctMerge: ctMerge, snoozeAdd: snoozeAdd, snoozeClear: snoozeClear, snoozeMap: snoozeMap, V: V, MAXS: MAXS, MINS: MINS, ALL: UI.ALL, SUBJ: SUBJ, KEY: PK, AKEY: AK, setAvatar: UI.setAvatar, avUrl: UI.avUrl, AVN: UI.AVN, shrink: UI.shrink, texts: texts, greet: greet, open: UI.open, picker: UI.picker, close: UI.close };
   if (!d || !d.getElementById) return;
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", function () { setTimeout(init, 0); }); else setTimeout(init, 0);
 })(typeof window !== "undefined" ? window : this, typeof document !== "undefined" ? document : null);

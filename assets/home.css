@@ -248,3 +248,22 @@ html.nzshon,html.nzshon body{overflow:hidden}
 .hzsnz-btn{flex:0 0 auto;align-self:center;width:34px;height:34px;border-radius:50%;border:1px solid var(--hzedge);background:var(--hzbox);color:var(--hzmut);font-size:13px;display:grid;place-items:center;padding:0;opacity:.75;transition:opacity .15s,transform .15s}
 .hzsnz-btn:hover,.hzsnz-btn:active{opacity:1;transform:scale(.95)}
 .hzsnz-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 2px 4px;padding:8px 12px;border-radius:14px;background:var(--hzbox);border:1px dashed var(--hzedge);font-size:12.5px;font-weight:700;color:var(--hzmut)}
+
+/* ---- Dec 29 2026: «المزيد» = the same 5-group accordion as «كل شي بالموقع» (≤ 8 links, state in nursin_menu_v1), and the new-visitor starter ---- */
+.hz .hzfolds{margin-top:2px}
+.hz .hzfolds .it{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;color:var(--hzink);text-decoration:none;background:none;border:0;padding:0;font:inherit;cursor:pointer;min-width:0}
+.hz .hzfolds .it .ie{position:relative;width:58px;height:48px;border-radius:17px;display:grid;place-items:center;font-size:22px;background:var(--hzbox);border:1px solid var(--hzedge);box-shadow:inset 0 1px 0 var(--hzhi)}
+.hz .hzfolds .it b{font-size:12px;font-weight:700;line-height:1.3;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hz .hzfolds .it em{position:absolute;top:-7px;inset-inline-end:-9px;font:800 10px/1 "Cairo",sans-serif;font-style:normal;background:#fb923c;color:#2a1102;padding:3px 6px;border-radius:99px}
+.hz .hzfolds .it.hl .ie{border-color:color-mix(in srgb,var(--hzacc) 50%,transparent);background:linear-gradient(145deg,color-mix(in srgb,var(--hzacc) 30%,transparent),var(--hzbox))}
+.hz .hzfolds .it.here .ie{border-color:var(--hzacc);box-shadow:0 0 0 3px var(--hzaccsoft)}
+.hz .hzxplw{margin:0 0 10px}
+.hzstart{margin:0 0 12px;padding:12px 13px;border-radius:22px;background:var(--hzbox);border:1px solid var(--hzedge);box-shadow:inset 0 1px 0 var(--hzhi),0 4px 14px rgba(0,0,0,.05)}
+.hzstart h3{margin:0 0 2px!important;padding:0!important;border:0!important;background:none!important;font-size:15px;font-weight:900;color:var(--hzink);line-height:1.4}
+.hzstart p{margin:0 0 9px!important;font-size:12.5px;color:var(--hzmut);font-weight:600;line-height:1.5}
+.hzstart .hzstartbtn{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:99px;background:linear-gradient(135deg,var(--hzacc2),var(--hzacc));color:#fff!important;font-weight:900;font-size:14.5px;text-decoration:none;box-shadow:0 6px 16px color-mix(in srgb,var(--hzacc) 32%,transparent);touch-action:manipulation}
+.hzstart .hzstartm{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:9px}
+.hzstart .hzstartm a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 4px;border-radius:15px;background:var(--hzbg);border:1px solid var(--hzedge);color:var(--hzink)!important;text-decoration:none;min-width:0;font-size:12px;font-weight:800;text-align:center;touch-action:manipulation}
+.hzstart .hzstartm a .e{font-size:20px;line-height:1.1}
+.hzstart .hzstartm a b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:800}
+html[data-theme=night] .hzstart{background:rgba(15,23,42,.72)}
