@@ -42,11 +42,11 @@
     { k: "comm", p: "community.html", e: "🏘️", ar: "صحة المجتمع", fr: "Santé comm.", s: ["comm"], g: "linear-gradient(160deg,#38bdf8,#075985)" },
     { k: "prev", p: "preventive.html", e: "🛡️", ar: "الصحة الوقائية", fr: "Santé préventive", s: ["prev"], g: "linear-gradient(160deg,#14b8a6,#115e59)" },
     { k: "hemato", p: "hemato.html", e: "🩸", ar: "أمراض الدم", fr: "Hématologie", s: ["hemato"], g: "linear-gradient(160deg,#ef4444,#991b1b)" },
-    { k: "endo", p: "endo.html", e: "🩺", ar: "الغدد والسكري", fr: "Endocrinologie", s: ["endo"], g: "linear-gradient(160deg,#c084fc,#6b21a8)" },
+    { k: "endo", p: "endo.html", e: "🩺", ar: "الغدد الصمّ والسكري", fr: "Endocrinologie", s: ["endo"], g: "linear-gradient(160deg,#c084fc,#6b21a8)" },
     { k: "law", p: "law.html", e: "⚖️", ar: "القانون", fr: "Législation", s: ["law"], g: "linear-gradient(160deg,#c4b5fd,#5b21b6)" },
     { k: "mgmt", p: "mgmt.html", e: "🏢", ar: "الإدارة", fr: "Management", s: ["mgmt"], g: "linear-gradient(160deg,#fdba74,#c2410c)" },
-    { k: "quality", p: "quality.html", e: "✅", ar: "الجودة", fr: "Qualité", s: ["quality"], g: "linear-gradient(160deg,#6ee7b7,#047857)" },
-    { k: "3d", p: "3d.html", e: "🧊", ar: "التشريح 3D", fr: "Anatomie 3D", s: [], g: "linear-gradient(160deg,#94a3b8,#334155)" }
+    { k: "quality", p: "quality.html", e: "✅", ar: "الجودة والاعتماد", fr: "Qualité", s: ["quality"], g: "linear-gradient(160deg,#6ee7b7,#047857)" },
+    { k: "3d", p: "3d.html", e: "🧊", ar: "المجسّمات 3D", fr: "Anatomie 3D", s: [], g: "linear-gradient(160deg,#94a3b8,#334155)" }
   ];
 
   /* ---------------- «مسار اليوم» = the whole day (Abdullah, Oct 31 2026 7:48–7:49 PM, voice: «بدي كمان ان الاستاذ عثمان يكون من ضمن
@@ -1030,7 +1030,7 @@
       '<a class="hzv2-qbtn" href="ward.html">🏥 <span>' + T("محطة التمريض الذكية", "Unité de soins") + '</span></a>' +
       '<a class="hzv2-qbtn" href="mindmap.html">🗺️ <span>' + T("الخرائط الذهنية", "Cartes mentales") + '</span></a>' +
       '<a class="hzv2-qbtn" href="podcast.html">🎙️ <span>' + T("البودكاست الصوتي", "Podcast") + '</span></a>' +
-      '<a class="hzv2-qbtn" href="3d.html">🧊 <span>' + T("التشريح 3D", "Anatomie 3D") + '</span></a>' +
+      '<a class="hzv2-qbtn" href="3d.html">🧊 <span>' + T("المجسّمات 3D", "Anatomie 3D") + '</span></a>' +
       '<a class="hzv2-qbtn" href="discuss.html">💬 <span>' + T("نقاش الطلاب", "Discussion") + '</span></a>' +
       '<a class="hzv2-qbtn" href="games.html">🎮 <span>' + T("ألعاب مراجعة", "Jeux") + '</span></a>' +
       '<a class="hzv2-qbtn" href="notes.html">📒 <span>' + T("ملاحظاتي", "Mes notes") + '</span></a>' +

@@ -70,17 +70,19 @@
       ".hmg .hmgb > *{margin:0}" +
       "body.hm-pending #trio-mob-root{opacity:0}" +
       ".hmquick{display:flex;gap:7px;margin:10px 0 2px;flex-wrap:wrap}" +
-      ".hmquick a{flex:1;min-width:0;text-align:center;text-decoration:none;font-size:12px;font-weight:800;color:#115e59;background:#fff;border:1px solid rgba(15,118,110,.18);border-radius:999px;padding:7px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}";
+      ".hmquick a{flex:1;min-width:0;text-align:center;text-decoration:none;font-size:12px;font-weight:800;color:#115e59;background:#fff;border:1px solid rgba(15,118,110,.18);border-radius:999px;padding:7px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      /* the tools row is already in #hmquick — hide the duplicate link inside the tray */
+      ".hmtools{display:none!important}";
     (d.head || d.documentElement).appendChild(s);
   }
   function apply() {
     css();
-    quickUI();
     rxUI();
-    pathUI();
-    levelUI();
     var box = d.getElementById("trio-mob-root");
     if (!box) { done(); return; }
+    quickUI();
+    pathUI();
+    levelUI();
     if (box.querySelector(".hmtray")) { toolsLink(box); syncSubsLink(); done(); return; }
     var groups = [];
     GROUPS.forEach(function (g) {
@@ -124,7 +126,7 @@
   function done() { d.body.classList.remove("hm-pending"); }
   /* the 3 stations above everything: level · tools · my memory */
   function quickUI() {
-    var box = d.getElementById("trio-mob-root") || d.getElementById("hz"); if (!box || d.getElementById("hmquick")) return;
+    var box = d.getElementById("trio-mob-root"); if (!box || d.getElementById("hmquick")) return;
     var motive = d.createElement("div");
     motive.className = "hmmotive";
     motive.style.cssText = "background:linear-gradient(135deg,#0f766e,#115e59);color:#fff;padding:12px 14px;border-radius:18px;font-size:12.5px;font-weight:700;margin:8px 0;box-shadow:0 8px 22px rgba(15,118,110,.28)";

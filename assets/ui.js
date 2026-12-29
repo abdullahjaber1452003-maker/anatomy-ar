@@ -1,7 +1,7 @@
 /* 🫧 nursin UI shell — the «Liquid Glass» design on EVERY page (Abdullah, Oct 31 2026 6:45 AM: «المفروض هيدا الشي يتم على الكل… بس افقس
    على الاستاذ عثمان بترجع بيطلعلي الشكل القديم… بدنا هالشي يتم كل النظام»). Loaded on all pages (before home.js on the home page).
-     ① the floating glass pill nav: الرئيسية · Reels · raised «نتناقش» · المواد · أنا, with the sliding glass bubble on the CURRENT page's tab
-        (lesson pages → المواد, the tutor → the raised button, everything else → «الكل»). It hides while scrolling down and comes back on the
+     ① the floating glass pill nav: الرئيسية · Reels · raised «المحادثات» · التقدّم · أنا, with the sliding glass bubble on the CURRENT page's tab
+        (Reels → Reels, chat → المحادثات, level/hifzi → التقدّم, me → أنا, lesson pages → الرئيسية, everything else → no lit tab). It hides while scrolling down and comes back on the
         way up, and stays away during an active quiz / game / live round, flashcards, a patient case, the search and while typing.
      ② the compact glass header on inner pages: back (RTL ›) · page title · the page's own buttons (🔎, ✅ goals, 🔔, دخول) · the avatar,
         which opens the same picker as the home. The old ☰ «المزيد» items live in «الكل» (theme, language, notifications, install, admin).
@@ -22,22 +22,22 @@
   function N() { return w.Nursin || {}; }
   function reduced() { try { return w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
 
-  /* ---------------- every page: its title, its nav tab (0 home · 1 subjects · 2 Osman · 3 حفظي · 4 «الكل»), where «back» goes ---------------- */
+  /* ---------------- every page: its title, its nav tab (0 home · 1 Reels · 2 المحادثات · 3 التقدّم · 4 me), where «back» goes ---------------- */
   var PAGES = {
     "index.html": ["🏠", "الرئيسية", "Accueil", 0], "reels.html": ["🎬", "Reels", "Reels", 1], "medsurg.html": ["🏥", "Med-Surg", "Med-Surg", 1], "cardio.html": ["🫀", "القلب", "Cardiologie", 1, "medsurg.html"],
     "neuro.html": ["🧠", "الأعصاب", "Neurologie", 1, "medsurg.html"], "henderson.html": ["🧩", "Henderson", "Henderson", 1, "medsurg.html"], "rea.html": ["🚑", "الإنعاش", "Réanimation", 1],
     "pharma.html": ["💊", "الأدوية", "Pharmacologie", 1], "law.html": ["⚖️", "القانون", "Législation", 1], "mgmt.html": ["🏢", "الإدارة", "Management", 1],
-    "quality.html": ["✅", "الجودة", "Qualité", 1], "geri.html": ["👴", "الشيخوخة", "Gériatrie", 1], "preventive.html": ["🛡️", "الصحة الوقائية", "Santé préventive", 1], "hemato.html": ["🩸", "أمراض الدم", "Hématologie", 1], "community.html": ["🏘️", "صحة المجتمع", "Santé communautaire", 1],
-    "3d.html": ["🧊", "التشريح 3D", "Anatomie 3D", 1], "mindmap.html": ["🗺️", "الخرائط الذهنية", "Cartes mentales", 1], "discuss.html": ["💬", "نقاش", "Discussion", 1], "learn.html": ["📖", "وضع التعلّم", "Mode apprentissage", 1], "ward.html": ["🏥", "محطة التمريض الذكية", "Station infirmière", 4], "tutor.html": ["👨‍🏫", "الأستاذ عثمان", "Professeur Osman", 4], "hifzi.html": ["🗺️", "حفظي", "Ma mémoire", 3],
+    "quality.html": ["✅", "الجودة والاعتماد", "Qualité", 1], "geri.html": ["👴", "الشيخوخة", "Gériatrie", 1], "preventive.html": ["🛡️", "الصحة الوقائية", "Santé préventive", 1], "hemato.html": ["🩸", "أمراض الدم", "Hématologie", 1], "community.html": ["🏘️", "صحة المجتمع", "Santé communautaire", 1],
+    "3d.html": ["🧊", "المجسّمات 3D", "Anatomie 3D", 1], "mindmap.html": ["🗺️", "الخرائط الذهنية", "Cartes mentales", 1], "discuss.html": ["💬", "نقاش", "Discussion", 1], "learn.html": ["📖", "وضع التعلّم", "Mode apprentissage", 1], "ward.html": ["🏥", "محطة التمريض الذكية", "Station infirmière", 4], "tutor.html": ["👨‍🏫", "الأستاذ عثمان", "Professeur Osman", 4], "hifzi.html": ["🗺️", "حفظي", "Ma mémoire", 3],
     "quiz.html": ["⚡", "الكويز", "Quiz", 4], "exams.html": ["📅", "الامتحانات", "Examens", 4], "midterm.html": ["🎯", "امتحان الفصل", "Examen de mi-semestre", 4], "games.html": ["🎮", "الألعاب", "Jeux", 4], "live.html": ["🔴", "تحدّي لايف", "Défi live", 4],
-    "friends.html": ["👥", "أصحابي", "Amis", 4], "chat.html": ["💬", "تعالوا نتناقش", "On discute", 2], "classes.html": ["🏫", "صفّي", "Ma classe", 4], "notes.html": ["📒", "ملاحظاتي", "Mes notes", 4], "highlights.html": ["🖍️", "تعليماتي", "Mes surlignages", 4], "suggest.html": ["🛠️", "اقتراحاتك", "Tes idées", 4], "homework.html": ["📌", "الوظائف", "Devoirs", 4],
-    "me.html": ["👤", "أنا", "Moi", 4], "about.html": ["ℹ️", "من نحن", "À propos", 4], "privacy.html": ["🔒", "الخصوصية", "Confidentialité", 4], "credits.html": ["📜", "المصادر", "Sources", 4],
+    "friends.html": ["👥", "أصحابي", "Amis", 4], "chat.html": ["💬", "المحادثات", "Discussions", 2], "classes.html": ["🏫", "الصفوف", "Classes", 4], "notes.html": ["📒", "ملاحظاتي", "Mes notes", 4], "highlights.html": ["🖍️", "تعليماتي", "Mes surlignages", 4], "suggest.html": ["🛠️", "اقتراحاتك", "Tes idées", 4], "homework.html": ["📌", "الوظائف", "Devoirs", 4],
+    "me.html": ["👤", "أنا", "Moi", 4], "about.html": ["ℹ️", "من نحن", "À propos", 4], "privacy.html": ["🔒", "سياسة الخصوصية", "Confidentialité", 4], "credits.html": ["📜", "المصادر والتراخيص", "Sources", 4],
     "admin.html": ["⚙️", "لوحة الأدمن", "Admin", 4], "404.html": ["🧭", "الصفحة مش موجودة", "Page introuvable", 4],
     "calls.html": ["📞", "سجل المكالمات", "Historique d'appels", 4], "comics.html": ["🎨", "كوميكس الدروس", "BD des leçons", 4], "deep.html": ["🎓", "شرح معمّق", "Explication approfondie", 4], "endo.html": ["🩺", "الغدد الصمّ والسكري", "Endocrinologie", 1],
-    "exam-prep.html": ["🧾", "خطة الامتحان والمصحّح", "Plan d'examen", 4], "level.html": ["🎯", "مستواك", "Ton niveau", 4], "lt-exams.html": ["📜", "دورات LT الرسمية", "LT officiel", 4], "photo-lesson.html": ["📸", "درس من صورة", "Leçon en photo", 4],
-    "plan.html": ["👨‍🏫", "خطة عثمان", "Plan d'Osman", 4], "podcast.html": ["🎙️", "بودكاست", "Podcast", 4], "study-buddy.html": ["🌍", "شريك الدراسة لايف", "Étudier ensemble", 4], "tools.html": ["🧩", "أدوات التعلّم", "Outils d'étude", 4]
+    "exam-prep.html": ["🧾", "خطة الامتحان والمصحّح", "Plan d'examen", 4], "level.html": ["🎯", "التقدّم", "Progrès", 3], "lt-exams.html": ["📜", "دورات LT الرسمية", "LT officiel", 4], "photo-lesson.html": ["📸", "درس من صورة", "Leçon en photo", 4],
+    "plan.html": ["👨‍🏫", "خطة عثمان", "Plan d'Osman", 4], "podcast.html": ["🎙️", "البودكاست", "Podcast", 4], "study-buddy.html": ["🌍", "شريك الدراسة لايف", "Étudier ensemble", 4], "tools.html": ["🧩", "أدوات التعلّم", "Outils d'étude", 4]
   };
-  function navTab() { var t = info().tab; return t === 1 && page !== "reels.html" ? -1 : t; }   // 🎬 30s: slot 1 is Reels now — lesson pages light no tab
+  function navTab() { var t = info().tab; if (t === 0) return 0; if (t === 1) return page === "reels.html" ? 1 : 0; if (t === 2 || t === 3) return t; return page === "me.html" ? 4 : -1; }
   function info(p) { var x = PAGES[p || page] || ["📄", "nursin", "nursin", 4]; return { e: x[0], ar: x[1], fr: x[2], tab: x[3], up: x[4] || "index.html" }; }
 
   /* ---------------- «الكل»: every page of the site (tests check none is missing) — [href, emoji, ar, fr, badge-key] ----------------
@@ -50,10 +50,10 @@
       ["medsurg.html", "🏥", "Med-Surg", "Med-Surg"], ["cardio.html", "🫀", "القلب", "Cardio"], ["neuro.html", "🧠", "الأعصاب", "Neuro"],
       ["henderson.html", "🧩", "Henderson", "Henderson"], ["medsurg.html#iv", "💉", "التسريب", "Perfusion"], ["rea.html", "🚑", "الإنعاش", "Réa"],
       ["pharma.html", "💊", "الأدوية", "Pharmaco"], ["law.html", "⚖️", "القانون", "Législation"], ["mgmt.html", "🏢", "الإدارة", "Management"],
-      ["quality.html", "✅", "الجودة", "Qualité"], ["geri.html", "👴", "الشيخوخة", "Gériatrie"], ["preventive.html", "🛡️", "الصحة الوقائية", "Préventive"], ["hemato.html", "🩸", "أمراض الدم", "Hémato"], ["endo.html", "🩺", "الغدد الصمّ والسكري", "Endocrinologie"], ["community.html", "🏘️", "صحة المجتمع", "Santé comm."]] },
+      ["quality.html", "✅", "الجودة والاعتماد", "Qualité"], ["geri.html", "👴", "الشيخوخة", "Gériatrie"], ["preventive.html", "🛡️", "الصحة الوقائية", "Préventive"], ["hemato.html", "🩸", "أمراض الدم", "Hémato"], ["endo.html", "🩺", "الغدد الصمّ والسكري", "Endocrinologie"], ["community.html", "🏘️", "صحة المجتمع", "Santé comm."]] },
     { k: "study", e: "🧠", ar: "أدوات التعلّم", fr: "Outils d'étude", items: [
-      ["ward.html", "🏥", "محطة التمريض الذكية", "Station infirmière", "nw"], ["tutor.html", "👨‍🏫", "الأستاذ عثمان", "Prof. Osman"],["study-buddy.html", "🌍", "شريك الدراسة", "Étudier ensemble"],  ["reels.html", "🎬", "Reels", "Reels"],["podcast.html", "🎙️", "البودكاست", "Podcast"], ["calls.html", "📞", "سجلّ المكالمات", "Historique d'appels"], ["comics.html", "🎨", "كوميكس الدروس", "BD des leçons"], ["deep.html", "🎓", "شرح معمّق", "Explication approfondie"], ["level.html", "🎯", "مستواك", "Ton niveau"], ["plan.html", "👨‍🏫", "خطة عثمان", "Plan d'Osman"], ["tools.html", "🧩", "أدوات التعلّم", "Outils d'étude"],  ["mindmap.html", "🗺️", "الخرائط الذهنية", "Cartes mentales"], ["discuss.html", "💬", "نقاش", "Discussion"], ["learn.html", "📖", "وضع التعلّم", "Mode apprentissage"],["photo-lesson.html", "📸", "درس من صورة", "Leçon en photo"],  ["3d.html", "🧊", "التشريح 3D", "Anatomie 3D"], ["quiz.html", "⚡", "كويز", "Quiz"],
-      ["midterm.html", "🎯", "امتحانات الفصل 14–28/11", "Examens 14–28/11"], ["exams.html", "📅", "الامتحانات", "Examens"],["exam-prep.html", "🧾", "خطة الامتحان والمصحّح", "Plan d'examen"], ["lt-exams.html", "📜", "دورات LT الرسمية", "LT officiel"],  ["homework.html", "📌", "الوظائف", "Devoirs", "hw"],
+      ["ward.html", "🏥", "محطة التمريض الذكية", "Station infirmière", "nw"], ["tutor.html", "👨‍🏫", "الأستاذ عثمان", "Prof. Osman"],["study-buddy.html", "🌍", "شريك الدراسة لايف", "Étudier ensemble"],  ["reels.html", "🎬", "Reels", "Reels"],["podcast.html", "🎙️", "البودكاست", "Podcast"], ["calls.html", "📞", "سجل المكالمات", "Historique d'appels"], ["comics.html", "🎨", "كوميكس الدروس", "BD des leçons"], ["deep.html", "🎓", "شرح معمّق", "Explication approfondie"], ["level.html", "🎯", "التقدّم", "Progrès"], ["plan.html", "👨‍🏫", "خطة عثمان", "Plan d'Osman"], ["tools.html", "🧩", "أدوات التعلّم", "Outils d'étude"],  ["mindmap.html", "🗺️", "الخرائط الذهنية", "Cartes mentales"], ["discuss.html", "💬", "نقاش", "Discussion"], ["learn.html", "📖", "وضع التعلّم", "Mode apprentissage"],["photo-lesson.html", "📸", "درس من صورة", "Leçon en photo"],  ["3d.html", "🧊", "المجسّمات 3D", "Anatomie 3D"], ["quiz.html", "⚡", "الكويز", "Quiz"],
+      ["midterm.html", "🎯", "امتحان الفصل", "Examen de mi-semestre"], ["exams.html", "📅", "الامتحانات", "Examens"],["exam-prep.html", "🧾", "خطة الامتحان والمصحّح", "Plan d'examen"], ["lt-exams.html", "📜", "دورات LT الرسمية", "LT officiel"],  ["homework.html", "📌", "الوظائف", "Devoirs", "hw"],
       ["games.html", "🎮", "الألعاب", "Jeux"], ["games.html#live", "🔴", "حالة لايف", "Cas en direct", "nw"], ["games.html#room", "🏥", "غرفة الطوارئ", "Salle d'urgence", "nw"], ["games.html#mil", "🏆", "مين بدو يربح المليون؟", "Qui veut gagner des millions ?", "nw"], ["hifzi.html#caselog", "📒", "سجل حالاتي", "Carnet de cas", "nw"],
       ["quiz.html?t=review", "🔁", "مراجعة اليوم", "Révision", "due"], ["quiz.html?t=mixed", "🗓️", "الأسبوعي", "Hebdo", "wex"],
       ["#case", "🩺", "حالة مريض", "Cas clinique"], ["quiz.html#weak", "🎯", "نقاط ضعفك", "Points faibles"], ["hifzi.html", "🗺️", "حفظي", "Ma mémoire"],
@@ -63,14 +63,14 @@
       ["notes.html", "📒", "ملاحظاتي", "Mes notes"], ["highlights.html", "🖍️", "تعليماتي", "Mes surlignages"], ["#pen", "🖊️", "وضع القلم", "Mode stylo", "pen"],
       ["#goals", "🧭", "مسار اليوم", "Parcours du jour"], ["#search", "🔎", "دوّر", "Chercher"]] },
     { k: "community", e: "👥", ar: "المجتمع", fr: "Communauté", items: [
-      ["classes.html", "🏫", "صفّي", "Ma classe"], ["classes.html#cdq", "❓", "سؤال اليوم", "Question du jour"], ["friends.html", "👥", "أصحابي", "Amis"],
+      ["classes.html", "🏫", "الصفوف", "Classes"], ["classes.html#cdq", "❓", "سؤال اليوم", "Question du jour"], ["friends.html", "👥", "أصحابي", "Amis"],
       ["#online", "🟢", "مين أونلاين", "En ligne"], ["live.html", "🔴", "تحدّي لايف", "Défi live"], ["index.html#duel", "🏆", "البطولة", "Tournoi"],
-      ["chat.html", "💬", "تعالوا نتناقش", "On discute"], ["suggest.html", "🛠️", "اقتراحاتك", "Tes idées"]] },
+      ["chat.html", "💬", "المحادثات", "Discussions"], ["suggest.html", "🛠️", "اقتراحاتك", "Tes idées"]] },
     { k: "account", e: "👤", ar: "حسابي", fr: "Mon compte", items: [
-      ["me.html", "👤", "أنا والإعدادات", "Moi et réglages"], ["#howto", "❓", "كيف بستعمل", "Comment ça marche"], ["#whatsnew", "🆕", "شو الجديد", "Nouveautés"], ["#avatar", "🧑‍⚕️", "صورتي", "Mon avatar"], ["#name", "✏️", "اسمي", "Mon nom"],
+      ["me.html", "👤", "أنا", "Moi et réglages"], ["#howto", "❓", "كيف بستعمل", "Comment ça marche"], ["#whatsnew", "🆕", "شو الجديد", "Nouveautés"], ["#avatar", "🧑‍⚕️", "صورتي", "Mon avatar"], ["#name", "✏️", "اسمي", "Mon nom"],
       ["#theme", "🎨", "المظهر", "Apparence"], ["#lang", "🇫🇷", "Français / عربي", "عربي / Français"], ["friends.html#fpush", "🔔", "الإشعارات", "Notifications"],
-      ["#install", "📲", "حمّل التطبيق", "Installer l'app"], ["privacy.html", "🔒", "الخصوصية", "Confidentialité"], ["about.html", "ℹ️", "من نحن", "À propos"],
-      ["credits.html", "📜", "المصادر", "Sources"]] }
+      ["#install", "📲", "حمّل التطبيق", "Installer l'app"], ["privacy.html", "🔒", "سياسة الخصوصية", "Confidentialité"], ["about.html", "ℹ️", "من نحن", "À propos"],
+      ["credits.html", "📜", "المصادر والتراخيص", "Sources"]] }
   ];
   var ADMIN = ["admin" + ".html", "🛠️", "لوحة الأدمن", "Admin"];     // shown to the owner only (assets/nav.js did the same in ☰)
   function owner() { var A = w.NursinFB, u = A && A.user; return !!(u && u.email === OWNER && u.emailVerified); }
@@ -305,17 +305,17 @@
     });
     return s;
   }
-  // the account rows under the picker: sign in (signed out) or level + friends, and «أنا والإعدادات»
+  // the account rows under the picker: sign in (signed out) or level + friends, and «أنا»
   function accountHtml() {
     var me = N().me, h = '<div class="uiacc">';
     if (!me) h += '<a class="uirow pri" href="friends.html"><span class="ie" aria-hidden="true">🔐</span><span><b>' + T("سجّل دخول بغوغل", "Connexion avec Google") + "</b><small>" + T("نقاطك، أصحابك وصورتك على كل أجهزتك", "Tes points, tes amis et ton avatar sur tous tes appareils") + "</small></span></a>";
     else {
       var lv = "", P = N().progress; try { if (P) { var g = P(me.points); lv = "Lv " + g.level + " · " + g.points + T(" نقطة", " pts"); } } catch (e) {}
-      h += '<a class="uirow" href="friends.html"><span class="ie" aria-hidden="true">🏆</span><span><b>' + T("أصحابي والليفل", "Amis et niveau") + "</b><small dir=\"auto\">" + esc(lv || T("نقاطك والترتيب", "Tes points et le classement")) + "</small></span></a>";
+      h += '<a class="uirow" href="friends.html"><span class="ie" aria-hidden="true">🏆</span><span><b>' + T("أصحابي", "Amis et niveau") + "</b><small dir=\"auto\">" + esc(lv || T("نقاطك والترتيب", "Tes points et le classement")) + "</small></span></a>";
     }
     var nm = w.NursinName ? w.NursinName.current() : { name: me && me.name };       // ✏️ «غيّر اسمك» (assets/name.js)
     h += '<a class="uirow" href="me.html#ui-name" data-nm-open><span class="ie" aria-hidden="true">✏️</span><span><b>' + T("غيّر اسمك", "Changer ton nom") + "</b><small dir=\"auto\">" + (nm && nm.name ? esc(nm.name) : T("الاسم يلي بيبيّن بالموقع", "Le nom affiché sur le site")) + "</small></span></a>";
-    h += '<a class="uirow" href="me.html"><span class="ie" aria-hidden="true">👤</span><span><b>' + T("أنا والإعدادات", "Moi et réglages") + "</b><small>" + T("السلسلة، البومودورو، المظهر، الإشعارات", "Série, pomodoro, apparence, notifications") + "</small></span></a>";
+    h += '<a class="uirow" href="me.html"><span class="ie" aria-hidden="true">👤</span><span><b>' + T("أنا", "Moi et réglages") + "</b><small>" + T("السلسلة، البومودورو، المظهر، الإشعارات", "Série, pomodoro, apparence, notifications") + "</small></span></a>";
     return h + "</div>";
   }
   function picker(from) {
@@ -378,7 +378,7 @@
     return '<nav class="hznav" aria-label="' + T("التنقّل", "Navigation") + '"><span class="hzblob" aria-hidden="true"></span>' +
       '<a class="hzt" href="index.html" data-t="0"' + cur(0) + '><span class="g" aria-hidden="true">🏠</span><span>' + T("الرئيسية", "Accueil") + "</span></a>" +
       '<a class="hzt" href="reels.html" data-t="1"' + cur(1) + '><span class="g" aria-hidden="true">🎬</span><span>Reels</span></a>' +   // 🎬 30s: Reels in the old «المواد» slot (subjects: the home's «📚 المواد» chip / «الكل»)
-      '<a class="hzmid' + (tab === 2 ? " on" : "") + '" href="chat.html" aria-label="' + T("تعالوا نتناقش", "On discute") + '"' + cur(2) + '><span class="g" aria-hidden="true">💬</span><span>' + T("نتناقش", "Discuter") + "</span></a>" +
+      '<a class="hzmid' + (tab === 2 ? " on" : "") + '" href="chat.html" aria-label="' + T("المحادثات", "Discussions") + '"' + cur(2) + '><span class="g" aria-hidden="true">💬</span><span>' + T("المحادثات", "Discussions") + "</span></a>" +
       '<a class="hzt" href="level.html" data-t="3"' + cur(3) + '><span class="g" aria-hidden="true">🎯</span><span>' + T("التقدّم", "Progrès") + "</span></a>" +
       '<a class="hzt" href="me.html" data-t="4"' + cur(4) + '><span class="g" aria-hidden="true">👤</span><span>' + T("أنا", "Moi") + "</span></a></nav>";
   }
@@ -474,9 +474,9 @@
   var DKMAIN = [["index.html", "🏠", "الرئيسية", "Accueil"], ["ward.html", "🏥", "محطة التمريض", "Station infirmière"], ["reels.html", "🎬", "Reels", "Reels"], ["learn.html", "📖", "التعلّم والإتقان", "Apprentissage"],
     ["learn.html?mode=smart", "🧠", "المختبر الذكي", "Labo intelligent"], ["learn.html?mode=daily", "🎭", "تحدّي اليوم", "Défi du jour"], ["learn.html?mode=weekly", "📅", "دورة الأسبوع LT", "Session hebdo"],
     ["lt-exams.html", "📜", "دورات شهادة LT", "Annales LT"], ["exam-prep.html", "📝", "خطة الامتحان /20", "Plan /20"],
-    ["chat.html", "💬", "تعالوا نتناقش", "On discute"], ["tutor.html", "👨‍🏫", "الأستاذ عثمان", "Prof. Osman"], ["mindmap.html", "🗺️", "الخرائط الذهنية", "Cartes mentales"], ["discuss.html", "💬", "نقاش", "Discussion"],
+    ["chat.html", "💬", "المحادثات", "Discussions"], ["tutor.html", "👨‍🏫", "الأستاذ عثمان", "Prof. Osman"], ["mindmap.html", "🗺️", "الخرائط الذهنية", "Cartes mentales"], ["discuss.html", "💬", "نقاش", "Discussion"],
     ["quiz.html", "⚡", "كويز", "Quiz"], ["quiz.html?t=review", "🔁", "مراجعة اليوم", "Révision"], ["midterm.html", "🎯", "امتحان الفصل", "Examen"],
-    ["classes.html", "🏫", "معهد الزهراء لايف", "Classe en direct"], ["games.html", "🎮", "الألعاب", "Jeux"], ["games.html#live", "🔴", "حالة لايف", "Cas en direct"], ["notes.html", "📒", "ملاحظاتي", "Mes notes"], ["friends.html", "👥", "أصحابي", "Amis"]];
+    ["classes.html", "🏫", "الصفوف", "Classes"], ["games.html", "🎮", "الألعاب", "Jeux"], ["games.html#live", "🔴", "حالة لايف", "Cas en direct"], ["notes.html", "📒", "ملاحظاتي", "Mes notes"], ["friends.html", "👥", "أصحابي", "Amis"]];
   /* 🎬 30t (Abdullah, Nov 8 2026 2:27 PM: «ليش ما موجود كمان لل pc لل mac؟»): «🎬 Reels» in the side navigation right after الرئيسية,
      as in the phone bar (it lights on reels.html); the subjects list under «📚 المواد» stays. */
   function dkItem(it) {
@@ -490,7 +490,7 @@
     h += '<p class="dkh">📚 ' + esc(T("المواد", "Matières")) + "</p>";
     ALL[0].items.forEach(function (it) { h += dkItem(it); });
     h += '<div class="dkft"><button class="dki" type="button" data-hz="all"><span class="ie" aria-hidden="true">☰</span><span>' + esc(T("كل شي", "Tout")) + "</span></button>" +
-      '<a class="dki" href="me.html"><span class="ie" aria-hidden="true">👤</span><span>' + esc(T("أنا والإعدادات", "Moi et réglages")) + "</span></a></div>";
+      '<a class="dki" href="me.html"><span class="ie" aria-hidden="true">👤</span><span>' + esc(T("أنا", "Moi et réglages")) + "</span></a></div>";
     dkSide = d.createElement("aside"); dkSide.className = "hzside"; dkSide.setAttribute("aria-label", T("التنقّل", "Navigation")); dkSide.innerHTML = h;
     d.body.appendChild(dkSide);
   }

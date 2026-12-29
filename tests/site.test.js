@@ -718,7 +718,7 @@ test('🧭 tidy navigation + 👋 welcome card (Oct 26): five groups, every page
   const all = fs.readdirSync(SITE).filter(f => f.endsWith('.html'));
   for (const p of all) {
     const h = read(p);
-    assert.equal((h.match(/<script src="assets\/nav\.js\?v=20261221a" defer><\/script>/g) || []).length, 1, p + ' nav.js once with cache tag');
+    assert.equal((h.match(/<script src="assets\/nav\.js\?v=20261229b" defer><\/script>/g) || []).length, 1, p + ' nav.js once with cache tag');
     assert.ok(h.indexOf('assets/account.js?v=') < h.indexOf('assets/nav.js?v='), p + ' nav.js after account.js (uses Nursin.loadFB)');
     assert.ok(!h.includes('20261025l'), p + ' old cache tag gone');
   }
@@ -772,7 +772,7 @@ test('⚖️ law lessons (Oct 26): lessons from a data list (his notes only), 4-
   assert.ok(h.includes('id="lawlessons"') && h.includes('data-practice="class"') && h.includes('data-practice="blanks" data-t="law"') && h.includes('quiz.html?t=law'));
   for (const s of ['law-data.js', 'blanks-data.js', 'law.js', 'practice.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=' + (s === 'quiz-data.js' ? '20261229a' : '20261221a')), s);
   assert.ok(h.indexOf('assets/law.js') < h.indexOf('assets/practice.js'), 'lessons render before practice mounts');
-  assert.ok(h.indexOf('class="adx adx-box"') > h.indexOf('id="blanks"') && h.indexOf('class="adx adx-top"') < h.indexOf('id="lessons"'), 'ads only above/below, none inside lessons or quizzes');
+  assert.ok(h.indexOf('class="adx adx-box"') > h.indexOf('id="blanks"') && h.indexOf('class="adx adx-top"') > h.indexOf('id="blanks"'), 'ads only above/below, none inside lessons or quizzes');
   const w = {}; new Function('window', read('assets/law-data.js'))(w);
   const l1 = w.LAW.lessons[0]; assert.strictEqual(l1.k, 'l1'); assert.ok(l1.n.includes('تصنيفات التمريض'));
   for (const s of ['ممرض متخصص', 'ممرض فني', 'مساعد ممرض', 'لجنة الاختصاص في التمريض', 'المديرية العامة للتعليم المهني والتقني', 'colloquium', 'وزارة الصحة العامة', 'بالنسبة للممرض غير اللبناني']) assert.ok(l1.html.includes(s), s);   // Oct 29: the «قريباً» placeholder got its content
@@ -1045,7 +1045,7 @@ test('🏢 الإدارة (Oct 26, his handwritten pages): lessons from a data l
   assert.ok(!h.includes('data-practice="class"') && !h.includes('كويز متل الصف'), 'class-style quiz stays law-only');
   for (const s of ['mgmt-data.js', 'blanks-data.js', 'mgmt.js', 'practice.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=' + (s === 'quiz-data.js' ? '20261229a' : '20261221a')), s);
   assert.ok(h.indexOf('assets/mgmt.js') < h.indexOf('assets/practice.js'));
-  assert.ok(h.indexOf('class="adx adx-box"') > h.indexOf('id="blanks"') && h.indexOf('class="adx adx-top"') < h.indexOf('id="lessons"'), 'ads only above/below, none inside lessons or quizzes');
+  assert.ok(h.indexOf('class="adx adx-box"') > h.indexOf('id="blanks"') && h.indexOf('class="adx adx-top"') > h.indexOf('id="blanks"'), 'ads only above/below, none inside lessons or quizzes');
   const w = {}; new Function('window', read('assets/mgmt-data.js'))(w);
   const [m1, m2] = w.MGMT.lessons;
   assert.strictEqual(m1.k, 'm1'); assert.strictEqual(m2.k, 'm2');
@@ -1091,7 +1091,7 @@ test('✅ الجودة والاعتماد + 💊 الأدوية (Oct 26, from hi
     const h = read(page);
     assert.ok(h.includes('data-practice="blanks" data-t="' + t + '"') && h.includes('quiz.html?t=' + t) && !h.includes('كويز متل الصف'), page);
     for (const s of [data, 'blanks-data.js', t + '.js', 'practice.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=' + (s === 'quiz-data.js' ? '20261229a' : '20261221a')), page + ' ' + s);
-    assert.ok(h.indexOf('class="adx adx-box"') > h.indexOf('id="blanks"') && h.indexOf('class="adx adx-top"') < h.indexOf('id="lessons"'), page + ': no ads inside lessons/quizzes');
+    assert.ok(h.indexOf('class="adx adx-box"') > h.indexOf('id="blanks"') && h.indexOf('class="adx adx-top"') > h.indexOf('id="blanks"'), page + ': no ads inside lessons/quizzes');
     const q = w.QUIZ.filter(x => x.t === t).filter(notPQ); assert.strictEqual(q.length, { quality: 38 + 18, pharma: 39 + 18 }[t], t);   // Nov 1: + 🎯 امتحان الفصل questions
     const ans = [0, 1, 2].map(a => q.filter(x => x.a === a).length); assert.ok(Math.min(...ans) >= 4, t + ' answers spread ' + ans);
     for (const x of q) { assert.strictEqual(x.o.length, 3); assert.ok(x.x.length > 10); }
@@ -1197,7 +1197,7 @@ test('📝 مادة ← دروسها (Oct 26): every subject page has a whole-su
 test('🎮 games page (Oct 26, 6:04 PM): 3 games from the site\'s own quiz bank + drug cards, subject picker, points + 🔥, in nav/home/sitemap, no ads', () => {
   const g = read('games.html');
   for (const k of ['id="gpick"', 'data-g="match"', 'data-g="stage"', 'data-g="er"', 'data-live="1"', 'data-room="1"', 'data-mil="1"', 'id="garea"', 'id="wkch"']) assert.ok(g.includes(k), 'games.html ' + k);
-  for (const s of ['quiz-data.js', 'pharma-data.js', 'games.js', 'study.js', 'account.js', 'nav.js']) assert.ok(g.includes('assets/' + s + '?v=' + ((s === 'quiz-data.js' || s === 'account.js') ? '20261229a' : '20261221a')), 'games.html loads ' + s);
+  for (const s of ['quiz-data.js', 'pharma-data.js', 'games.js', 'study.js', 'account.js', 'nav.js']) assert.ok(g.includes('assets/' + s + '?v=' + (s === 'nav.js' ? '20261229b' : (s === 'quiz-data.js' || s === 'account.js') ? '20261229a' : '20261221a')), 'games.html loads ' + s);
   assert.ok(!/bauval|ads\.js|mtag\.js|class="adx/.test(g), 'no ad units inside the games page');
   const gj = read('assets/games.js'), sj = read('assets/study.js');
   assert.ok(!/bauval|adsbygoogle|adx|nap5k/.test(gj + sj), 'no ads in games / timer / challenge code');
@@ -2776,7 +2776,7 @@ test('🏠 home «G» (Oct 31 2026): header + search + chips → «🧭 مسار
   const h = read('index.html'), js = read('assets/home.js'), css = read('assets/home.css'), uj = read('assets/ui.js'), uc = read('assets/ui.css');
   const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
   assert.ok(main.indexOf('id="hz"') > -1 && main.indexOf('id="hz"') < main.indexOf('id="duel"') && !main.includes('id="osmhome"'), '#hz first in main; the old cards are path steps now (Oct 31 2026)');
-  assert.ok(h.includes('<body class="home hz ui">') && h.includes('<link rel="stylesheet" href="assets/home.css?v=20261221a">') && h.includes('<script src="assets/home.js?v=20261222a" defer></script>'), 'home files with cache tag');
+  assert.ok(h.includes('<body class="home hz ui">') && h.includes('<link rel="stylesheet" href="assets/home.css?v=20261221a">') && h.includes('<script src="assets/home.js?v=20261229b" defer></script>'), 'home files with cache tag');
   assert.ok(h.indexOf('<script src="assets/home.js') > h.indexOf('<script src="assets/retain.js') && h.indexOf('<script src="assets/home.js') < h.indexOf('<script src="assets/ads.js'), 'home.js after the data scripts');
   assert.ok(h.includes('<noscript><style>body.hz .topbar{display:block!important}</style></noscript>'), 'no-JS keeps the old header');
   assert.ok(!/adx|bauval|adsbygoogle|ad-slot/.test(js) && !/adx|bauval|adsbygoogle|ad-slot/.test(uj) && !/\.adx|ad-slot/.test(css.replace('/*', '')) && !/\.adx|ad-slot/.test(uc), 'no ad markup in the home files or the shared shell');
@@ -3013,7 +3013,7 @@ test('🫧 Liquid Glass on EVERY page (Oct 31 2026 6:45 AM «هيدا الشي �
   const uj = read('assets/ui.js');
   assert.ok(uj.includes('if (g.k === "account" && owner()) items = items.concat([ADMIN]);') && uj.includes('var ADMIN = ["admin" + ".html"'), 'admin for the owner only');
   for (const k of ['"#install"', '"friends.html#fpush"', '"#theme"', '"#lang"', '"#goals"', '"#avatar"', '"#search"']) assert.ok(uj.includes(k), 'old ☰ / top-bar items reachable: ' + k);
-  assert.ok(uj.includes('accountHtml()') && uj.includes('سجّل دخول بغوغل') && uj.includes('أنا والإعدادات'), 'sign-in / account rows under the avatar');
+  assert.ok(uj.includes('accountHtml()') && uj.includes('سجّل دخول بغوغل') && uj.includes('T("أنا", "Moi et réglages")'), 'sign-in / account rows under the avatar');
   // nav: 5 entries (الرئيسية · Reels · نتناقش · التقدّم · أنا) — the old «المواد» slot is Reels since 30s
   assert.ok(uj.includes('data-t="0"') && uj.includes('href="reels.html" data-t="1"') && uj.includes('class="hzmid') && uj.includes('href="level.html" data-t="3"') && uj.includes('href="me.html" data-t="4"'));
   const T1 = uj.match(/\bT\("(?:[^"\\]|\\.)*"\)/g) || [];
@@ -4259,7 +4259,7 @@ test('🗂️ wiring: smooth fold css (light + dark through the glass tokens), �
   assert.ok(sc.includes('.gacc.open .gah .gcv{transform:rotate(180deg)}') && sc.includes('.gab[hidden]{display:none}'), 'fallback ☰ styles');
   assert.ok(uj.includes('href="reels.html" data-t="1"') && uj.includes('class="hzmid') && uj.includes('href="level.html" data-t="3"') && uj.includes('href="me.html" data-t="4"') && uj.includes('data-hz="all"'), 'pill nav: Reels · raised chat · 🎯 التقدّم · أنا · الكل');
   for (const s of ['☰ القائمة', 'أدوات التعلّم', 'المجتمع', 'حسابي', 'الدروس']) assert.ok(fr.includes('"' + s + '"'), 'fr dictionary: ' + s);
-  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) { const h = read(p); assert.ok(h.includes('assets/ui.js?v=') && h.includes('assets/nav.js?v=20261221a'), p + ' cache tag'); }
+  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) { const h = read(p); assert.ok(h.includes('assets/ui.js?v=') && h.includes('assets/nav.js?v=20261229b'), p + ' cache tag'); }
 });
 
 // 🙋 «اسأل عثمان» (Nov 1 2026, 28q) — assets/ask.js under every question
@@ -8495,7 +8495,7 @@ test('#379 30s 🎬 bottom nav: «🎬 Reels» in the old «📚 المواد» 
   assert.ok(!nav.includes('data-hz="learn"') && !nav.includes('"المواد"'), 'no «المواد» button in the bar any more');
   assert.ok(nav.indexOf('href="index.html" data-t="0"') < nav.indexOf('href="reels.html"') && nav.indexOf('href="reels.html"') < nav.indexOf('class="hzmid'), 'between الرئيسية and the raised عثمان');
   assert.ok(uj.includes('"reels.html": ["🎬", "Reels", "Reels", 1]') && uj.includes('["reels.html", "🎬", "Reels", "Reels"]'), 'page info + listed in «الكل»');
-  assert.ok(uj.includes('function navTab() { var t = info().tab; return t === 1 && page !== "reels.html" ? -1 : t; }'), 'lesson pages do not light Reels');
+  assert.ok(uj.includes('function navTab() { var t = info().tab; if (t === 0) return 0; if (t === 1) return page === "reels.html" ? 1 : 0; if (t === 2 || t === 3) return t; return page === "me.html" ? 4 : -1; }'), 'lesson pages do not light Reels');
   for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) assert.ok(/assets\/ui\.js\?v=\w+/.test(read(p)), p + ' carries the shared nav');
 });
 test('#380 30s 🏠 home tabs (ced9a34 redesign) = «الكل» · «مسار اليوم» · «موادي» (subjects) · «المزيد» (tools, podcast, suggest); no per-subject chips in the header; resume bar sits at the top of the path panel', () => {

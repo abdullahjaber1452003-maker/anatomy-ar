@@ -177,6 +177,7 @@
   function buildNav() {
     var top = d.querySelector(".topbar"); if (!top || d.querySelector(".gnav")) return;
     d.documentElement.classList.add("jsnav");
+    if (d.body && d.body.classList.contains("ui")) return;   // 🫧 pages with the shared shell (ui.js) use its glass nav — no dead .gnav / ☰ rewrite
     var cur = groupOf(page), h = '<ul class="gul">';
     G.forEach(function (g) {
       var on = cur && cur.k === g.k ? ' aria-current="page"' : "";
