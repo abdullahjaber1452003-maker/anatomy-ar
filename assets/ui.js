@@ -275,10 +275,11 @@
         return '<section class="hzgrp"><h3>' + g.e + " " + T(g.ar, g.fr) + "<small>" + items.length + " " + T("مادة", "matières") + '</small></h3><div class="hzgr">' + items.map(function (it) { return tile(it, b); }).join("") + "</div></section>";
       }).join("") : '<div class="hzfolds">' + ALL.map(function (g, i) { return groupHtml(g, i, b, cur, st); }).join("") + "</div>");
   }
-  // the same five groups as a stand-alone accordion (home «المزيد»): no forced-current group, ≤ 8 links each, ids prefixed
-  function foldsHtml(pre) {
+  // the same groups as a stand-alone accordion (home «المزيد»): no forced-current group, ≤ 8 links each, ids prefixed.
+  // `skip` drops groups by key (the home hides «materials» — it lives in the «المواد» tab only).
+  function foldsHtml(pre, skip) {
     var b = badges(), st = menuState(), pf = pre || "hzm-";
-    return '<div class="hzfolds">' + ALL.map(function (g, i) { return groupHtml(g, i, b, "", st, pf, 8); }).join("") + "</div>";
+    return '<div class="hzfolds">' + ALL.filter(function (g) { return !skip || skip.indexOf(g.k) < 0; }).map(function (g, i) { return groupHtml(g, i, b, "", st, pf, 8); }).join("") + "</div>";
   }
   // the hash-items of «الكل»: buttons that reuse what the site already has
   function act(k, from) {

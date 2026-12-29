@@ -1011,29 +1011,12 @@
   function chipsHtml() {
     return '<div class="hzv2-tabs" role="tablist">' +
       '<button type="button" role="tab" aria-selected="' + (homeTab === "path") + '" class="hzv2-tab' + (homeTab === "path" ? " on" : "") + '" data-hzt="path">🧭 ' + T("مسار اليوم", "Parcours") + '</button>' +
-      '<button type="button" role="tab" aria-selected="' + (homeTab === "subs") + '" class="hzv2-tab' + (homeTab === "subs" ? " on" : "") + '" data-hzt="subs">📚 ' + T("موادي", "Matières") + '</button>' +
       '<button type="button" role="tab" aria-selected="' + (homeTab === "more") + '" class="hzv2-tab' + (homeTab === "more" ? " on" : "") + '" data-hzt="more">✨ ' + T("المزيد", "Plus") + '</button>' +
       '</div>';
   }
   function liveHtml() {
     var pb = (w.NursinPro && w.NursinPro.barHtml) ? w.NursinPro.barHtml() : "";
     return safeH(liveStoriesHtml, "") + pb;
-  }
-  function subsHtml() {
-    var L = []; try { L = (w.NursinRet && w.NursinRet.list) ? w.NursinRet.list() : []; } catch (e) {}
-    var subj = SUBJ.slice(), seen = {}, LS = (w.NLESSONS && w.NLESSONS.subjects) || {};
-    subj.forEach(function (x) { seen[x.k] = 1; (x.s || []).forEach(function (y) { seen[y] = 1; }); });
-    Object.keys(LS).forEach(function (k) {
-      if (seen[k] || !LS[k] || !LS[k].href) return;
-      seen[k] = 1;
-      subj.push({ k: k, p: LS[k].href, e: LS[k].e || "📘", ar: LS[k].ar || k, fr: LS[k].fr || LS[k].ar || k, s: [k], g: LS[k].g || "linear-gradient(160deg,#14b8a6,#0f766e)" });
-    });
-    return '<div class="hzv2-sechd">📚 ' + T("موادي", "Matières") + '</div><div class="hzsubs">' +
-      subj.map(function (s) {
-        var xs = L.filter(function (l) { return s.s.indexOf(l.s) > -1 && l.score != null; }), pc = xs.length ? Math.round(xs.reduce(function (a, l) { return a + l.score; }, 0) / xs.length) : null;
-        return '<a class="hzsc" href="' + s.p + '" style="background:' + s.g + '"><span class="art" aria-hidden="true"><i></i><i></i><span>' + s.e + "</span></span><b>" + esc(T(s.ar, s.fr)) + "</b><small>" +
-          (pc == null ? T("ابدأ ◀", "Commencer ▶") : T("حفظك ", "Mémoire ") + pc + "%") + "</small></a>";
-      }).join("") + "</div>";
   }
   var SUGK = "nursin_sug_open_v1";
   function sugHtml() {
@@ -1080,7 +1063,7 @@
       }
     }
   }
-  var lastTopH = "", lastPinH = "", lastSubsH = "", lastLiveH = "", lastFoldH = "", lastSugH = "";
+  var lastTopH = "", lastPinH = "", lastLiveH = "", lastFoldH = "", lastSugH = "";
   function setHtml(el, h, prev) {
     if (!el || h === prev) return prev;
     el.innerHTML = h;
@@ -1094,16 +1077,13 @@
       lastPinH = setHtml(parts.pin, startH + safeH(function () { return pathHtml(p); }, pathFallback) + safeH(remHtml, ""), lastPinH);
       lastLiveH = setHtml(parts.live, safeH(liveHtml, ""), lastLiveH);
     }
-    if (tab === "subs") {
-      lastSubsH = setHtml(parts.subs, safeH(subsHtml, ""), lastSubsH);
-    }
     if (tab === "more") {
-      lastFoldH = setHtml(parts.fol, safeH(function () { var UU = U(); return UU.foldsHtml ? UU.foldsHtml("hzm-") : ""; }, ""), lastFoldH);
+      lastFoldH = setHtml(parts.fol, safeH(function () { var UU = U(); return UU.foldsHtml ? UU.foldsHtml("hzm-", ["materials"]) : ""; }, ""), lastFoldH);
       lastSugH = setHtml(parts.sug, safeH(sugHtml, ""), lastSugH);
     }
   }
   function switchTab(next) {
-    homeTab = (next === "subs" || next === "more") ? next : "path";
+    homeTab = next === "more" ? next : "path";
     if (!parts) { draw(); return; }
     var btns = parts.top ? parts.top.querySelectorAll("[data-hzt]") : [];
     for (var i = 0; i < btns.length; i++) {
@@ -1114,7 +1094,6 @@
     parts.pin.hidden = homeTab !== "path";
     parts.live.hidden = homeTab !== "path";
     parts.livew.hidden = homeTab !== "path";
-    parts.subs.hidden = homeTab !== "subs";
     parts.extra.hidden = homeTab !== "more";
     renderTabPanel(homeTab);
   }
@@ -1162,18 +1141,17 @@
     rxUI();
     if (!parts) {
       root.innerHTML = '<div class="hztop"></div>' +
-        '<section class="hzpath" id="path" aria-labelledby="hzpathh"><div class="hzpin"></div><div class="hzsubw"></div>' +
+        '<section class="hzpath" id="path" aria-labelledby="hzpathh"><div class="hzpin"></div>' +
         '<div class="hzextra" style="margin-top:6px"><div class="hzfoldsw"></div><div class="hzsugw" style="margin-top:10px"></div></div>' +
         '<div class="hzduelbox" id="hzduelbox" hidden></div></section>' +
         '<div class="hzlivew"></div><div class="hzxplw"></div>';
-      parts = { top: root.querySelector(".hztop"), pin: root.querySelector(".hzpin"), extra: root.querySelector(".hzextra"), fol: root.querySelector(".hzfoldsw"), duel: root.querySelector(".hzduelbox"), sug: root.querySelector(".hzsugw"), subs: root.querySelector(".hzsubw"), live: root.querySelector(".hzxplw"), livew: root.querySelector(".hzlivew") };
+      parts = { top: root.querySelector(".hztop"), pin: root.querySelector(".hzpin"), extra: root.querySelector(".hzextra"), fol: root.querySelector(".hzfoldsw"), duel: root.querySelector(".hzduelbox"), sug: root.querySelector(".hzsugw"), live: root.querySelector(".hzxplw"), livew: root.querySelector(".hzlivew") };
       var du = d.getElementById("duel"); if (du) parts.duel.appendChild(du);
     }
     lastTopH = setHtml(parts.top, safeH(headHtml, "") + safeH(chipsHtml, ""), lastTopH);
     parts.pin.hidden = homeTab !== "path";
     parts.live.hidden = homeTab !== "path";
     parts.livew.hidden = homeTab !== "path";
-    parts.subs.hidden = homeTab !== "subs";
     parts.extra.hidden = homeTab !== "more";
     renderTabPanel(homeTab);
   }

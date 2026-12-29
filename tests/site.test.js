@@ -2776,7 +2776,7 @@ test('🏠 home «G» (Oct 31 2026): header + search + chips → «🧭 مسار
   const h = read('index.html'), js = read('assets/home.js'), css = read('assets/home.css'), uj = read('assets/ui.js'), uc = read('assets/ui.css');
   const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
   assert.ok(main.indexOf('id="hz"') > -1 && main.indexOf('id="hz"') < main.indexOf('id="duel"') && !main.includes('id="osmhome"'), '#hz first in main; the old cards are path steps now (Oct 31 2026)');
-  assert.ok(h.includes('<body class="home hz ui">') && h.includes('<link rel="stylesheet" href="assets/home.css?v=20261229a">') && h.includes('<script src="assets/home.js?v=20261230b" defer></script>'), 'home files with cache tag');
+  assert.ok(h.includes('<body class="home hz ui">') && h.includes('<link rel="stylesheet" href="assets/home.css?v=20261229a">') && h.includes('<script src="assets/home.js?v=20261230c" defer></script>'), 'home files with cache tag');
   assert.ok(h.indexOf('<script src="assets/home.js') > h.indexOf('<script src="assets/retain.js') && h.indexOf('<script src="assets/home.js') < h.indexOf('<script src="assets/ads.js'), 'home.js after the data scripts');
   assert.ok(h.includes('<noscript><style>body.hz .topbar{display:block!important}</style></noscript>'), 'no-JS keeps the old header');
   assert.ok(!/adx|bauval|adsbygoogle|ad-slot/.test(js) && !/adx|bauval|adsbygoogle|ad-slot/.test(uj) && !/\.adx|ad-slot/.test(css.replace('/*', '')) && !/\.adx|ad-slot/.test(uc), 'no ad markup in the home files or the shared shell');
@@ -2931,7 +2931,7 @@ test('🧭 مسار اليوم = the whole day (Oct 31 2026 7:48 PM): 🧑‍�
   const h = read('index.html'), main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
   for (const id of ['osmhome', 'prio', 'priorev', 'wkles', 'wexhome']) assert.ok(!main.includes('id="' + id + '"'), id + ' gone');
   assert.ok(main.indexOf('id="hzduelhold" hidden') > main.indexOf('id="hz"') && js.includes('parts.duel.appendChild(du)'), 'tournament card moved into the path');
-  assert.ok(!/adx|bauval|adsbygoogle|ad-slot/.test(js) && !/adx|ad-slot/.test(main.slice(main.indexOf('id="hz"'), main.indexOf('</section></div>', main.indexOf('id="hzduelhold"')))) && js.lastIndexOf('subsHtml()') > js.indexOf('parts.foot.innerHTML'), 'no ad in the path; «موادي» sits between the path and the page banner');
+  assert.ok(!/adx|bauval|adsbygoogle|ad-slot/.test(js) && !/adx|ad-slot/.test(main.slice(main.indexOf('id="hz"'), main.indexOf('</section></div>', main.indexOf('id="hzduelhold"')))), 'no ad in the path (materials live in the «المواد» tab, not under the path)');
   // 🧑‍🏫 the inline questions record like a quiz answer; fr strings; dark; usage tracker on every page (assets/ui.js)
   assert.ok(js.includes('w.Weak.record(q, ok)') && js.includes('w.NursinSRS.record(q, ok)') && js.includes('R.apply(id, ok ? "ok" : "bad")'), 'answers move weak points / reviews / memory');
   assert.ok(js.includes('"tutor.html?q="') || js.includes("tutor.html?q="), 'ask Osman about the lesson (prefilled)');
@@ -6957,11 +6957,11 @@ test('#289 29w 🗺️ every lesson has its map: a sample per subject has ≥ 1 
   const card = read('cardio.html'); const inf = M.map('cardio:infarctus');
   for (const b of inf.b) assert.ok(card.includes(b.t.replace(/…$/, '').replace(/\)$/, '').slice(0, 12)), 'infarctus branch from the page: ' + b.t);
 });
-test('#290 29w 🗺️ entry: «🗺️ الخرائط الذهنية» with the subject chips at the top of home + «📚 موادي», and in every subject page header; home order unchanged', () => {
+test('#290 29w 🗺️ entry: «🗺️ الخرائط الذهنية» in the «المزيد» accordion and every subject page header; materials live in the «المواد» tab only (no «موادي» grid on the home)', () => {
   const hj = read('assets/home.js');
-  const chips = hj.slice(hj.indexOf('function chipsHtml()'), hj.indexOf('function subsHtml()'));
-  assert.ok(!chips.includes('data-hzt="all"') && chips.includes('data-hzt="path"') && chips.includes('data-hzt="subs"') && chips.includes('data-hzt="more"') && chips.indexOf('SUBJ.map') < 0, 'Dec 29: three home tabs (no «الكل»), no per-subject chips');
-  assert.ok(hj.slice(hj.indexOf('function subsHtml()'), hj.indexOf('var SUGK')).includes('class="hzsubs"') && read('assets/ui.js').includes('["mindmap.html", "🗺️", "الخرائط الذهنية"'), '📚 موادي grid + mind maps in the 5-group index');
+  const chips = hj.slice(hj.indexOf('function chipsHtml()'), hj.indexOf('function liveHtml()'));
+  assert.ok(!chips.includes('data-hzt="all"') && chips.includes('data-hzt="path"') && !chips.includes('data-hzt="subs"') && chips.includes('data-hzt="more"') && chips.indexOf('SUBJ.map') < 0, 'Dec 30: two home tabs (path/more, no «الكل»), no per-subject chips — the materials stay in the «المواد» tab');
+  assert.ok(!hj.includes('function subsHtml()') && !hj.includes('class="hzsubs"') && read('assets/ui.js').includes('["mindmap.html", "🗺️", "الخرائط الذهنية"'), 'no «موادي» grid on the home + mind maps in the 5-group index');
   assert.ok(hj.includes('lastTopH = setHtml(parts.top, safeH(headHtml, "") + safeH(chipsHtml, ""), lastTopH);'), 'top = header + tabs (chips/filters are drawn elsewhere)');
   const r = read('assets/ready.js');
   assert.ok(r.includes('class="mmlk" href="mindmap.html') && r.includes('"#s=" + esc(s)'), 'subject header link');
@@ -8517,16 +8517,17 @@ test('#379 Dec 29 🧭 bottom nav: five tabs (اليوم · المواد · rais
   assert.ok(uj.includes('function navTab() { var t = info().tab; return t >= 0 && t < 5 ? t : -1; }'), 'pages light their tab; -1 = no lit tab');
   for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) assert.ok(/assets\/ui\.js\?v=\w+/.test(read(p)), p + ' carries the shared nav');
 });
-test('#380 30s/Dec29 home tabs = «مسار اليوم» (default) · «موادي» · «المزيد» (5-group accordion); no «الكل» tab, no per-subject chips in the header; resume/starter sits at the top of the path panel', () => {
-  const hj = read('assets/home.js'), chips = hj.slice(hj.indexOf('function chipsHtml()'), hj.indexOf('function subsHtml()'));
+test('#380 30s/Dec30 home tabs = «مسار اليوم» (default) · «المزيد» (accordion, materials excluded); no «الكل»/«موادي» tab, no per-subject chips in the header; resume/starter sits at the top of the path panel', () => {
+  const hj = read('assets/home.js'), chips = hj.slice(hj.indexOf('function chipsHtml()'), hj.indexOf('function liveHtml()'));
   const body = chips.slice(chips.indexOf('return '));
-  assert.strictEqual((body.match(/<button /g) || []).length, 3, 'three tabs');
-  for (const [t, label] of [['path', 'مسار اليوم'], ['subs', 'موادي'], ['more', 'المزيد']]) assert.ok(body.includes('data-hzt="' + t + '"') && body.includes('T("' + label + '"'), t + ' tab');
+  assert.strictEqual((body.match(/<button /g) || []).length, 2, 'two tabs');
+  for (const [t, label] of [['path', 'مسار اليوم'], ['more', 'المزيد']]) assert.ok(body.includes('data-hzt="' + t + '"') && body.includes('T("' + label + '"'), t + ' tab');
   assert.ok(!body.includes('data-hzt="all"') && !body.includes('T("الكل"'), 'the «الكل» tab is gone from the home');
+  assert.ok(!body.includes('data-hzt="subs"') && !body.includes('T("موادي"'), 'the «موادي» tab is gone — the materials live in the «المواد» tab');
   assert.ok(hj.includes('var homeTab = "path";'), '«مسار اليوم» is the default tab');
   assert.ok(!/SUBJ\.map|hzsubs/.test(body), 'no per-subject chips in the header');
-  assert.ok(hj.includes('function subsHtml()') && hj.includes('class="hzsubs"') && hj.includes('data-hzt="subs"'), '«موادي» renders the subjects inside the home');
-  assert.ok(hj.includes('foldsHtml("hzm-")') && hj.includes('lastFoldH = setHtml(parts.fol') && hj.includes('lastSugH = setHtml(parts.sug'), '«المزيد» draws the 5-group accordion + the suggestion card');
+  assert.ok(!hj.includes('function subsHtml()') && !hj.includes('class="hzsubs"'), 'no «موادي» grid inside the home');
+  assert.ok(hj.includes('foldsHtml("hzm-", ["materials"])') && hj.includes('lastFoldH = setHtml(parts.fol') && hj.includes('lastSugH = setHtml(parts.sug'), '«المزيد» draws the accordion (materials group skipped — «المواد» tab) + the suggestion card');
   assert.ok(hj.includes('safeH(headHtml, "") + safeH(chipsHtml, "")') && hj.includes('var startH = isNewbie() ? safeH(starterHtml, "") : safeH(rsmHtml, "");'), 'greeting/chips → resume or starter at the path top');
 });
 test('#381 30s 🎬 reels data: many reels per subject from his lesson pages, each with a source link; MCQs from the bank', () => {
@@ -9270,23 +9271,23 @@ test('#422 visual audit fixes (Dec 29 2026): CSP frame-src \'self\' on every pag
   assert.ok(read('assets/progress.js').includes('@media(max-width:400px){.pv-tabs{gap:4px;padding:3px}.pv-tab{font-size:12px;padding:8px 4px}}'), 'level tabs fit at 360');
   assert.ok(read('materials.html').includes('.uirow small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5}'), 'materials descriptions wrap');
 });
-test('#423 🏠 home restructure (Dec 29 2026): «مسار اليوم» default (no «الكل» tab) · «المزيد» = the same 5 groups as «كل شي بالموقع» as an accordion (≤8 links, independent, localStorage, no nested accordion) · exploratory cards below the path · a new visitor gets «ابدأ درس تجريبي» + 3 materials instead of the empty «كمّل»', () => {
+test('#423 🏠 home restructure (Dec 29–30 2026): «مسار اليوم» default (no «الكل» tab) · «المزيد» = the site index as an accordion, without the «materials» group (that lives in the «المواد» tab) · exploratory cards below the path · a new visitor gets «ابدأ درس تجريبي» + 3 materials instead of the empty «كمّل»', () => {
   const js = read('assets/home.js'), css = read('assets/home.css');
-  // «مسار اليوم» default + only 3 tabs (path / subs / more), no «الكل»
-  assert.ok(js.includes('var homeTab = "path";') && js.includes('homeTab = (next === "subs" || next === "more") ? next : "path";'), 'default = path, unknowns fall back to the path');
+  // «مسار اليوم» default + only 2 tabs (path / more), no «الكل» / no «موادي»
+  assert.ok(js.includes('var homeTab = "path";') && js.includes('homeTab = next === "more" ? next : "path";'), 'default = path, unknowns fall back to the path');
   const chips = js.slice(js.indexOf('function chipsHtml()'), js.indexOf('function liveHtml()'));
-  assert.strictEqual((chips.match(/role="tab"/g) || []).length, 3, 'three tabs');
-  assert.ok(chips.includes('data-hzt="path"') && chips.includes('data-hzt="subs"') && chips.includes('data-hzt="more"') && !chips.includes('data-hzt="all"'), 'no «الكل» tab on the home');
+  assert.strictEqual((chips.match(/role="tab"/g) || []).length, 2, 'two tabs');
+  assert.ok(chips.includes('data-hzt="path"') && !chips.includes('data-hzt="subs"') && chips.includes('data-hzt="more"') && !chips.includes('data-hzt="all"'), 'no «الكل» / «موادي» tab on the home (materials live in the «المواد» tab)');
   assert.ok(!/live\.html|ward\.html|محطة التمريض/.test(chips), 'no exploratory cards in the tabs');
-  const lv = js.slice(js.indexOf('function liveHtml()'), js.indexOf('function subsHtml()'));
+  const lv = js.slice(js.indexOf('function liveHtml()'), js.indexOf('var SUGK'));
   assert.ok(lv.includes('liveStoriesHtml') && lv.includes('NursinPro.barHtml'), 'live + pro (+ ward) render in liveHtml');
   // exploratory cards come AFTER the path section in the home shell and hide on other tabs
   const shell = js.slice(js.indexOf('root.innerHTML = \'<div class="hztop">'), js.indexOf('parts = { top:'));
   assert.ok(shell.indexOf('</section>') > -1 && shell.indexOf('</section>') < shell.indexOf('hzlivew') && shell.indexOf('hzlivew') < shell.indexOf('hzxplw'), 'live/explore cards below the path (below the fold)');
   assert.ok(js.includes('parts.live.hidden = homeTab !== "path";') && js.includes('parts.livew.hidden = homeTab !== "path";'), 'hidden outside the path tab');
   assert.ok(js.includes('lastLiveH = setHtml(parts.live, safeH(liveHtml, ""), lastLiveH);'), 'exploratory cards rendered in parts.live');
-  // «المزيد» = the same 5 groups as «كل شي بالموقع», as a stand-alone accordion
-  assert.ok(js.includes('var UU = U(); return UU.foldsHtml ? UU.foldsHtml("hzm-") : "";') && js.includes('parts.extra.hidden = homeTab !== "more";'), '«المزيد» uses NursinUI.foldsHtml("hzm-")');
+  // «المزيد» = the site index as a stand-alone accordion, without the «materials» group (that lives in the «المواد» tab)
+  assert.ok(js.includes('var UU = U(); return UU.foldsHtml ? UU.foldsHtml("hzm-", ["materials"]) : "";') && js.includes('parts.extra.hidden = homeTab !== "more";'), '«المزيد» uses NursinUI.foldsHtml("hzm-", ["materials"])');
   const { ctx, run, store } = homeCtx(); run('assets/ui.js');
   const U = ctx.NursinUI, ALL = U.ALL;
   assert.deepStrictEqual(Array.from(ALL, g => g.k), ['today', 'materials', 'train', 'community', 'me'], 'the same 5 groups as «كل شي بالموقع»');
@@ -9306,6 +9307,10 @@ test('#423 🏠 home restructure (Dec 29 2026): «مسار اليوم» default 
   assert.strictEqual(ids.length, 10, '2 ids per group');
   assert.strictEqual(new Set(ids).size, 10, 'ids unique');
   assert.ok(ids.every(x => /^hzm-(today|materials|train|community|me)(-h)?$/.test(x)), 'ids prefixed hzm- (no clash with the sheet hzg-)');
+  // the home hides «materials» (it stays in the «المواد» tab): same accordion, 4 groups
+  const htmlSkip = U.foldsHtml('hzm-', ['materials']);
+  assert.strictEqual((htmlSkip.match(/class="hzgrp hzfold/g) || []).length, 4, 'home «المزيد» shows 4 groups (materials skipped)');
+  assert.ok(!htmlSkip.includes('data-g="materials"'), 'the «materials» group is not in the home «المزيد»');
   assert.strictEqual((html.match(/class="hzgrp hzfold open"/g) || []).length, 1, 'only the first group open by default');
   assert.ok(html.includes('data-g="today"><h3><button type="button" class="hzgh" id="hzm-today-h" aria-expanded="true"'), 'today open, no forced-current group');
   // open/close independently + remembered in nursin_menu_v1
