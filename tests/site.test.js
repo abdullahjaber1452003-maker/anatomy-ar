@@ -8603,6 +8603,7 @@ test('#385 30t 💻 desktop side navigation: «🎬 Reels» right after الرئ
   assert.ok(uj.includes('|| page === "reels.html"));'), 'active on reels.html#r=…');
   const sn = uj.slice(uj.indexOf('function sideNav()'), uj.indexOf('function dkTopics()'));
   assert.ok(sn.includes('DKMAIN.forEach') && sn.includes('SUBJECTS.forEach(function (it) { h += dkItem(it); });') && sn.includes('"المواد"'), 'the «📚 المواد» subjects list stays in the side nav');
+  assert.ok(sn.includes('if (t[0] !== "materials.html") h += dkItem(t);') && sn.includes('<a class="dkh" href="materials.html"') && (sn.match(/href="materials\.html"/g) || []).length === 1, 'Dec 30: «المواد» appears once — the section header links to materials.html, no duplicate tab');
   for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) assert.ok(/assets\/ui\.js\?v=\w+/.test(read(p)), p + ' takes the new side nav');
 });
 test('#386 30t 💻 Reels on a computer: desk.css rules only ≥1024 px, one wheel/trackpad swipe = one reel, ↑/↓ glide, phone untouched', () => {

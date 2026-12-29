@@ -507,9 +507,9 @@
   function sideNav() {
     if (dkSide || !dkWide() || !d.body) return;
     var h = '<a class="dkbr" href="index.html"><span aria-hidden="true">🩺</span><span>nursin</span></a>';
-    TABS.forEach(function (t) { h += dkItem(t); });
+    TABS.forEach(function (t) { if (t[0] !== "materials.html") h += dkItem(t); });       // «📚 المواد» is the section below — one entry, no duplicate tab
     DKMAIN.forEach(function (it) { if (it[0] !== "index.html") h += dkItem(it); });
-    h += '<p class="dkh">📚 ' + esc(T("المواد", "Matières")) + "</p>";
+    h += '<a class="dkh" href="materials.html" style="display:block;text-decoration:none"' + (page === "materials.html" ? ' aria-current="page"' : "") + '>📚 ' + esc(T("المواد", "Matières")) + "</a>";
     SUBJECTS.forEach(function (it) { h += dkItem(it); });
     h += '<div class="dkft"><button class="dki" type="button" data-hz="all"><span class="ie" aria-hidden="true">☰</span><span>' + esc(T("كل شي", "Tout")) + "</span></button>" +
       '<a class="dki" href="me.html"><span class="ie" aria-hidden="true">👤</span><span>' + esc(T("أنا", "Moi et réglages")) + "</span></a></div>";
