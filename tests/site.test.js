@@ -309,8 +309,8 @@ test('phase 3: live + exams pages, nav, module loading, rules for rooms / exams 
   const rules = read('firestore.rules');
   for (const k of ['match /rooms/{rid}', 'match /examStarts/{key}', 'match /examResults/{key}', "optInt(request.resource.data, 'powerups', 50)", "optInt(request.resource.data, 'monthPoints', 999999)",
     'exists(/databases/$(database)/documents/examStarts/$(key))', 'changed().hasOnly(', 'examOpen(', "key.split('_')[1] == request.auth.uid"]) assert.ok(rules.includes(k), 'rules: ' + k);
-  assert.strictEqual((rules.match(/allow update, delete: if false;/g) || []).length, 3, 'friendCodes, examStarts, examResults are create-only');
-  assert.strictEqual((rules.match(/allow update: if false;\n\s*allow delete: if isAnnOwner\(\) \|\| isClassOwner\(cid\);/g) || []).length, 4, 'v10: class weeks, starts, results, daily answers are never edited, only deleted with the class (admin / owner)');
+  assert.strictEqual((rules.match(/allow update, delete: if false;/g) || []).length, 4, 'friendCodes, examStarts, examResults, live log are create-only');
+  assert.strictEqual((rules.match(/allow update: if false;\n\s*allow delete: if isAnnOwner\(\) \|\| isClassOwner\(cid\);/g) || []).length, 5, 'v10: class weeks, starts, results, daily answers, class quizzes are never edited, only deleted with the class (admin / owner)');
   assert.ok(read('sitemap.xml').includes('exams.html') && /rankings among friends and classes/.test(read('privacy.html')), 'sitemap + privacy');
 });
 
@@ -473,7 +473,7 @@ test('motivation in classes: 👑 champion + 📈 most improved (this + last wee
   assert.ok(js.includes('N.streakPill(C.prof[m.uid]) + N.badgeRow(C.prof[m.uid])'), 'member list shows 🔥 + badges');
   assert.ok(js.includes('A.logActivity(qs.length, N.ecgCount(qs, p.ans), ["class1"])'), 'class exam counts for the streak');
   const rules = read('firestore.rules');
-  assert.ok(rules.includes('rules v5') && rules.includes('match /dq/{key}') && rules.includes("key == request.resource.data.day + '_' + request.auth.uid") && rules.includes('examOpen(request.resource.data.day)'), 'v5: one answer per student per day');
+  assert.ok(rules.includes('Firestore rules v22') && rules.includes('match /dq/{key}') && rules.includes("key == request.resource.data.day + '_' + request.auth.uid") && rules.includes('examOpen(request.resource.data.day)'), 'v5: one answer per student per day');
   for (const k of ['match /classes/{cid}', 'match /members/{uid}', 'match /weeks/{wk}', 'match /results/{key}', 'match /rooms/{rid}', 'match /challenges/{cid}']) assert.ok(rules.includes(k), 'v4 kept: ' + k);
 });
 
@@ -972,8 +972,8 @@ test('🗑️ delete a class (Oct 26): admin deletes ANY class, owner his own, c
   assert.ok(js.includes('🚪 اطلع من الصف') && js.includes('async function leave()'), 'members can still leave');
   assert.ok(js.includes('.then(x => !x.exists(), e => denied(e))') && js.includes('if (dq === "x" && r === "x") return null;'), 'a deleted class drops out of members\' lists + goals quietly');
   const rules = read('firestore.rules');
-  assert.ok(rules.includes('// v10 = v9') && rules.includes("allow delete: if isAnnOwner() || (signedIn() && resource.data.owner == request.auth.uid);") && rules.includes('!existsAfter(classPath(resource.data.cid))'), 'rules v10: admin + owner delete');
-  assert.strictEqual((rules.match(/allow read: if isMember\(cid\) \|\| isAnnOwner\(\);/g) || []).length, 5, 'admin reads members/weeks/starts/results/dq to delete them');
+  assert.ok(rules.includes('Firestore rules v22') && rules.includes("allow delete: if isAnnOwner() || (signedIn() && resource.data.owner == request.auth.uid);") && rules.includes('!existsAfter(classPath(resource.data.cid))'), 'rules v10: admin + owner delete');
+  assert.strictEqual((rules.match(/allow read: if isMember\(cid\) \|\| isAnnOwner\(\);/g) || []).length, 8, 'admin reads members/weeks/starts/results/dq/qmiss/cq/duel to delete them');
   assert.ok(/request\.auth\.token\.email == 'abdullahjaber1452003@gmail\.com' && request\.auth\.token\.email_verified == true/.test(rules), 'admin by verified email token');
 });
 
@@ -1794,7 +1794,7 @@ test('🏫 classmates are friends automatically (Oct 27, 3:54 PM): friends list 
   assert.ok(read('assets/chat.js').includes('if (f && f.mate && !f.fr) await setDoc(doc(API.db, "users", me, "friends", fid)'), 'a DM with a classmate makes the friend link the chat rule wants');
   const cj = read('assets/classes.js'); assert.ok(cj.includes("if (C.member) return '<span class=\"cfok small\">🏫 صاحبك تلقائياً</span>';"), 'no «➕ أضف صديق» between classmates');
   // rules v10 already let a member read classmates (members) and any signed-in user read profiles → nothing new needed in v11
-  const v10 = read('firestore.rules'); assert.ok(v10.includes('match /users/{uid} {\n      allow read: if signedIn();'), 'profiles readable');
+  const v10 = read('firestore.rules'); assert.ok(v10.includes('allow get: if signedIn();') && v10.includes('allow list: if signedIn() && request.query.limit <= 2000;'), 'profiles readable (get) + bounded list');
 });
 
 
