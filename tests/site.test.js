@@ -2776,7 +2776,7 @@ test('🏠 home «G» (Oct 31 2026): header + search + chips → «🧭 مسار
   const h = read('index.html'), js = read('assets/home.js'), css = read('assets/home.css'), uj = read('assets/ui.js'), uc = read('assets/ui.css');
   const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
   assert.ok(main.indexOf('id="hz"') > -1 && main.indexOf('id="hz"') < main.indexOf('id="duel"') && !main.includes('id="osmhome"'), '#hz first in main; the old cards are path steps now (Oct 31 2026)');
-  assert.ok(h.includes('<body class="home hz ui">') && h.includes('<link rel="stylesheet" href="assets/home.css?v=20261221a">') && h.includes('<script src="assets/home.js?v=20261229f" defer></script>'), 'home files with cache tag');
+  assert.ok(h.includes('<body class="home hz ui">') && h.includes('<link rel="stylesheet" href="assets/home.css?v=20261221a">') && h.includes('<script src="assets/home.js?v=20261229g" defer></script>'), 'home files with cache tag');
   assert.ok(h.indexOf('<script src="assets/home.js') > h.indexOf('<script src="assets/retain.js') && h.indexOf('<script src="assets/home.js') < h.indexOf('<script src="assets/ads.js'), 'home.js after the data scripts');
   assert.ok(h.includes('<noscript><style>body.hz .topbar{display:block!important}</style></noscript>'), 'no-JS keeps the old header');
   assert.ok(!/adx|bauval|adsbygoogle|ad-slot/.test(js) && !/adx|bauval|adsbygoogle|ad-slot/.test(uj) && !/\.adx|ad-slot/.test(css.replace('/*', '')) && !/\.adx|ad-slot/.test(uc), 'no ad markup in the home files or the shared shell');
@@ -9258,9 +9258,10 @@ test('#422 visual audit fixes (Dec 29 2026): CSP frame-src \'self\' on every pag
   const pj = read('assets/pro.js');
   assert.ok(pj.includes('d.querySelector(".obx,.trov,.wncard")') && pj.includes('.obx{z-index:130}'), 'toast deferred while the welcome card / tour is open + welcome card above toasts');
   const q5 = read('assets/quick5.js');
-  assert.ok(q5.includes('bottom:calc(96px + env(safe-area-inset-bottom,0px))') && q5.includes('"⚡ 5 دقايق"') && !q5.includes('من أخطائك'), 'quick5 pill above the nav, short label');
+  assert.ok(q5.includes('bottom:calc(96px + env(safe-area-inset-bottom,0px))') && q5.includes('"⚡ 5 دقايق"') && !q5.includes('من أخطائك') && q5.includes('#nq5btn[hidden]{display:none!important}') && q5.includes('btn.hidden = !!d.querySelector(".obx,.trov,.wncard,.hzsheet,.gsheet")'), 'quick5 pill above the nav, short label, hidden while a modal/sheet is open');
   const hj = read('assets/home.js');
-  assert.ok(hj.includes('.hztop{display:contents}') && hj.includes('position:sticky;top:6px;z-index:45;') && hj.includes('@media(max-width:430px)'), 'home header pinned like the other pages + compact at 360');
+  assert.ok(hj.includes('.hztop{display:contents}') && hj.includes('position:sticky;top:6px;z-index:45;') && hj.includes('@media(max-width:430px)') && hj.includes('@media(max-width:380px){'), 'home header pinned like the other pages + compact at 360/345');
+  assert.ok(hj.includes('.hzv2-act [data-hzquick]{flex:1 1 0!important;min-width:0!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'), 'home action row fits 360/345 (☕ no longer overflows)');
   assert.ok(hj.includes('.hzv2-tab{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis'), 'home tabs shrink instead of overflowing 360');
   assert.ok(read('assets/progress.js').includes('@media(max-width:400px){.pv-tabs{gap:4px;padding:3px}.pv-tab{font-size:12px;padding:8px 4px}}'), 'level tabs fit at 360');
   assert.ok(read('materials.html').includes('.uirow small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5}'), 'materials descriptions wrap');
