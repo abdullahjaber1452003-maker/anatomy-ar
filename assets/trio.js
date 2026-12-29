@@ -1,11 +1,13 @@
 /* 👨‍🏫 فريق الأساتذة الثلاثة (عثمان + عصام + مس إيفي) — assets/trio.js
-   Matches the approved Mobile & Desktop Glass Designs. ES5 compatible. */
+   The 3-teacher chat (assets/desk-modes.js, assets/ward-engine.js, assets/learn.js call NursinTrioChat) + the
+   «اختر أستاذاً» strip inside every lesson (attachToLessons). ES5 compatible.
+   Dec 29 2026 (phase 3): the old phone home dashboard (trio-mob-root + hometidy) is retired — the home is drawn
+   only by assets/home.js; what it used to offer lives there now (see home.js header). */
 (function (w, d) {
   "use strict";
   if (w.NursinTrio) return;
 
   var WORKER = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev/";
-  var TAB_K = "nursin_trio_tab_v1";
   var TEACHERS = [
     { id: "evy",   name: "أ. إيفي",  full: "مس إيفي",     role: "تبسيط الفكرة بعمق وحِيَل الحفظ", av: "assets/avatars/a02.webp", color: "#0d9488", placeholder: "ناقش أ. إيفي واسألها عن أي تفصيل…",   chips: [{ k: "deep", label: "🧠 اشرحيلي بتعمّق" }, { k: "simplify", label: "✨ بسّطيلي بتشبيه" }, { k: "case", label: "🩺 مثال سريري" }, { k: "quiz", label: "🎯 اسألني سؤال" }, { k: "coteach", label: "🤝 مداخلة أستاذ تاني" }] },
     { id: "issam", name: "أ. عصام",  full: "الأستاذ عصام", role: "ممرض الطوارئ والمستشفى",           av: "assets/avatars/a01.webp", color: "#059669", placeholder: "اسأل أ. عصام عن التصرّف بالمستشفى…", chips: [{ k: "deep", label: "🏥 البروتوكول الكامل" }, { k: "case", label: "🚑 سيناريو طوارئ" }, { k: "simplify", label: "🩺 أول إجراء" }, { k: "quiz", label: "🎯 اختبرني" }, { k: "coteach", label: "🤝 مداخلة أستاذ تاني" }] },
@@ -119,65 +121,16 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
-  function wide() {
-    try { return !!(w.matchMedia && w.matchMedia("(min-width:1024px)").matches); } catch (e) { return false; }
-  }
-  function isNight() {
-    return d.documentElement.getAttribute("data-theme") === "night";
-  }
   function pageName() {
     try { return (location.pathname.split("/").pop() || "index.html").toLowerCase() || "index.html"; } catch (e) { return "index.html"; }
-  }
-  var VALID_TABS = { path: 1, weekly: 1, quiz: 1, subs: 1 };
-  function getTab() {
-    try {
-      var v = w.localStorage.getItem(TAB_K);
-      if (v === "live" || v === "lt") return "quiz";
-      if (v === "prog" || v === "tools") return "subs";
-      if (v === "daily") return "path";
-      return VALID_TABS[v] ? v : "path";
-    } catch (e) { return "path"; }
-  }
-  function setTab(v) {
-    try { if (VALID_TABS[v]) w.localStorage.setItem(TAB_K, v); } catch (e) {}
   }
   function injectCss() {
     if (d.getElementById("ntrio-css")) return;
     var lk = d.createElement("link");
     lk.id = "ntrio-css";
     lk.rel = "stylesheet";
-    lk.href = "assets/trio.css?v=20261214p";
+    lk.href = "assets/trio.css?v=20261229a";
     (d.head || d.documentElement).appendChild(lk);
-  }
-
-  function subPct(key) {
-    var L = w.NursinLessons;
-    if (!L || !L.parts) return 0;
-    var rm = L.readMap ? L.readMap() : {};
-    var ps = L.parts.filter(function (x) { return x.s === key; });
-    if (!ps.length) return 0;
-    var done = 0;
-    for (var i = 0; i < ps.length; i++) if (L.isRead(ps[i], rm)) done++;
-    return Math.round((done / ps.length) * 100);
-  }
-
-  function ringSvg(pct, col) {
-    var r = 18, c = 2 * Math.PI * r, off = c - (Math.max(4, pct) / 100) * c;
-    return '<svg width="46" height="46" viewBox="0 0 46 46"><circle cx="23" cy="23" r="' + r + '" fill="none" stroke="rgba(15,23,42,.08)" stroke-width="4"/><circle cx="23" cy="23" r="' + r + '" fill="none" stroke="' + col + '" stroke-width="4" stroke-linecap="round" stroke-dasharray="' + c.toFixed(1) + '" stroke-dashoffset="' + off.toFixed(1) + '"/></svg>';
-  }
-
-  function topBarHtml() {
-    var UI = w.NursinUI, av = UI && UI.avHtml ? UI.avHtml("trio-uav") : '<span class="trio-uav">🙂</span>';
-    var nm = (w.NursinName && w.NursinName.current && w.NursinName.current().name) || (w.Nursin && w.Nursin.me && w.Nursin.me.name) || "بطل التمريض";
-    return '<div class="trio-topbar">' +
-      '<button type="button" class="trio-user" data-hz="avatar" style="background:none;border:0;padding:0;text-align:start;cursor:pointer">' +
-        av + '<span><small>أهلاً بك،</small><b dir="auto">' + esc(nm) + "</b></span></button>" +
-      '<span class="trio-brand">nursin.store</span>' +
-      '<div class="trio-tacts">' +
-        '<button type="button" class="trio-ibtn" data-hz="bell" aria-label="الإشعارات">🔔</button>' +
-        '<button type="button" class="trio-ibtn" data-hz="search" aria-label="بحث">🔍</button>' +
-      "</div>" +
-    "</div>";
   }
 
   /* ---------------- Shared Interactive Teacher Chat (Desktop Modal + Mobile Inline Sheet) ---------------- */
@@ -485,243 +438,6 @@
   }
   w.NursinTrioChat = { TEACHERS: TEACHERS, TOPICS: TOPICS, openModal: openModal, mountInlineSheet: mountInlineSheet };
 
-  /* ---------------- Mobile Home: 1-Tap Dashboard (Matches Approved iPhone Design, keeps hznav intact) ---------------- */
-  var mobTopicIdx = 0, mobTrapIdx = 0, quickOpen = false, liveIdx = 0, quizIdx = 0, ltIdx = 0, qKind = "quiz";
-
-  function pickPool(kind) {
-    if (kind === "live" && w.LINKQ && w.LINKQ.length) return w.LINKQ;
-    return (w.QUIZ && w.QUIZ.length) ? w.QUIZ : [];
-  }
-
-  function renderInlineQuestion(kind, title, idx, linkHref, linkLabel) {
-    var pool = pickPool(kind);
-    if (!pool.length) {
-      return '<div class="trio-panel"><div class="trio-panel-hd"><span>' + esc(title) + '</span><a class="btn sm pri" href="' + linkHref + '">' + esc(linkLabel) + "</a></div><p class=\"small\">جاري تحميل الأسئلة…</p></div>";
-    }
-    var q = pool[idx % pool.length];
-    return '<div class="trio-panel" data-qkind="' + kind + '">' +
-      '<div class="trio-panel-hd"><span>' + esc(title) + '</span><button type="button" class="btn sm" data-qnext="' + kind + '">↻ سؤال تاني</button></div>' +
-      '<p style="font-size:13.5px;font-weight:800;line-height:1.5;margin:0 0 8px">' + esc(q.q) + "</p>" +
-      (q.o || []).map(function (opt, i) {
-        return '<button type="button" class="trio-qopt" data-qopt="' + i + '" data-qans="' + q.a + '" data-qexp="' + esc(q.x || "") + '">' + esc(opt) + "</button>";
-      }).join("") +
-      '<p class="small" id="trio-qfb" style="margin:6px 0 8px;font-weight:700"></p>' +
-      '<div style="display:flex;justify-content:flex-end"><a class="btn sm pri" href="' + linkHref + '">' + esc(linkLabel) + "</a></div>" +
-    "</div>";
-  }
-
-  function renderMobileHome() {
-    if (pageName() !== "index.html" || wide()) return;
-    var hz = d.getElementById("hz");
-    if (!hz) return;
-    var box = d.getElementById("trio-mob-root");
-    if (!box) {
-      box = d.createElement("div");
-      box.id = "trio-mob-root";
-      hz.insertBefore(box, hz.firstChild);
-    }
-
-    d.body.classList.add("trio-tab-path");
-
-    var mobHeroHtml = "";
-    try {
-      var mr = w.NursinResume && w.NursinResume.get ? w.NursinResume.get() : null;
-      if (mr && mr.u) {
-        var mgo = mr.done && mr.nx ? mr.nx.u : mr.u;
-        var mlb = (mr.done && mr.nx ? mr.nx.t : mr.t) || "آخر درس";
-        mobHeroHtml =
-          '<a class="trio-mob-hero" href="learn.html?u=' + encodeURIComponent(mgo) + '">' +
-            '<div><small>▶ كمّل من وين وقفت</small><b>' + esc(mlb) + '</b><span>' + esc(mr.h || "ادخل دغري على وضع التعلّم التفاعلي") + '</span></div>' +
-            '<span class="trio-mob-hero-cta">كمّل ←</span>' +
-          '</a>';
-      }
-    } catch (e) {}
-    if (!mobHeroHtml) {
-      mobHeroHtml =
-        '<a class="trio-mob-hero" href="learn.html?mode=daily">' +
-          '<div><small>🎯 جاهز للدراسة؟</small><b>ابدأ جلسة اليوم التفاعلية</b><span>تحدّي اليوم + درس فقرة فقرة + دورة الأسبوع</span></div>' +
-          '<span class="trio-mob-hero-cta">ابدأ ←</span>' +
-        '</a>';
-    }
-
-    var actionsHtml =
-      '<div class="trio-mob-actions" aria-label="اختصارات سريعة">' +
-        '<a class="trio-mact c-teal" href="learn.html?mode=weekly"><span>📅</span><div><b>دورة الأسبوع</b><small>15 سؤال رسمي LT</small></div></a>' +
-        '<a class="trio-mact c-amber" href="learn.html?mode=daily"><span>🎭</span><div><b>تحدّي اليوم</b><small>سيناريو وتفاعل</small></div></a>' +
-        '<button type="button" class="trio-mact c-blue' + (quickOpen ? " on" : "") + '" data-mact="quick"><span>⚡</span><div><b>تدريب سريع</b><small>' + (quickOpen ? "إغلاق التدريب" : "سؤال فوري هون") + '</small></div></button>' +
-        '<a class="trio-mact c-rose" href="learn.html"><span>📖</span><div><b>التعلّم والإتقان</b><small>فقرة فقرة + قفل</small></div></a>' +
-      '</div>' +
-      '<div class="trio-mob-subacts">' +
-        '<a class="trio-msact" href="ward.html">🏥 محطة التمريض</a>' +
-        '<a class="trio-msact" href="classes.html">🏫 معهد الزهراء</a>' +
-        '<a class="trio-msact" href="games.html#live">🏥 الطوارئ</a>' +
-        '<a class="trio-msact" href="learn.html?mode=smart">🧠 المختبر الذكي</a>' +
-        '<a class="trio-msact" href="lt-exams.html">📜 دورات LT</a>' +
-        '<a class="trio-msact" href="exam-prep.html">📅 خطة /20</a>' +
-        '<a class="trio-msact" href="midterm.html">🎯 كل الدورات</a>' +
-      '</div>';
-
-    var quickDrawerHtml = "";
-    if (quickOpen) {
-      var qBar = '<div style="display:flex;gap:6px;margin-bottom:8px">' +
-        '<button type="button" class="trio-qp' + (qKind === "quiz" ? " on" : "") + '" data-qkindbtn="quiz" style="flex:1;text-align:center">⚡ كويز فوري</button>' +
-        '<button type="button" class="trio-qp' + (qKind === "lt" ? " on" : "") + '" data-qkindbtn="lt" style="flex:1;text-align:center">🎯 سؤال LT</button>' +
-        '<button type="button" class="trio-qp' + (qKind === "live" ? " on" : "") + '" data-qkindbtn="live" style="flex:1;text-align:center">🏥 حالة لايف</button>' +
-      '</div>';
-      if (qKind === "live") quickDrawerHtml = qBar + renderInlineQuestion("live", "🏥 حالة سريرية لايف", liveIdx, "games.html#live", "غرفة الطوارئ ←");
-      else if (qKind === "lt") quickDrawerHtml = qBar + renderInlineQuestion("lt", "🎯 سؤال من دورات الـ LT", ltIdx, "midterm.html", "خطة الامتحان ←");
-      else quickDrawerHtml = qBar + renderInlineQuestion("quiz", "⚡ كويز سريع", quizIdx, "quiz.html", "الكويز الكامل ←");
-      quickDrawerHtml = '<div id="trio-quick-drawer" style="margin-bottom:12px">' + quickDrawerHtml + '</div>';
-    }
-
-    var trioStripHtml =
-      '<div class="trio-mob-trio">' +
-        '<div class="trio-sechd" style="margin:0 0 8px"><span>👨‍🏫 اسأل الأساتذة (شرح معمّق)</span><small style="font-size:11px;opacity:.75">اضغط للمناقشة</small></div>' +
-        '<div class="trio-mob-tpills">' +
-          TOPICS.map(function (item, idx) {
-            return '<button type="button" class="trio-tpill-sm' + (idx === (mobTopicIdx % TOPICS.length) ? " on" : "") + '" data-mtpic="' + idx + '">' + esc(item.title.split("(")[0].trim()) + "</button>";
-          }).join("") +
-        '</div>' +
-        '<div class="trio-tpills-row">' +
-          TEACHERS.map(function (t) {
-            return '<button type="button" class="trio-tpill" data-mopen="' + t.id + '"><img src="' + t.av + '" alt="' + esc(t.name) + '"><span>' + esc(t.name) + "</span></button>";
-          }).join("") +
-        '</div>' +
-      '</div>';
-
-    var subCards = [
-      { k: "rea", n: "العناية المركزة", s: "Réanimation", href: "rea.html", col: "#0d9488" },
-      { k: "cardio", n: "أمراض القلب", s: "Cardiologie", href: "cardio.html", col: "#ec4899" },
-      { k: "pharma", n: "علم الأدوية", s: "Pharmacologie", href: "pharma.html", col: "#f59e0b" },
-      { k: "neuro", n: "قسم الأعصاب", s: "Neurologie", href: "neuro.html", col: "#10b981" }
-    ];
-    var SB = (w.NLESSONS && w.NLESSONS.subjects) || {};
-    var skip = { rea: 1, cardio: 1, pharma: 1, neuro: 1 };
-    var restKeys = Object.keys(SB).filter(function (k) { return !skip[k]; });
-    var subsHtml =
-      '<div class="trio-sechd"><span>📊 المواد والتقدّم</span><a class="btn sm" href="midterm.html">كل الدورات ←</a></div>' +
-      '<div class="trio-subgrid" style="margin-bottom:10px">' +
-        subCards.map(function (sc) {
-          var p = subPct(sc.k);
-          return '<div class="trio-sc"><div class="trio-sc-top"><div><b>' + esc(sc.n) + "</b><small>" + esc(sc.s) + "</small></div>" +
-            '<div class="trio-sc-ring">' + ringSvg(p, sc.col) + "<span>" + p + "%</span></div></div>" +
-            '<div class="trio-sc-acts"><a class="go" href="' + sc.href + '">ابدأ</a><a class="qz" href="quiz.html?t=' + sc.k + '">Quiz ⭐</a></div></div>';
-        }).join("") +
-      '</div>' +
-      (restKeys.length ? '<div class="trio-allsubs">' + restKeys.map(function (k) {
-        var s = SB[k], p = subPct(k);
-        return '<a class="trio-subchip" href="' + esc(s.page || (k + ".html")) + '"><span>' + (s.e || "📘") + '</span><div><b>' + esc(s.ar || k) + '</b><small>' + p + '%</small></div></a>';
-      }).join("") + '</div>' : "");
-
-    /* ⚠️ فخاخ الامتحان: every «حيلة حفظ» from tricks-data.js (234 today) with a remembered position,
-       so «التالي» always moves on - even after leaving the page (nursin_trap_v1). */
-    function trapPool() {
-      var pool = [];
-      if (w.TRICKS) {
-        var tks = Object.keys(w.TRICKS);
-        for (var ti = 0; ti < tks.length; ti++) {
-          var arr = w.TRICKS[tks[ti]] || [];
-          for (var ai = 0; ai < arr.length; ai++) {
-            var tr = arr[ai];
-            if (!tr || !tr.m) continue;
-            pool.push({ ar: tr.t + ": " + tr.m, fr: tr.fr && tr.fr.m ? (tr.fr.t || tr.t) + ": " + tr.fr.m : "" });
-          }
-        }
-      }
-      return pool;
-    }
-    function trapAt(pool, i) {
-      var x = pool[((i % pool.length) + pool.length) % pool.length];
-      return (w.Lang && w.Lang.fr && x.fr) ? x.fr : x.ar;
-    }
-    function trapSave() { try { w.localStorage.setItem("nursin_trap_v1", String(mobTrapIdx)); } catch (e) {} }
-    try { mobTrapIdx = parseInt(w.localStorage.getItem("nursin_trap_v1"), 10) || 0; } catch (e) { mobTrapIdx = 0; }
-    var tpool = trapPool(), TRAP_FALLBACK = "ترياق الـ Héparine هو Protamine، أما ترياق الـ AVK فهو Vitamine K!";
-    var trapHtml =
-      '<div class="trio-mob-trap">' +
-        '<div class="trio-sechd" style="margin:0 0 6px"><span>⚠️ فخاخ امتحان LT</span><button type="button" class="btn sm" id="trio-trap-nx">التالي ←</button></div>' +
-        '<p class="small" id="trio-trap-tx" style="margin:0;line-height:1.55;font-weight:700">' + esc(tpool.length ? trapAt(tpool, mobTrapIdx) : TRAP_FALLBACK) + '</p>' +
-      '</div>';
-
-    box.innerHTML = topBarHtml() + mobHeroHtml + actionsHtml + quickDrawerHtml + '<div id="trio-weekly-card" style="margin-bottom:12px"></div>' + trioStripHtml + trapHtml + subsHtml;
-
-    function withWeekly(cb) {
-      if (w.NursinWeeklyExam) { cb(); return; }
-      w.__wkQ = w.__wkQ || [];
-      w.__wkQ.push(cb);
-      if (w.__wkLoading) return;
-      w.__wkLoading = true;
-      var ws = d.createElement("script");
-      ws.src = "assets/weekly-exam.js?v=20261212e";
-      ws.onload = function () { w.__wkLoading = false; var q = w.__wkQ || []; w.__wkQ = []; q.forEach(function (fn) { try { fn(); } catch (e) {} }); };
-      ws.onerror = function () { w.__wkLoading = false; };
-      (d.head || d.body || d.documentElement).appendChild(ws);
-    }
-    withWeekly(function () { var wc = d.getElementById("trio-weekly-card"); if (wc && w.NursinWeeklyExam) w.NursinWeeklyExam.renderCard(wc); });
-
-    /* the tricks file is big (193 KB): load it only when this card is on screen, then fill the trap in */
-    function trapShow() {
-      var ttx = d.getElementById("trio-trap-tx");
-      if (!ttx) return;
-      tpool = trapPool();
-      if (tpool.length) ttx.textContent = trapAt(tpool, mobTrapIdx);
-    }
-    function withTricks(cb) {
-      if (w.TRICKS) { cb(); return; }
-      w.__tkQ = w.__tkQ || [];
-      w.__tkQ.push(cb);
-      if (w.__tkLoading) return;
-      w.__tkLoading = true;
-      var ts = d.createElement("script");
-      ts.src = "assets/tricks-data.js?v=20261222a";
-      ts.onload = function () { w.__tkLoading = false; var q = w.__tkQ || []; w.__tkQ = []; q.forEach(function (fn) { try { fn(); } catch (e) {} }); };
-      ts.onerror = function () { w.__tkLoading = false; };
-      (d.head || d.body || d.documentElement).appendChild(ts);
-    }
-    withTricks(trapShow);
-
-    box.onclick = function (e) {
-      var tnx = e.target.closest && e.target.closest("#trio-trap-nx");
-      if (tnx) {
-        tpool = trapPool();
-        if (tpool.length) {
-          mobTrapIdx = (mobTrapIdx + 1) % tpool.length;
-          trapSave();
-          var ttx = d.getElementById("trio-trap-tx");
-          if (ttx) ttx.textContent = trapAt(tpool, mobTrapIdx);
-        } else withTricks(trapShow);
-        return;
-      }
-      var ma = e.target.closest && e.target.closest("[data-mact='quick']");
-      if (ma) { quickOpen = !quickOpen; renderMobileHome(); return; }
-      var mt = e.target.closest && e.target.closest("[data-mtpic]");
-      if (mt) { mobTopicIdx = +mt.getAttribute("data-mtpic"); renderMobileHome(); return; }
-      var mo = e.target.closest && e.target.closest("[data-mopen]");
-      if (mo) { openModal(mo.getAttribute("data-mopen"), TOPICS[mobTopicIdx % TOPICS.length]); return; }
-      var qkb = e.target.closest && e.target.closest("[data-qkindbtn]");
-      if (qkb) { qKind = qkb.getAttribute("data-qkindbtn") || "quiz"; renderMobileHome(); return; }
-      var qnx = e.target.closest && e.target.closest("[data-qnext]");
-      if (qnx) {
-        var kd = qnx.getAttribute("data-qnext");
-        if (kd === "live") liveIdx++; else if (kd === "lt") ltIdx++; else quizIdx++;
-        renderMobileHome();
-        return;
-      }
-      var qo = e.target.closest && e.target.closest("[data-qopt]");
-      if (qo) {
-        var pk = +qo.getAttribute("data-qopt"), ans = +qo.getAttribute("data-qans"), exp = qo.getAttribute("data-qexp");
-        var pnl = qo.closest(".trio-panel"), allO = pnl ? pnl.querySelectorAll("[data-qopt]") : [];
-        for (var i = 0; i < allO.length; i++) {
-          allO[i].disabled = true;
-          if (i === ans) allO[i].classList.add("ok");
-          else if (i === pk) allO[i].classList.add("bad");
-        }
-        var fb = d.getElementById("trio-qfb");
-        if (fb) fb.textContent = (pk === ans ? "✅ صح! " : "❌ ") + exp;
-      }
-    };
-  }
-
   /* ---------------- Lesson Page Trio Strip (All Devices) ---------------- */
   function attachToLessons() {
     var dets = d.querySelectorAll("details.topic");
@@ -784,21 +500,11 @@
 
   function boot() {
     injectCss();
-    renderMobileHome();
     attachToLessons();
-    [800, 2200].forEach(function (t) {
-      setTimeout(function () {
-        if (!d.getElementById("trio-mob-root") || (w.NLESSONS && !d.querySelector(".trio-allsubs"))) renderMobileHome();
-        attachToLessons();
-      }, t);
-    });
-    try {
-      new MutationObserver(function () { renderMobileHome(); }).observe(d.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
-    } catch (e) {}
-    d.addEventListener("nursin:sync", function () { renderMobileHome(); });
+    [800, 2200].forEach(function (t) { setTimeout(attachToLessons, t); });
   }
 
-  w.NursinTrio = { TEACHERS: TEACHERS, TOPICS: TOPICS, boot: boot, renderMobile: renderMobileHome };
+  w.NursinTrio = { TEACHERS: TEACHERS, TOPICS: TOPICS, chat: w.NursinTrioChat };
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", function () { setTimeout(boot, 140); });
   else setTimeout(boot, 140);
 })(window, document);

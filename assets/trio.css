@@ -1,40 +1,12 @@
 /* 👨‍🏫 فريق الأساتذة الثلاثة (عثمان + عصام + مس إيفي) — assets/trio.css
-   Mobile Light & Dark Glass Design:
-   Compact Top Bar -> Trio Hero -> Interactive Tab Strip (ALL tabs render directly underneath on the same page!)
-   Also styles the 3-Teacher Trio Bar & mobile polish on chat.html («تعالوا نتناقش»). */
+   Styles for the 3-teacher chat sheet (assets/trio.js) + the «اختر أستاذاً» strip inside lessons.
+   Dec 29 2026 (phase 3): the old phone-home overrides (they hid the home.js blocks under 1024px) are removed —
+   assets/home.js is the ONE home on phone + desktop, so nothing here may touch body.home.hz any more. */
 
 .trio-av{width:64px;height:64px;border-radius:50%;object-fit:cover;border:3px solid rgba(13,148,136,.28);background:#e6fffa;transition:transform .18s,box-shadow .18s,border-color .18s}
 .trio-card{margin:10px 0 14px;padding:16px;border-radius:24px;background:rgba(255,255,255,.9);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border:1px solid rgba(255,255,255,.96);box-shadow:0 16px 40px rgba(15,23,42,.08);font-family:"Cairo",system-ui,sans-serif}
 
 @media (max-width:1023px){
-  html.uion body.home.hz{
-    background:linear-gradient(168deg,#d7f5f1 0%,#f0fdfa 44%,#e0f2fe 100%) fixed!important;
-  }
-  html.uion[data-theme="night"] body.home.hz{
-    background:radial-gradient(circle at 20% 10%,rgba(20,184,166,.22),transparent 45%),radial-gradient(circle at 80% 85%,rgba(16,185,129,.14),transparent 45%),#031514!important;
-    color:#ecfeff!important;
-  }
-
-  /* Hide old cluttered mobile blocks; show .hzpath ONLY when tab === "path" */
-  body.home.hz .hztop,
-  body.home.hz .hzlivew,
-  body.home.hz .hzsugw,
-  body.home.hz .hzsubw{display:none!important}
-  body.home.hz .hzpath{display:none!important}
-  body.home.hz.trio-tab-path .hzpath{
-    display:block!important;
-    margin-top:4px;
-    background:rgba(255,255,255,.88)!important;
-    backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
-    border:1.5px solid rgba(255,255,255,.96)!important;
-    border-radius:24px!important;
-    box-shadow:0 16px 40px rgba(15,118,110,.08)!important;
-  }
-  html[data-theme="night"] body.home.hz.trio-tab-path .hzpath{
-    background:rgba(6,40,37,.84)!important;
-    border-color:rgba(94,234,212,.22)!important;
-  }
-
   /* Compact Apple-Glass Top Header */
   .trio-topbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:4px 2px 10px;font-family:"Cairo",system-ui,sans-serif}
   .trio-user{display:flex;align-items:center;gap:9px;text-decoration:none;color:#0f292e}
