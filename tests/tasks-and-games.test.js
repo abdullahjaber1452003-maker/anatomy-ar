@@ -108,7 +108,7 @@ test('pro-games.js & link-game.js: Escape, swipe in triage, finish shortcuts, ES
 
   const idxHtml = read('index.html');
   const gmsHtml = read('games.html');
-  assert.ok(idxHtml.includes('assets/home.js?v=20261229b') && idxHtml.includes('assets/home.css?v=20261221a'));
+  assert.ok(idxHtml.includes('assets/home.js?v=20261229d') && idxHtml.includes('assets/home.css?v=20261221a'));
   assert.ok(gmsHtml.includes('assets/link-game.js?v=20261221a') && gmsHtml.includes('assets/pro-games.js?v=20261221a'));
 });
 

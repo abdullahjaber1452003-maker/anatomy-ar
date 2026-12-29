@@ -950,6 +950,7 @@
       '<div class="t"><small>' + greet(hourB()) + '</small><b>' + (nm ? '<bdi>' + esc(nm) + '</bdi> 👋' : T("يا بطل 👋", "champion 👋")) + '</b></div>' +
       '<a class="hzv2-p" href="exam-prep.html" title="' + T("جاهزيتك للامتحان", "Préparation") + '">📊 <span dir="ltr">' + rpct + '%</span></a>' +
       '<a class="hzv2-p" href="me.html" title="' + T("سلسلة الدراسة", "Série") + '">🔥' + streak() + (shN ? '🛡️' : '') + '</a>' +
+      '<a class="hzv2-ic" href="tutor.html" aria-label="' + T("الأستاذ عثمان", "Professeur Osman") + '" title="' + T("الأستاذ عثمان", "Professeur Osman") + '" style="text-decoration:none">👨‍🏫</a>' +
       '<button class="hzv2-ic" type="button" data-hz="search" aria-label="' + T("بحث", "Rechercher") + '">🔍</button>' +
       (bell ? '<button class="hzv2-ic" type="button" data-hz="bell" aria-label="' + T("الإعلانات", "Annonces") + '">🔔' + (dot ? '<span class="dot" style="position:absolute;top:4px;right:4px;width:7px;height:7px;border-radius:50%;background:#ef4444"></span>' : "") + '</button>' : "") + '</div>';
   }

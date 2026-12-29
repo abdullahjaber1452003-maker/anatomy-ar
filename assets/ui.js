@@ -1,9 +1,9 @@
 /* 🫧 nursin UI shell — the «Liquid Glass» design on EVERY page (Abdullah, Oct 31 2026 6:45 AM: «المفروض هيدا الشي يتم على الكل… بس افقس
    على الاستاذ عثمان بترجع بيطلعلي الشكل القديم… بدنا هالشي يتم كل النظام»). Loaded on all pages (before home.js on the home page).
-     ① the floating glass pill nav: الرئيسية · Reels · raised «المحادثات» · التقدّم · أنا, with the sliding glass bubble on the CURRENT page's tab
-        (Reels → Reels, chat → المحادثات, level/hifzi → التقدّم, me → أنا, lesson pages → الرئيسية, everything else → no lit tab). It hides while scrolling down and comes back on the
+     ① the floating glass pill nav: اليوم · المواد · raised «تدرّب» · المجتمع · أنا (TABS), with the sliding glass bubble on the CURRENT page's tab
+        (PAGES' tab number = group order of «الكل»; -1 = no lit tab). It hides while scrolling down and comes back on the
         way up, and stays away during an active quiz / game / live round, flashcards, a patient case, the search and while typing.
-     ② the compact glass header on inner pages: back (RTL ›) · page title · the page's own buttons (🔎, ✅ goals, 🔔, دخول) · the avatar,
+     ② the compact glass header on inner pages: back (RTL ›) · page title · the page's own buttons (🔎, ✅ goals, 🔔, دخول) · the fixed 👨‍🏫 tutor button · the avatar,
         which opens the same picker as the home. Theme, language, name, avatar, install and how-to live in «أنا» settings (assets/me.js).
      ③ the sheets (glass, swipe down / backdrop / Esc to close): «الكل» = the page index in five groups (اليوم · المواد · تدرّب · المجتمع · أنا),
         «المواد», the avatar picker (+ account rows).
@@ -23,22 +23,33 @@
   function N() { return w.Nursin || {}; }
   function reduced() { try { return w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
 
-  /* ---------------- every page: its title, its nav tab (0 home · 1 Reels · 2 المحادثات · 3 التقدّم · 4 me), where «back» goes ---------------- */
+  /* ---------------- every page: its title, its nav tab (0 اليوم · 1 المواد · 2 تدرّب · 3 المجتمع · 4 أنا; -1 = no lit tab), where «back» goes ---------------- */
   var PAGES = {
-    "index.html": ["🏠", "الرئيسية", "Accueil", 0], "reels.html": ["🎬", "Reels", "Reels", 1], "medsurg.html": ["🏥", "Med-Surg", "Med-Surg", 1], "cardio.html": ["🫀", "القلب", "Cardiologie", 1, "medsurg.html"],
+    "index.html": ["🏠", "الرئيسية", "Accueil", 0], "reels.html": ["🎬", "Reels", "Reels", 0], "medsurg.html": ["🏥", "Med-Surg", "Med-Surg", 1], "cardio.html": ["🫀", "القلب", "Cardiologie", 1, "medsurg.html"],
     "neuro.html": ["🧠", "الأعصاب", "Neurologie", 1, "medsurg.html"], "henderson.html": ["🧩", "Henderson", "Henderson", 1, "medsurg.html"], "rea.html": ["🚑", "الإنعاش", "Réanimation", 1],
     "pharma.html": ["💊", "الأدوية", "Pharmacologie", 1], "law.html": ["⚖️", "القانون", "Législation", 1], "mgmt.html": ["🏢", "الإدارة", "Management", 1],
     "quality.html": ["✅", "الجودة والاعتماد", "Qualité", 1], "geri.html": ["👴", "الشيخوخة", "Gériatrie", 1], "preventive.html": ["🛡️", "الصحة الوقائية", "Santé préventive", 1], "hemato.html": ["🩸", "أمراض الدم", "Hématologie", 1], "community.html": ["🏘️", "صحة المجتمع", "Santé communautaire", 1],
-    "3d.html": ["🧊", "المجسّمات 3D", "Anatomie 3D", 1], "mindmap.html": ["🗺️", "الخرائط الذهنية", "Cartes mentales", 1], "discuss.html": ["💬", "نقاش", "Discussion", 1], "learn.html": ["📖", "وضع التعلّم", "Mode apprentissage", 1], "ward.html": ["🏥", "محطة التمريض الذكية", "Station infirmière", 4], "tutor.html": ["👨‍🏫", "الأستاذ عثمان", "Professeur Osman", 4], "hifzi.html": ["🗺️", "حفظي", "Ma mémoire", 3],
-    "quiz.html": ["⚡", "الكويز", "Quiz", 4], "exams.html": ["📅", "الامتحانات", "Examens", 4], "midterm.html": ["🎯", "امتحان الفصل", "Examen de mi-semestre", 4], "games.html": ["🎮", "الألعاب", "Jeux", 4], "live.html": ["🔴", "تحدّي لايف", "Défi live", 4],
-    "friends.html": ["👥", "أصحابي", "Amis", 4], "chat.html": ["💬", "المحادثات", "Discussions", 2], "classes.html": ["🏫", "الصفوف", "Classes", 4], "notes.html": ["📒", "ملاحظاتي", "Mes notes", 4], "highlights.html": ["🖍️", "تعليماتي", "Mes surlignages", 4], "suggest.html": ["🛠️", "اقتراحاتك", "Tes idées", 4], "homework.html": ["📌", "الوظائف", "Devoirs", 4],
+    "materials.html": ["📚", "المواد", "Matières", 1],
+    "3d.html": ["🧊", "المجسّمات 3D", "Anatomie 3D", 2], "mindmap.html": ["🗺️", "الخرائط الذهنية", "Cartes mentales", 2], "discuss.html": ["💬", "نقاش", "Discussion", 3], "learn.html": ["📖", "وضع التعلّم", "Mode apprentissage", 2], "ward.html": ["🏥", "محطة التمريض الذكية", "Station infirmière", 4], "tutor.html": ["👨‍🏫", "الأستاذ عثمان", "Professeur Osman", -1], "hifzi.html": ["🗺️", "حفظي", "Ma mémoire", 4],
+    "quiz.html": ["⚡", "الكويز", "Quiz", 2], "exams.html": ["📅", "الامتحانات", "Examens", 2], "midterm.html": ["🎯", "امتحان الفصل", "Examen de mi-semestre", 2], "games.html": ["🎮", "الألعاب", "Jeux", 2], "live.html": ["🔴", "تحدّي لايف", "Défi live", 0],
+    "train.html": ["🎯", "تدرّب", "S'entraîner", 2],
+    "friends.html": ["👥", "أصحابي", "Amis", 3], "chat.html": ["💬", "المحادثات", "Discussions", 3], "classes.html": ["🏫", "الصفوف", "Classes", 3], "notes.html": ["📒", "ملاحظاتي", "Mes notes", 4], "highlights.html": ["🖍️", "تعليماتي", "Mes surlignages", 4], "suggest.html": ["🛠️", "اقتراحاتك", "Tes idées", 3], "homework.html": ["📌", "الوظائف", "Devoirs", 0],
+    "social.html": ["👥", "المجتمع", "Communauté", 3],
     "me.html": ["👤", "أنا", "Moi", 4], "about.html": ["ℹ️", "من نحن", "À propos", 4], "privacy.html": ["🔒", "سياسة الخصوصية", "Confidentialité", 4], "credits.html": ["📜", "المصادر والتراخيص", "Sources", 4],
-    "admin.html": ["⚙️", "لوحة الأدمن", "Admin", 4], "404.html": ["🧭", "الصفحة مش موجودة", "Page introuvable", 4],
-    "calls.html": ["📞", "سجل المكالمات", "Historique d'appels", 4], "comics.html": ["🎨", "كوميكس الدروس", "BD des leçons", 4], "deep.html": ["🎓", "شرح معمّق", "Explication approfondie", 4], "endo.html": ["🩺", "الغدد الصمّ والسكري", "Endocrinologie", 1],
-    "exam-prep.html": ["🧾", "خطة الامتحان والمصحّح", "Plan d'examen", 4], "level.html": ["🎯", "التقدّم", "Progrès", 3], "lt-exams.html": ["📜", "دورات LT الرسمية", "LT officiel", 4], "photo-lesson.html": ["📸", "درس من صورة", "Leçon en photo", 4],
-    "plan.html": ["👨‍🏫", "خطة عثمان", "Plan d'Osman", 4], "podcast.html": ["🎙️", "البودكاست", "Podcast", 4], "study-buddy.html": ["🌍", "شريك الدراسة لايف", "Étudier ensemble", 4], "tools.html": ["🧩", "أدوات التعلّم", "Outils d'étude", 4]
+    "admin.html": ["⚙️", "لوحة الأدمن", "Admin", 4], "404.html": ["🧭", "الصفحة مش موجودة", "Page introuvable", -1],
+    "calls.html": ["📞", "سجل المكالمات", "Historique d'appels", 3], "comics.html": ["🎨", "كوميكس الدروس", "BD des leçons", 4], "deep.html": ["🎓", "شرح معمّق", "Explication approfondie", 4], "endo.html": ["🩺", "الغدد الصمّ والسكري", "Endocrinologie", 1],
+    "exam-prep.html": ["🧾", "خطة الامتحان والمصحّح", "Plan d'examen", 2], "level.html": ["🎯", "التقدّم", "Progrès", 4], "lt-exams.html": ["📜", "دورات LT الرسمية", "LT officiel", 2], "photo-lesson.html": ["📸", "درس من صورة", "Leçon en photo", 4],
+    "plan.html": ["👨‍🏫", "خطة عثمان", "Plan d'Osman", 0], "podcast.html": ["🎙️", "البودكاست", "Podcast", 3], "study-buddy.html": ["🌍", "شريك الدراسة لايف", "Étudier ensemble", 3], "tools.html": ["🧩", "أدوات التعلّم", "Outils d'étude", 4]
   };
-  function navTab() { var t = info().tab; if (t === 0) return 0; if (t === 1) return page === "reels.html" ? 1 : 0; if (t === 2 || t === 3) return t; return page === "me.html" ? 4 : -1; }
+  /* the five main tabs (Dec 29 2026): one list for the bottom bar, the desktop side nav and PAGES' tab numbers (= group order of ALL) */
+  var TABS = [
+    ["index.html", "🏠", "اليوم", "Aujourd'hui"],
+    ["materials.html", "📚", "المواد", "Matières"],
+    ["train.html", "🎯", "تدرّب", "S'entraîner"],
+    ["social.html", "👥", "المجتمع", "Communauté"],
+    ["me.html", "👤", "أنا", "Moi"]
+  ];
+  function navTab() { var t = info().tab; return t >= 0 && t < 5 ? t : -1; }
   function info(p) { var x = PAGES[p || page] || ["📄", "nursin", "nursin", 4]; return { e: x[0], ar: x[1], fr: x[2], tab: x[3], up: x[4] || "index.html" }; }
 
   /* ---------------- «الكل» (Dec 29 2026): a real page index — five groups, 6–8 main links each: اليوم · المواد · تدرّب · المجتمع · أنا.
@@ -346,7 +357,7 @@
     var s = d.createElement("style");
     s.id = "uichatbcss";
     s.textContent =
-      ".hzmid,.dki[href='chat.html']{position:relative}" +
+      ".dki[href='chat.html']{position:relative}" +
       ".uichatb{position:absolute;top:2px;left:6px;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:#ef4444;color:#fff;font-style:normal;font-size:11px;font-weight:800;line-height:18px;text-align:center;box-shadow:0 2px 6px rgba(239,68,68,.55);pointer-events:none;z-index:3}" +
       ".dki[href='chat.html'] .uichatb{top:50%;left:10px;transform:translateY(-50%)}";
     (d.head || d.body).appendChild(s);
@@ -356,7 +367,7 @@
     try { localStorage.setItem(CHAT_UNREAD_K, String(count)); } catch (e) {}
     if (count > 0) chatBadgeCss();
     var txt = count > 9 ? "9+" : String(count);
-    var links = d.querySelectorAll('a.hzmid[href="chat.html"],a.dki[href="chat.html"]');
+    var links = d.querySelectorAll('a.dki[href="chat.html"]');
     for (var i = 0; i < links.length; i++) {
       var a = links[i], b = a.querySelector(".uichatb");
       if (count > 0) {
@@ -369,12 +380,13 @@
   }
   function navHtml() {
     var tab = navTab(), cur = function (i) { return tab === i ? ' aria-current="page"' : ""; };
-    return '<nav class="hznav" aria-label="' + T("التنقّل", "Navigation") + '"><span class="hzblob" aria-hidden="true"></span>' +
-      '<a class="hzt" href="index.html" data-t="0"' + cur(0) + '><span class="g" aria-hidden="true">🏠</span><span>' + T("الرئيسية", "Accueil") + "</span></a>" +
-      '<a class="hzt" href="reels.html" data-t="1"' + cur(1) + '><span class="g" aria-hidden="true">🎬</span><span>Reels</span></a>' +   // 🎬 30s: Reels in the old «المواد» slot (subjects: the home's «📚 المواد» chip / «الكل»)
-      '<a class="hzmid' + (tab === 2 ? " on" : "") + '" href="chat.html" aria-label="' + T("المحادثات", "Discussions") + '"' + cur(2) + '><span class="g" aria-hidden="true">💬</span><span>' + T("المحادثات", "Discussions") + "</span></a>" +
-      '<a class="hzt" href="level.html" data-t="3"' + cur(3) + '><span class="g" aria-hidden="true">🎯</span><span>' + T("التقدّم", "Progrès") + "</span></a>" +
-      '<a class="hzt" href="me.html" data-t="4"' + cur(4) + '><span class="g" aria-hidden="true">👤</span><span>' + T("أنا", "Moi") + "</span></a></nav>";
+    var a = function (i) {
+      var t = TABS[i];
+      return '<a class="hzt" href="' + t[0] + '" data-t="' + i + '"' + cur(i) + '><span class="g" aria-hidden="true">' + t[1] + "</span><span>" + T(t[2], t[3]) + "</span></a>";
+    };
+    var m = TABS[2];
+    return '<nav class="hznav" aria-label="' + T("التنقّل", "Navigation") + '"><span class="hzblob" aria-hidden="true"></span>' + a(0) + a(1) +
+      '<a class="hzmid' + (tab === 2 ? " on" : "") + '" href="' + m[0] + '" aria-label="' + T(m[2], m[3]) + '"' + cur(2) + '><span class="g" aria-hidden="true">' + m[1] + "</span><span>" + T(m[2], m[3]) + "</span></a>" + a(3) + a(4) + "</nav>";
   }
   var nav = null;
   function blobTo(t) {
@@ -445,6 +457,12 @@
     b.addEventListener("click", function (e) { e.preventDefault(); goBack(); });
     hav = d.createElement("button"); hav.type = "button"; hav.className = "uiav"; hav.setAttribute("data-hz", "avatar"); hav.setAttribute("aria-label", T("صورتك وحسابك", "Ton avatar et ton compte"));
     bar.appendChild(hav); drawAv();
+    if (page !== "tutor.html" && !bar.querySelector(".uitut")) {            // 👨‍🏫 fixed tutor button in every page's header
+      var tu = d.createElement("a"); tu.className = "uitut"; tu.href = "tutor.html"; tu.setAttribute("aria-label", T("الأستاذ عثمان", "Professeur Osman")); tu.title = T("الأستاذ عثمان", "Professeur Osman");
+      tu.style.cssText = "order:8;flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;text-decoration:none;font-size:19px;line-height:1;background:var(--hzbox);border:1px solid var(--hzedge);box-shadow:inset 0 1px 0 var(--hzhi)";
+      tu.innerHTML = '<span aria-hidden="true">👨‍🏫</span>';
+      bar.insertBefore(tu, hav);
+    }
     var pb = w.NursinHL && w.NursinHL.headerBtn && w.NursinHL.headerBtn();       // 🖊️ pen mode switch on lesson pages (assets/highlight.js)
     if (pb) bar.insertBefore(pb, hav);
   }
@@ -480,7 +498,8 @@
   function sideNav() {
     if (dkSide || !dkWide() || !d.body) return;
     var h = '<a class="dkbr" href="index.html"><span aria-hidden="true">🩺</span><span>nursin</span></a>';
-    DKMAIN.forEach(function (it) { h += dkItem(it); });
+    TABS.forEach(function (t) { h += dkItem(t); });
+    DKMAIN.forEach(function (it) { if (it[0] !== "index.html") h += dkItem(it); });
     h += '<p class="dkh">📚 ' + esc(T("المواد", "Matières")) + "</p>";
     SUBJECTS.forEach(function (it) { h += dkItem(it); });
     h += '<div class="dkft"><button class="dki" type="button" data-hz="all"><span class="ie" aria-hidden="true">☰</span><span>' + esc(T("كل شي", "Tout")) + "</span></button>" +
@@ -716,7 +735,7 @@
       }).observe(d.body, { childList: true, subtree: true });
     } catch (e) {}
   }
-  w.NursinUI = { ALL: ALL, SUBJECTS: SUBJECTS, PAGES: PAGES, info: info, open: openAll, groupOf: groupOf, menuState: menuState, allHtml: allHtml, toggleGroup: toggleGroup, openSheet: openSheet, close: closeSheet, drag: drag, picker: picker, act: act,
+  w.NursinUI = { ALL: ALL, SUBJECTS: SUBJECTS, PAGES: PAGES, TABS: TABS, info: info, open: openAll, groupOf: groupOf, menuState: menuState, allHtml: allHtml, toggleGroup: toggleGroup, openSheet: openSheet, close: closeSheet, drag: drag, picker: picker, act: act,
     setAvatar: setAvatar, avUrl: avUrl, avHtml: avHtml, myAvatar: myAvatar, AKEY: AK, AVN: AVN, shrink: shrink, pull: pull, fcHref: fcHref,
     lessonsNow: lessonsNow, lastNow: lastNow, lastLes: lastLes, caseLes: caseLes, blobTo: blobTo, navCur: navCur, navHome: navHome, focusMode: focusMode,
     busyRound: busyRound, isOpen: function () { return !!sh; }, page: page, use: useMark, usage: useGet, UKEY: UK, bidiFix: bidiFixNode, setChatBadge: setChatBadge };
