@@ -770,7 +770,7 @@ test('🧭 tidy navigation + 👋 welcome card (Oct 26): five groups, every page
 test('⚖️ law lessons (Oct 26): lessons from a data list (his notes only), 4-grade table, licence conditions, «قريباً» placeholder, 10 law quiz questions, listed in nav/home/quiz/live/tutor/admin', () => {
   const h = read('law.html');
   assert.ok(h.includes('id="lawlessons"') && h.includes('data-practice="class"') && h.includes('data-practice="blanks" data-t="law"') && h.includes('quiz.html?t=law'));
-  for (const s of ['law-data.js', 'blanks-data.js', 'law.js', 'practice.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=20261221a'), s);
+  for (const s of ['law-data.js', 'blanks-data.js', 'law.js', 'practice.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=' + (s === 'quiz-data.js' ? '20261229a' : '20261221a')), s);
   assert.ok(h.indexOf('assets/law.js') < h.indexOf('assets/practice.js'), 'lessons render before practice mounts');
   assert.ok(h.indexOf('class="adx adx-box"') > h.indexOf('id="blanks"') && h.indexOf('class="adx adx-top"') < h.indexOf('id="lessons"'), 'ads only above/below, none inside lessons or quizzes');
   const w = {}; new Function('window', read('assets/law-data.js'))(w);
@@ -1043,7 +1043,7 @@ test('🏢 الإدارة (Oct 26, his handwritten pages): lessons from a data l
   const h = read('mgmt.html');
   assert.ok(h.includes('id="mgmtlessons"') && h.includes('data-practice="blanks" data-t="mgmt"') && h.includes('quiz.html?t=mgmt'));
   assert.ok(!h.includes('data-practice="class"') && !h.includes('كويز متل الصف'), 'class-style quiz stays law-only');
-  for (const s of ['mgmt-data.js', 'blanks-data.js', 'mgmt.js', 'practice.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=20261221a'), s);
+  for (const s of ['mgmt-data.js', 'blanks-data.js', 'mgmt.js', 'practice.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=' + (s === 'quiz-data.js' ? '20261229a' : '20261221a')), s);
   assert.ok(h.indexOf('assets/mgmt.js') < h.indexOf('assets/practice.js'));
   assert.ok(h.indexOf('class="adx adx-box"') > h.indexOf('id="blanks"') && h.indexOf('class="adx adx-top"') < h.indexOf('id="lessons"'), 'ads only above/below, none inside lessons or quizzes');
   const w = {}; new Function('window', read('assets/mgmt-data.js'))(w);
@@ -1090,7 +1090,7 @@ test('✅ الجودة والاعتماد + 💊 الأدوية (Oct 26, from hi
   for (const [t, page, data] of [['quality', 'quality.html', 'quality-data.js'], ['pharma', 'pharma.html', 'pharma-data.js']]) {
     const h = read(page);
     assert.ok(h.includes('data-practice="blanks" data-t="' + t + '"') && h.includes('quiz.html?t=' + t) && !h.includes('كويز متل الصف'), page);
-    for (const s of [data, 'blanks-data.js', t + '.js', 'practice.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=20261221a'), page + ' ' + s);
+    for (const s of [data, 'blanks-data.js', t + '.js', 'practice.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=' + (s === 'quiz-data.js' ? '20261229a' : '20261221a')), page + ' ' + s);
     assert.ok(h.indexOf('class="adx adx-box"') > h.indexOf('id="blanks"') && h.indexOf('class="adx adx-top"') < h.indexOf('id="lessons"'), page + ': no ads inside lessons/quizzes');
     const q = w.QUIZ.filter(x => x.t === t).filter(notPQ); assert.strictEqual(q.length, { quality: 38 + 18, pharma: 39 + 18 }[t], t);   // Nov 1: + 🎯 امتحان الفصل questions
     const ans = [0, 1, 2].map(a => q.filter(x => x.a === a).length); assert.ok(Math.min(...ans) >= 4, t + ' answers spread ' + ans);
@@ -1197,7 +1197,7 @@ test('📝 مادة ← دروسها (Oct 26): every subject page has a whole-su
 test('🎮 games page (Oct 26, 6:04 PM): 3 games from the site\'s own quiz bank + drug cards, subject picker, points + 🔥, in nav/home/sitemap, no ads', () => {
   const g = read('games.html');
   for (const k of ['id="gpick"', 'data-g="match"', 'data-g="stage"', 'data-g="er"', 'data-live="1"', 'data-room="1"', 'data-mil="1"', 'id="garea"', 'id="wkch"']) assert.ok(g.includes(k), 'games.html ' + k);
-  for (const s of ['quiz-data.js', 'pharma-data.js', 'games.js', 'study.js', 'account.js', 'nav.js']) assert.ok(g.includes('assets/' + s + '?v=20261221a'), 'games.html loads ' + s);
+  for (const s of ['quiz-data.js', 'pharma-data.js', 'games.js', 'study.js', 'account.js', 'nav.js']) assert.ok(g.includes('assets/' + s + '?v=' + (s === 'quiz-data.js' ? '20261229a' : '20261221a')), 'games.html loads ' + s);
   assert.ok(!/bauval|ads\.js|mtag\.js|class="adx/.test(g), 'no ad units inside the games page');
   const gj = read('assets/games.js'), sj = read('assets/study.js');
   assert.ok(!/bauval|adsbygoogle|adx|nap5k/.test(gj + sj), 'no ads in games / timer / challenge code');
@@ -1322,7 +1322,7 @@ test('✅ goals: ⏱️ one pomodoro + 🎮 ONE game (not all) required, 📖 ne
 test('🪜 سلّم المراحل (Oct 26, 7:44 PM): 5 levels back to back, 4 quiz-bank questions each, 20→8 s, 3 ❤️, counts as a game, best level saved, no ads', () => {
   const gh = read('games.html'), gj = read('assets/games.js');
   assert.ok(gh.includes('data-g="stage"') && gh.includes('سلّم المراحل'), 'card on games.html');
-  assert.ok(gh.includes('assets/games.js?v=20261221a') && gh.includes('assets/quiz-data.js?v=20261221a'), 'fresh cache tag');
+  assert.ok(gh.includes('assets/games.js?v=20261221a') && gh.includes('assets/quiz-data.js?v=20261229a'), 'fresh cache tag');
   const gw = {}; for (const f of ['quiz-data.js', 'pharma-data.js', 'blanks-data.js', 'games.js']) new Function('window', read('assets/' + f))(gw);
   const NG = gw.NursinGames, S = NG.STAGE;
   assert.strictEqual(S.levels, 5, '5 levels'); assert.strictEqual(S.lives, 3, '3 lives'); assert.strictEqual(S.per, 4, '4 questions a level');
@@ -2241,7 +2241,7 @@ test('🏆 weekly knockout (Oct 29, 1:06 PM «متل بطولة كرة القد�
 
 test('🚑 réa subject (Oct 29): rea.html + lesson ABG from his slides, 12-question quiz, answers spread and never the longest; new mgmt/law lessons and quizzes', () => {
   const h = read('rea.html');
-  for (const s of ['rea-data.js', 'rea.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=20261221a'), s);
+  for (const s of ['rea-data.js', 'rea.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=' + (s === 'quiz-data.js' ? '20261229a' : '20261221a')), s);
   assert.ok(read('index.html').includes('href="rea.html"'), 'linked from the home subject list');
   const w = {}; new Function('window', read('assets/rea-data.js'))(w);
   const r1 = w.REA.lessons[0]; assert.strictEqual(r1.k, 'r1'); assert.ok(r1.n.includes('ABG'));
@@ -2560,12 +2560,12 @@ const LESS = () => { const vm = require('node:vm'); const w = {}; w.window = w; 
 const quizRules = (grp, label) => {
   const c = [0, 0, 0]; grp.forEach(x => c[x.a]++); assert.ok(c.every(n => n >= Math.floor(grp.length / 3) - 2), label + ': answers spread a/b/c ' + c);
   grp.forEach(x => { const L = x.o.map(o => o.length), m = Math.max(...L); assert.ok(L[x.a] < m || L.filter(n => n === m).length > 1, 'right answer is not the longest: ' + x.id);
-    assert.ok(!/<b>|\*\*/.test(x.q + x.o.join('') + x.x), 'no bold: ' + x.id); assert.ok(/^q[0-9]{3}$/.test(x.id), 'id shape ' + x.id); });
+    assert.ok(!/<b>|\*\*/.test(x.q + x.o.join('') + x.x), 'no bold: ' + x.id); assert.ok(/^q[0-9]{3,4}$/.test(x.id), 'id shape ' + x.id); });
 };
 test('👴 geri + 🏘️ community render: own pages, 10 / 6 lessons, quiz per lesson, linked everywhere (Oct 30)', () => {
   for (const [p, data, v, n, t] of [['geri.html', 'geri-data.js', 'GERI', 10, 'geri'], ['community.html', 'comm-data.js', 'COMM', 8, 'comm']]) {
     const h = read(p);
-    for (const s of [data, 'subject.js', 'quiz-data.js', 'cards.js', 'srs.js', 'notes.js', 'hifz.js', 'lessons.js']) assert.ok(h.includes('assets/' + s + '?v=20261221a'), p + ' loads ' + s);
+    for (const s of [data, 'subject.js', 'quiz-data.js', 'cards.js', 'srs.js', 'notes.js', 'hifz.js', 'lessons.js']) assert.ok(h.includes('assets/' + s + '?v=' + (s === 'quiz-data.js' ? '20261229a' : '20261221a')), p + ' loads ' + s);
     assert.ok(h.includes('data-var="' + v + '"') && h.includes('data-t="' + t + '"'), p + ' renderer hook');
     const w = {}; new Function('window', read('assets/' + data))(w); const L = w[v].lessons;
     assert.strictEqual(L.length, n, p + ': ' + n + ' lessons'); L.forEach(x => assert.ok(x.k && x.n && x.html.length > 1500, x.k));
@@ -3014,8 +3014,8 @@ test('🫧 Liquid Glass on EVERY page (Oct 31 2026 6:45 AM «هيدا الشي �
   assert.ok(uj.includes('if (g.k === "account" && owner()) items = items.concat([ADMIN]);') && uj.includes('var ADMIN = ["admin" + ".html"'), 'admin for the owner only');
   for (const k of ['"#install"', '"friends.html#fpush"', '"#theme"', '"#lang"', '"#goals"', '"#avatar"', '"#search"']) assert.ok(uj.includes(k), 'old ☰ / top-bar items reachable: ' + k);
   assert.ok(uj.includes('accountHtml()') && uj.includes('سجّل دخول بغوغل') && uj.includes('أنا والإعدادات'), 'sign-in / account rows under the avatar');
-  // nav: 5 entries (الرئيسية · Reels · نتناقش · المواد · أنا)
-  assert.ok(uj.includes('data-t="0"') && uj.includes('href="reels.html" data-t="1"') && uj.includes('class="hzmid') && uj.includes('data-hz="learn"') && uj.includes('href="me.html" data-t="4"'));
+  // nav: 5 entries (الرئيسية · Reels · نتناقش · التقدّم · أنا) — the old «المواد» slot is Reels since 30s
+  assert.ok(uj.includes('data-t="0"') && uj.includes('href="reels.html" data-t="1"') && uj.includes('class="hzmid') && uj.includes('href="level.html" data-t="3"') && uj.includes('href="me.html" data-t="4"'));
   const T1 = uj.match(/\bT\("(?:[^"\\]|\\.)*"\)/g) || [];
   assert.strictEqual(T1.length, 0, 'every new UI string has its French');
 });
@@ -3821,9 +3821,9 @@ test('🛠️ home: «اقتراحاتك — شو بدك نضيف أو نعدّ�
   const js = read('assets/home.js'), css = read('assets/home.css'), sg = read('assets/suggest.js'), h = read('index.html');
   // drawn order inside #hz: header → the path section (steps + footer + tournament) → the suggestion card → «📚 موادي»
   const shell = js.slice(js.indexOf('root.innerHTML = \'<div class="hztop">'), js.indexOf('parts = { top:'));
-  assert.ok(shell.indexOf('</section><div class="hzsugw"></div><div class="hzsubw">') > -1, 'card slot right after the path section (29t: the compact 🏥 strip moved above the path), before موادي');
-  assert.ok(shell.indexOf('hzpin') < shell.indexOf('hzsugw') && shell.indexOf('hzfoot') < shell.indexOf('hzsugw'), 'not inside the path');
-  assert.ok(js.includes('parts.sug.innerHTML = sugHtml();'), 'drawn on every redraw');
+  assert.ok(shell.indexOf('hzfoot"></div><div class="hzsugw"') > -1 && shell.indexOf('hzsugw') < shell.indexOf('hzduelbox'), 'card slot inside the «المزيد/all» extra panel after the footer tools (ced9a34 tabs)');
+  assert.ok(shell.indexOf('hzpin') < shell.indexOf('hzsugw') && shell.indexOf('hzfoot') < shell.indexOf('hzsugw'), 'not inside the path steps');
+  assert.ok(js.includes('lastSugH = setHtml(parts.sug, safeH(sugHtml, ""), lastSugH);'), 'drawn on every redraw (all/more tabs)');
   const { ctx, run, store } = homeCtx(); run('assets/ui.js'); run('assets/home.js'); const H = ctx.HomePath;
   let c = H.sugHtml();
   assert.ok(/^<a class="hzsug" href="suggest\.html"/.test(c) && fs.existsSync(path.join(SITE, 'suggest.html')), 'links to suggest.html');
@@ -4637,8 +4637,8 @@ test('#177 28t live wiring: home card above «🧭 مسار اليوم», games 
   assert.ok(read('assets/ui.js').includes('["games.html#live", "🔴", "حالة لايف", "Cas en direct", "nw"]'), '«الكل» → 🧠');
   assert.ok(read('assets/nav.js').includes('row(["games.html#live", "🔴", "حالة لايف"'), '☰ too');
   const js = read('assets/livecase.js'), rj = read('assets/livecase-room.js'), css = read('assets/livecase.css');
-  assert.ok(js.includes('الحالة اللايف رح تشتغل قريباً') && rj.includes('الحالة اللايف رح تشتغل قريباً'), 'before the rules: «رح تشتغل قريباً» + a local preview');
-  assert.ok(js.includes('حالة لايف') && js.includes('"🏥 L\'hôpital maintenant"') && js.includes('"🏥 المستشفى الآن"') && /leftWords/.test(js), '29r: the compact «🏥 المستشفى الآن» card AR+FR');
+  assert.ok(js.includes('mode === "preview" && why === "rules"') && js.includes('حالة اليوم المشتركة') && rj.includes('الحالة اللايف رح تشتغل قريباً'), 'before the rules: local preview + the room note');
+  assert.ok(js.includes('حالة لايف') && js.includes('"🩺 حالة اليوم السريرية"') && js.includes('"🩺 Cas clinique du jour"') && /leftWords/.test(js), 'study-first compact case card AR+FR (28ba6d0)');
   assert.ok(!/adsbygoogle|data-ad-slot|bauval|adsterra|monetag/i.test(js + rj + css), 'no ads');
   assert.ok(css.includes('html[data-theme="night"] .lcr') && css.includes('html[data-theme="night"] .hzlive'), 'night');
   assert.ok(!/help|مساعدة|💡/.test(rj.replace(/data-lchelp/g, '')) || !rj.includes('data-hint'), 'no help button');
@@ -4752,7 +4752,7 @@ test('👥 28u wiring: presence only in the shared room (signed in + rules v22),
   assert.ok(rj.includes('"👥 {n} بالغرفة هلّق"') && rj.includes('"👥 {n} dans la salle"') && rj.includes('"👋 {n} فات"') && rj.includes('"👋 {n} est entré·e"') && rj.includes('"🚪 {n} طلع"'), 'AR + FR');
   assert.ok(rj.includes('<span class="lcr-ppl" hidden></span>') && rj.includes('var on = !!(PR && PR.active()); el.hidden = !on;'), 'badge hidden before rules / signed out');
   assert.ok(rj.includes('"✋ " + LP.names(on[k], FR())') && rj.includes('<p class="lcr-pbed" hidden></p>') && rj.includes('✋ {n} عم يشتغل عهالتخت هلّق'), '✋ over the bed + a soft hint in the sheet (the transaction stays the guard)');
-  assert.ok(lj.includes('if (ppl > 0) bits.push("👥 " + ppl') && lj.includes('mode === "shared" && PR ? PR.homeCount('), 'home card «👥 N» only when shared');
+  assert.ok(lj.includes('"🩺 حالة اليوم السريرية"') && lj.includes('"🩺 Cas clinique du jour"') && !lj.includes('homeCount') && pj.includes('function homeCount(fn)'), 'home card is the study-first case card (28ba6d0); room peers stay in livepres');
   assert.ok(css.includes('.lcr-ppl{') && css.includes('html[data-theme="night"] .lcr-ppl') && css.includes('.lcr-ptoast.on') && css.includes('html[data-theme="night"] .lcr-pbed'), 'light + dark');
   for (const p of ['index.html', 'games.html']) { const h = read(p); assert.ok(h.indexOf('assets/livepres.js?v=20261221a') > h.indexOf('assets/livecase.js?v=20261221a'), p + ' loads livepres.js after the engine'); }
   const gh = read('games.html'); assert.ok(gh.indexOf('livepres.js') < gh.indexOf('livecase-room.js'), 'before the room');
@@ -4826,7 +4826,7 @@ test('#185 28v an ended case says so (29h: as a small note — the room is NOT d
   assert.ok(rj.includes('st.end ? u("endNobody") : u("nobody")') && !rj.includes('tm.textContent = s.end ? "—"'), 'no «كون الأوّل» and no «—» on an ended case');
   assert.ok(rj.includes('if (!s.end) endSeen = false;'), 'the next case (midnight) reopens the room');
   assert.ok(css.includes('html[data-theme="night"] .lcr-ovc') && !css.includes('backdrop-filter'), 'light + dark (29l: no blur — iPhone heat)');
-  assert.ok(lj.includes('if (ended) bits.push((F ? "🏁 Cas terminé" : "🏁 انتهت الحالة") + " · " + nextWords(st.t1 - Date.now()));'), 'home card (29r compact)');
+  assert.ok(lj.includes('if (ended) bits.push(F ? "✅ Terminé" : "✅ انتهت اليوم");'), 'home card (study-first compact) says the case ended');
   assert.ok(rj.includes('b.textContent = (s.end ? u("ended") + " · " + L.nextWords(s.t1 - Date.now())'), 'games card');
   const { ctx } = liveClient(null), nw = ctx.LiveCase.nextWords;
   assert.strictEqual(nw(4 * 36e5 + 5 * 6e4), 'الجاية بعد 4:05'); assert.strictEqual(nw(59 * 6e4 + 1), 'الجاية بعد 1:00'); assert.strictEqual(nw(30 * 1e3), 'الجاية بعد 1 د');
@@ -4978,7 +4978,7 @@ test('#192 28x the room: a finished bed shows ✅ استقرّ / 💔 خسرنا
   assert.ok(rj.includes('function recordHtml(s, only)') && rj.includes('if (only && x.k !== only) return;'), 'one patient\'s record');
   assert.ok(rj.includes('if (x.over && !(st && st.end)) {') && rj.includes('"✅ " + (FR() ? "Stabilisé" : x.p.sex === "f" ? "استقرّت" : "استقرّ")'), 'canvas: the finished bed greyed with its result');
   assert.ok(rj.includes('e.w === "mix"') && rj.includes('s.end.w === "mix" ? "✅💔"'), 'end words + archive icon for one ✅ one 💔');
-  assert.ok(lj.includes('if (x && !x.ghost && !x.over && x.st === "crit") crit++;'), 'home card (29r compact): only patients still critical are counted');
+  assert.ok(/if \(ended\) bits\.push\(F \? "✅ Terminé" : "✅ انتهت اليوم"\);\s*else if \(prog\) bits\.push\(prog\);/.test(lj), 'home card (study-first): ended note, else the case progress (not critical totals)');
   assert.ok(css.includes('.lcr-pc.fin{') && css.includes('html[data-theme="night"] .lcr-pover') && css.includes('.hzlvp.fin{'), 'light + dark');
   // the phone, on a real-shaped doc where bed 1 was lost by harmful steps: the case runs, bed 2 is playable, a tap on bed 1 writes nothing
   const { C, D } = liveLoad(), today = C.dayKey(Date.now()), id = C.docId(today), c = C.pick(D, today), cs = C.caseById(D, c), bad = cs.pts[0].bad[0].a;
@@ -5226,20 +5226,20 @@ test('#203 28z bank audit per department: every 🫀/🧠 case, both patients, c
     for (const x of st.P) for (const f of ['id', 'motif', 'ant', 'all', 'tt', 'cst', 'gcs', 'hend', 'surv', 'tr']) { const q = C.opts(st.DK, st.cs, x.p, f).o.map(o => o.ar); assert.strictEqual(new Set(q).size, q.length, cs.id + x.k + ' ' + f + ' 4 different choices'); }
   }
 });
-test('#204 28z 🚨 ambulances: 2–3 a day, 10:00–23:00 Beirut, ≥ 90 min apart, the same on every phone (date seed), different days differ', () => {
-  const L = deptLoad(), { C, X } = L; let key = '2026-11-03'; const seen = new Set(), counts = new Set();
+test('#204 28z 🚨 ambulances: 1 a day (b205989: hospital calm, 1 ER + max 1 ambulance), 11:00–21:00 Beirut, the same on every phone (date seed), different days differ', () => {
+  const L = deptLoad(), { C, X } = L; let key = '2026-11-03'; const seen = new Set();
   for (let i = 0; i < 120; i++, key = C.nextKey(key)) {
-    const T = X.ambTimes(key), t0 = C.dayStart(key); assert.deepStrictEqual(T, X.ambTimes(key), 'deterministic'); counts.add(T.length);
-    assert.ok(T.length >= 2 && T.length <= 3, key + ' 2–3');
-    T.forEach((t, j) => { assert.ok(t >= t0 + 10 * 36e5 && t <= t0 + 23 * 36e5, key + ' inside 10:00–23:00'); if (j) assert.ok(t - T[j - 1] >= 90 * 6e4, key + ' ≥ 90 min apart'); assert.strictEqual(t % 6e4, 0); });
-    seen.add(T.map(t => t - t0).join());
-    const A = X.ambNow(key, T[0] - 1); assert.strictEqual(A.cur, null); assert.strictEqual(A.next, T[0]);
-    const B = X.ambNow(key, T[0] + 1); assert.strictEqual(B.cur.i, 1); assert.strictEqual(B.next, T[1]);
+    const T = X.ambTimes(key), t0 = C.dayStart(key); assert.deepStrictEqual(T, X.ambTimes(key), 'deterministic'); assert.strictEqual(T.length, 1, key + ' one');
+    const t = T[0]; assert.ok(t >= t0 + 11 * 36e5 && t < t0 + 21 * 36e5, key + ' inside 11:00–21:00'); assert.strictEqual(t % 6e4, 0);
+    seen.add(t - t0);
+    const A = X.ambNow(key, t - 1); assert.strictEqual(A.cur, null); assert.strictEqual(A.next, t);
+    const B = X.ambNow(key, t + 1); assert.strictEqual(B.cur.i, 1); assert.strictEqual(B.next, 0);
   }
-  assert.ok(seen.size > 100 && counts.has(2) && counts.has(3), 'varies day to day');
+  assert.ok(seen.size > 100, 'varies day to day');
 });
-test('#205 28z 🛏️ سرير الإسعاف lifecycle: nothing before the siren; the new patient\'s clock starts at the arrival; untouched → worse → lost; hints → stabilised; the next ambulance takes the bed; bed ② stays empty', () => {
+test('#205 28z 🛏️ سرير الإسعاف lifecycle (b205989: one ambulance a day): nothing before the siren; the new patient\'s clock starts at the arrival; untouched → worse → lost; hints → stabilised; bed ② stays empty', () => {
   const L = deptLoad(), { C, D, X } = L, key = '2026-11-04', T = X.ambTimes(key), t0 = C.dayStart(key);
+  assert.strictEqual(T.length, 1, 'one ambulance a day');
   const doc = { day: C.docId(key), c: C.pick(D, key), n: 0, ev: {}, pts: {}, at0: t0 + 8 * 36e5 };
   assert.strictEqual(X.state(D, doc, 'x', T[0] - 6e4), null, 'no ambulance yet → no bay');
   assert.strictEqual(X.check(D, doc, 'x', 'a', 'acc', undefined, 'u1', T[0] - 6e4).r.k, 'noamb');
@@ -5248,12 +5248,10 @@ test('#205 28z 🛏️ سرير الإسعاف lifecycle: nothing before the sir
   assert.strictEqual(X.check(D, doc, 'x', 'b', 'acc', undefined, 'u1', T[0] + 6e4).r.k, 'pover', 'bed ② never playable');
   const src = D.cases.find(c => c.id === s1.cs.from[0]), orig = src.pts.find(p => p.nm.ar === s1.P[0].p.nm.ar); assert.ok(s1.P[0].p.rate > orig.rate, 'an unstable, quicker patient');
   const er = C.caseById(D, doc.c); assert.ok(!er.pts.some(p => p.nm.ar === s1.P[0].p.nm.ar), 'not one of today\'s ER patients');
-  const sl = X.state(D, doc, 'x', T[1] - 6e4); assert.ok(sl.P[0].lost != null && sl.end && sl.end.w === 'lost', 'nobody came → lost (engine drift)');
-  const s2 = X.state(D, doc, 'x', T[1] + 6e4); assert.strictEqual(s2.amb.i, 2); assert.notStrictEqual(s2.P[0].p.nm.ar, s1.P[0].p.nm.ar, 'the next ambulance brings another patient'); assert.ok(!s2.end);
-  let t = T[1] + 6e4;
+  const sl = X.state(D, doc, 'x', T[0] + 6 * 36e5); assert.ok(sl.P[0].lost != null && sl.end && sl.end.w === 'lost', 'nobody came → lost (engine drift)');
+  let t = T[0] + 6e4;
   for (let g = 0; g < 40; g++) { const st = X.state(D, doc, 'x', t); if (st.end) break; const x = st.P[0], cl = C.clue(st.DK, st, 'a'); assert.ok(cl); const o = cl.s.kind === 'file' ? C.opts(st.DK, st.cs, x.p, cl.s.f).a : undefined; assert.strictEqual(deptAdd(X, D, doc, 'x', t, ['u1', 'A'], 'a', cl.s.id, o).k, 'ok'); t += 3e4; }
-  const sd = X.state(D, doc, 'x', t); assert.strictEqual(sd.end.w, 'ok', 'handled → ✅'); assert.ok(Object.values(doc.ev).every(e => e.a.startsWith('x2_')), 'its steps carry x2_');
-  if (T[2]) { const s3 = X.state(D, doc, 'x', T[2] + 6e4); assert.strictEqual(s3.amb.i, 3); assert.strictEqual(s3.P[0].n, 0, 'the third one starts from zero'); }
+  const sd = X.state(D, doc, 'x', t); assert.strictEqual(sd.end.w, 'ok', 'handled → ✅'); assert.ok(Object.values(doc.ev).every(e => e.a.startsWith('x1_')), 'its steps carry x1_');
   assert.ok(doc.pts.u1.p > 0, 'normal points');
 });
 test('#206 28z rules v22 compatibility: department + ambulance steps are normal events (action ≤ 20 chars, kinds), harm stored as «no»; the ER patients (site, worker v11/v12) are exactly the same with them in the doc', () => {
@@ -5310,8 +5308,8 @@ test('#208 28z 🏥 the floor: one continuous hospital (🧠 · 🫀 · 🚑 + t
 });
 test('#209 28z 🏠 home card «🏥 المستشفى»: each department\'s case + patients, the last ambulance, never the exact time of the next one', () => {
   const lj = read('assets/livecase.js'), i = lj.indexOf('function homeCard(st)'), hc = lj.slice(i, lj.indexOf('function homeInit()'));
-  assert.ok(hc.includes('"🏥 المستشفى الآن"') && hc.includes('"🏥 L\'hôpital maintenant"') && hc.includes('" حالات حرجة"') && hc.includes('"🏥 فوت ساعد ←"'), '29r: the compact card, AR+FR');
-  assert.ok(!/fmtHM\(A/.test(hc) && !hc.includes('hzlvd') && !hc.includes('<canvas'), '29r: no department rows, no ambulance clock, no drawing');
+  assert.ok(hc.includes('"🩺 حالة اليوم السريرية"') && hc.includes('"🩺 Cas clinique du jour"') && hc.includes('"🩺 فوت ساعد ←"') && hc.includes('"🩺 Participer ←"'), 'study-first compact card shows the case + join button, AR+FR');
+  assert.ok(!/fmtHM\(A/.test(hc) && !hc.includes('hzlvd') && !hc.includes('<canvas'), 'no department rows, no ambulance clock, no drawing');
   assert.ok(read('assets/livecase.css').includes('.hzhosp .hzlvd{') && read('assets/livecase.css').includes('html[data-theme="night"] .hzhosp .hzlva'));
   assert.ok(read('assets/livecase-room.js').includes('function hospLine()'), 'games card names the departments too');
 });
@@ -5654,7 +5652,7 @@ test('#225 29d 🛗 three floors + the elevator: ground (🚑 · 🪑 · 🧪 ·
   for (const k of ['or', 'sspi', 'psy']) assert.ok(X.SOON[k] && X.isOpen(k), k + ' soon but walkable');
   for (const k of ['r', 's', 'g', 'lab', 'rad', 'ph']) assert.ok(!X.SOON[k] && X.isOpen(k), k + ' open (29e)');
   for (const k of ['er', 'k', 'n', 'wt', 'acc']) assert.ok(X.isOpen(k), k + ' open');
-  assert.ok(X.isSvc('wt') && X.isSvc('acc') && !X.isSvc('k'));
+  assert.ok(X.isSvc('wt') && X.isSvc('acc') && X.isSvc('k') && X.isSvc('n') && X.isSvc('r') && X.isSvc('s') && X.isSvc('g') && !X.isSvc('er'), 'b205989: extra wards are calm/service rooms (ER + max 1 ambulance daily)');
   for (const k of X.ALL) assert.ok(X.INFO[k] && X.INFO[k].ic && X.INFO[k].t.ar && X.INFO[k].t.fr, k + ' named AR + FR');
   for (const f of [0, 1, 2, 3]) assert.ok(X.FLN[f].ar && X.FLN[f].fr);
   const r = read('assets/livecase-room.js');
@@ -5667,7 +5665,8 @@ test('#225 29d 🛗 three floors + the elevator: ground (🚑 · 🪑 · 🧪 ·
 test('#226 29d 🪑 every bed starts empty: the patients wait outside; 🏷️ triage (priority + ward) by a student brings one in — right ward = in (+4 / −1 for the priority), wrong ward = still waiting (−2), 3 tries each', () => {
   const { C, X, D } = d29Load(); const key = '2026-11-04', t0 = C.dayStart(key) + 8 * 36e5;
   const raw = { day: C.docId(key), c: C.pick(D, key), n: 0, ev: {}, pts: {}, at0: t0 }; let now = t0 + 6e4;
-  const W0 = X.waiting(D, raw, now).filter(w => w.kind === 'case'); assert.ok(W0.length >= 6, 'er + k + n patients waiting');
+  const W0 = X.waiting(D, raw, now, ['er', 'k', 'n']).filter(w => w.kind === 'case'); assert.ok(W0.length >= 6, 'er + k + n patients waiting (explicit keys; default waiting is ER-only since b205989)');
+  const Wdef = X.waiting(D, raw, now); assert.ok(Wdef.length >= 2 && Wdef.every(w => w.dk === 'er'), 'b205989: the daily hospital keeps only the ER case waiting');
   for (const w of W0) assert.ok(!X.adm(raw, w.dk, w.pk, 0), 'nobody in at first');
   const ka = W0.find(w => w.dk === 'k' && w.pk === 'a'), want = X.prio(ka.p).pr;
   let r = d29Put(X, D, raw, 'k', 'a', 'tg' + want + 'n', 'u1', now); assert.strictEqual(r.k, 'neu'); assert.strictEqual(r.d, -2); assert.ok(!X.adm(raw, 'k', 'a', 0), 'wrong ward: still waiting');
@@ -5680,15 +5679,15 @@ test('#226 29d 🪑 every bed starts empty: the patients wait outside; 🏷️ t
   const na = W0.find(w => w.dk === 'n' && w.pk === 'a');
   for (let i = 0; i < 3; i++) d29Put(X, D, raw, 'n', 'a', 'tg1e', 'u9', now += 3000);
   assert.strictEqual(X.check(D, raw, 'n', 'a', 'tg1e', 0, 'u9', now += 3000).r.k, 'trimax', '3 tries a student');
-  assert.ok(!X.waiting(D, raw, now).some(w => w.dk === 'k'), 'cardio: nobody waiting now');
-  assert.ok(X.waiting(D, raw, now).some(w => w.dk === 'n' && w.pk === 'a'));
+  assert.ok(!X.waiting(D, raw, now, ['er', 'k', 'n']).some(w => w.dk === 'k'), 'cardio: nobody waiting now');
+  assert.ok(X.waiting(D, raw, now, ['er', 'k', 'n']).some(w => w.dk === 'n' && w.pk === 'a'));
   const r0 = read('assets/livecase-room.js');
   assert.ok(r0.includes('function inBed(x)') && r0.includes('if (inBed(x)) { patient(P, x, s, t);') && r0.includes('return waitSheet(xw)'), 'big room: an empty bed + «🪑 بالانتظار» until he is brought in');
   assert.ok(r0.includes('setTimeout(function () { walkTo(target, nmx); }, 1400);'), 'the student wheels him to his bed');
   assert.ok(read('assets/livecase.js').includes('function actSafe(pk, a, opt, again, dk0)'), 'the step names its department (triage from the waiting room)');
 });
-test('#227 29d 🚶 walk-in patients from his lessons (17), 4–6 a day between 9:00 and 22:00 Beirut, each waits 45 min; drawn characters with a face, age, clothes, words, pain', () => {
-  const { C, X, D } = d29Load();
+test('#227 29d 🚶 walk-in patients: disabled in b205989 (hospital calm, 1–2 cases/day); the 17 lesson walk-in patients stay in the bank with valid shapes; drawing helpers remain', () => {
+  const { X, D } = d29Load();
   assert.ok(D.walk.length >= 17);                                                     // 29e: + walk-ins for the new wards
   const ids = new Set(); for (const b of D.walk) { ids.add(b.id); assert.match(b.id, /^w\d\d$/);
     for (const f of ['nm', 'say', 'why', 'src']) assert.ok(b[f] && b[f].ar && b[f].fr, b.id + ' ' + f);
@@ -5696,13 +5695,7 @@ test('#227 29d 🚶 walk-in patients from his lessons (17), 4–6 a day between 
     for (const v of ['sys', 'dia', 'fc', 'fr', 'spo2', 't', 'gcs']) assert.ok(typeof b.vit[v] === 'number', b.id + ' ' + v); }
   assert.strictEqual(ids.size, D.walk.length);
   assert.ok(D.walk.slice(0, 17).filter(b => /🌐/.test(b.src.ar)).length <= 2, 'from his lessons (🌐 marked)');   // 29e: the new walk-ins say «🌐» themselves when general (#236)
-  for (const key of ['2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07']) {
-    const L = X.walkIns(D, key).filter(w => !w.aft); assert.ok(L.length >= 4 && L.length <= 6, key + ' ' + L.length);   // 29h: + the after-case stream (aft, #245)
-    const t0 = C.dayStart(key); for (let i = 0; i < L.length; i++) { const hh = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Beirut', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date(L[i].t)).split(':').map(Number), h = hh[0] + hh[1] / 60; assert.ok(h >= 9 && h <= 22, 'Beirut 9–22: ' + h); if (i) assert.ok(L[i].t - L[i - 1].t >= 40 * 6e4, '≥ 40 min apart'); }
-    const raw = { day: C.docId(key), c: C.pick(D, key), n: 0, ev: {}, pts: {}, at0: t0 };
-    const w = L[0]; assert.ok(X.waiting(D, raw, w.t + 10 * 6e4).some(x => x.kind === 'walk'), 'seated'); assert.ok(!X.waiting(D, raw, w.t + 50 * 6e4).some(x => x.kind === 'walk' && x.dk === w.dk), 'gone after 45 min');
-    const r = d29Put(X, D, raw, w.dk, 'a', 'tg' + w.b.pr + w.b.dk, 'u1', w.t + 6e4); assert.strictEqual(r.k, 'ok', 'triage of a walk-in');
-  }
+  for (const key of ['2026-11-04', '2026-11-05', '2026-11-06', '2026-11-07']) assert.strictEqual(X.walkIns(D, key).length, 0, key + ': walk-ins off (no 45-min stream, no after-case slots)');
   const r0 = read('assets/livecase-room.js');
   for (const s of ['function person(c, x, y, p, t, sel)', 'function stretcher(c, x, y, p, t)', 'function bubble(c, P, x, y, txt)', 'function painOf(p)', 'hij:']) assert.ok(r0.includes(s), s);
 });
@@ -5743,7 +5736,7 @@ test('#230 29d 🪑 the waiting room view (chairs, characters, triage desk, ambu
   assert.ok(!/adsbygoogle|NursinAds|adx/.test(blk), 'no ads');
   for (const s of ['🏷️ فرز (Triage)', '🏷️ Tri (triage)', '1️⃣ شو الأولوية؟', '1️⃣ Quelle priorité ?', '2️⃣ لأي قسم؟', '2️⃣ Quel service ?', '✅ فرز صح!', '✅ Tri juste !', '❌ مش هالقسم — بعدو ناطر', '🪑 بالانتظار', '🪑 En attente', '💰 شبّاك المحاسبة', '⬆️ ترقية! صرت {r}']) assert.ok(r.includes(s), s);
   const css = read('assets/livecase.css'); for (const s of ['.lcr-tvs{', '.lcr-tv.bad{', '.pay-slip{', '.pay-net{', 'html[data-theme="night"] .pay-slip', 'html[data-theme="night"] .lcr-tv', '.hzlvp.wait{', '.lcr-wtc{']) assert.ok(css.includes(s), s);
-  const lc = read('assets/livecase.js'); assert.ok(lc.includes('" en attente"') && lc.includes('" ناطرين"'), 'home card: who is waiting');
+  const lc = read('assets/livecase.js'); assert.ok(lc.includes('"🩺 حالة اليوم السريرية"') && lc.includes('"🩺 Cas clinique du jour"') && r.includes('en attente') && r.includes('ناطرين'), 'study-first home card; waiting-room labels live in the room');
 });
 test('#231 29d 🗂️ wiring: livepay.js on the hospital page with the cache tag, the act names its room, nothing to publish (rules v22 hold: names ≤ 20, py0 in srs/main)', () => {
   const g = read('games.html'); assert.ok(g.includes('<script src="assets/livepay.js?v=20261221a" defer></script>'), 'loaded before the room');
@@ -5779,7 +5772,7 @@ test('#232 29d ⏳ every act takes its time (quick 3–5 s, normal ~10 s, IV/son
   for (const s of ['data-lcwkx', 'function workRing(x, y)', 'workAll("wkGone")', 'lcr-work', 'LCa.mult(location.search', 'wkBusy:', 'wkX:', 'Math.sin(Date.now() / 90)']) assert.ok(r.includes(s), s);
   assert.ok(/U\.wkBusy|wkBusy: \{ ar: "[^"]+", fr: "[^"]+" \}/.test(r), 'ar + fr');
   const css = read('assets/livecase.css'); for (const s of ['.lcr-work', '.lcr-wkr', 'conic-gradient', '[data-theme="night"] .lcr-wk']) assert.ok(css.includes(s), s);
-  const g = read('games.html'); assert.ok(g.indexOf('assets/livecare.js?v=' + TAG29D) > -1 && g.indexOf('assets/livecare.js') < g.indexOf('assets/livecase-room.js'), 'livecare.js before the room');
+  const g = read('games.html'); assert.ok(/assets\/livecare\.js\?v=\w+/.test(g) && g.indexOf('assets/livecare.js') < g.indexOf('assets/livecase-room.js'), 'livecare.js before the room');
 });
 const TAG29D = '20261031g';
 test('#233 29d ⏰ after a drug: «✅ أُعطي … الساعة HH:MM» + a reassessment in 60 min (30 for the urgent ones), 🔔 when due, on time = +30 ل.ن, missed = −20 ل.ن (his payslip), ⏰ مواعيدي + the bed badge', () => {
@@ -5864,7 +5857,7 @@ test('#235 29f 🏠 ONE «🧭 مسار اليوم» (Abdullah Nov 4 12:15 PM «
   p.done[H.skey(steps[0])] = 5;
   const ph = H.pathHtml(p);
   assert.ok(ph.includes('مسار اليوم') && ph.includes('hzpathh') && !ph.includes('المهام اليومية'), 'one title');
-  assert.strictEqual((ph.match(/<li class="hzst/g) || []).length, steps.length + A.more.length, '30f: every step in the one list, shown at once');
+  assert.strictEqual((ph.match(/<li class="hzst/g) || []).length, H.allSteps(p).length, '30f: every path step in the one list, shown at once');
   assert.ok(!ph.includes('data-hzmore') && !ph.includes(' كمان</button>'), '30f: no «+N كمان»');
   assert.ok(/<li class="hzst done[^"]*"><span class="nd" aria-hidden="true"><i>✓<\/i>/.test(ph), '✓ when done');
   assert.ok((ph.indexOf('🔁') < ph.indexOf('hzosmst') || !ph.includes('hzosmst')) && ph.indexOf('data-step="today:') > ph.lastIndexOf('<li class="hzst todo') && ph.indexOf('data-step="today:') > ph.indexOf('🔁'), 'order in the page (30h: the done درس اليوم sinks to the bottom)');
@@ -5899,7 +5892,8 @@ test('#236 29e 🩺 العناية الفائقة · 🔪 الجراحة · 👴
     for (const cs of L) { assert.ok(cs.t.ar && cs.t.fr && cs.src.ar && cs.src.fr && /\.html$/.test(cs.href), cs.id); if (cs.gen) assert.match(cs.src.ar + cs.t.ar, /🌐/, cs.id + ' general → 🌐');
       for (const r of cs.p) { const p = X.ref(D, r).p; assert.ok(p && p.nm.ar && p.nm.fr && p.soins.length >= 5 && p.bad.length >= 1 && p.edu && p.edu.ok.length >= 3 && p.edu.no.length >= 2, r); } }
     assert.deepStrictEqual(e29Play(C, X, D, dk, '2026-11-05'), [], dk + ' completable via hints');
-    assert.ok(!X.SOON[dk] && X.isOpen(dk) && !X.isSvc(dk), dk + ' open');
+    assert.ok(!X.SOON[dk] && X.isOpen(dk), dk + ' open');
+    assert.ok(X.isSvc(dk), dk + ' calmed as a service room (b205989: only ER + max 1 ambulance daily)');
   }
   const src = JSON.stringify(['r', 's', 'g'].map(dk => X.cases(D, dk).map(c => c.src.ar)));
   assert.ok(/الإنعاش|réa/i.test(src) && /الشيخوخة|g\d/.test(src), 'réa + geri lessons cited');
@@ -6014,28 +6008,19 @@ test('#244 29h 📱 the WHOLE room is on the phone at once — no scroll, no zoo
   const m = css.slice(css.indexOf('/* 29h 📱'));
   assert.ok(m.includes('@media (max-width:767px)') && m.includes('.lcr-ban{flex-wrap:nowrap;white-space:nowrap;overflow:hidden') && m.includes('.lcr-pc{flex-direction:row;flex-wrap:wrap') && m.includes('@media (max-width:767px) and (max-height:760px){.lcr-pp{display:none}}'), 'compact banner + cards on the phone only');
 });
-test('#245 29h 🏥 the hospital never locks (Abdullah, Nov 4 9:38 PM): after today\'s ER case is over, walk-ins keep arriving in 🪑 every 20 min (w11…, rules v22 unchanged) and can be triaged (= paid), the room stays walkable, the next case time is a small note', () => {
+test('#245 29h 🏥 the hospital never locks (Abdullah, Nov 4 9:38 PM): after today\'s ER case is over the room stays walkable; b205989 disabled the walk-in stream (base + 48 after-case slots) to keep 1–2 cases/day; rules-v22 event shape unchanged', () => {
   const { C, X, D } = d29Load(), key = '2026-11-05', t0 = C.dayStart(key), H = 36e5, M = 6e4;
-  const all = X.walkIns(D, key), base = all.filter(w => !w.aft), aft = all.filter(w => w.aft);
-  assert.ok(base.length >= 4 && base.length <= 6 && aft.length === 48, 'base stream kept + 48 after-case slots');
-  assert.ok(aft.every(w => X.WK_RE.test(w.dk) && /^w\d\d_tg[1-4][eknrsgpm]$/.test(w.dk + '_tg1e') && +w.dk.slice(1) >= 11), 'w11… = the same event shape (rules v22)');
-  assert.strictEqual(new Set(all.map(w => w.dk)).size, all.length, 'no two walk-ins share a key');
+  for (const k of [key, '2026-11-06', '2026-11-07']) assert.strictEqual(X.walkIns(D, k).length, 0, k + ': no walk-in stream (base or after-case)');
+  assert.ok(X.WK_RE.test('w11') && X.WK_RE.test('w58') && !X.WK_RE.test('w5'), 'rules v22 walk-in keys still match');
+  assert.ok(/^w\d\d_tg[1-4][eknrsgpm]$/.test('w11_tg1e'), 'old event shape stays valid');
   const raw = { day: C.docId(key), c: C.pick(D, key), n: 0, ev: {}, pts: {}, at0: t0 + 8 * H };
   const played = liveIdeal(C, D, key, [['u1', 'A'], ['u2', 'B']], t0 + 9 * H).doc;   // the same day, the ER case played to the end by two students
-  // while the ER case runs: no after-case walk-in shows and none can be triaged
-  const early = t0 + 8 * H + 30 * M, wEarly = aft.filter(w => w.t <= early && early <= w.until)[0];
-  assert.ok(wEarly && !X.waiting(D, raw, early).some(x => x.w && x.w.aft), 'none while the case runs');
-  assert.strictEqual(d29Put(X, D, raw, wEarly.dk, 'a', 'tg' + wEarly.b.pr + wEarly.b.dk, 'u1', early).k, 'noamb', 'not before the case is over');
-  // once the ER case is over → from then on a new walk-in is always on its way
   Object.assign(raw, { n: played.n, ev: played.ev, pts: played.pts });
   let tEnd = 0; for (let t = t0 + 9 * H; t < t0 + 24 * H; t += 5 * M) { if (C.state(D, raw, t).end) { tEnd = t; break; } }
   assert.ok(tEnd && tEnd < t0 + 20 * H, 'the case ended');
-  let seen = 0; for (let t = tEnd + 30 * M; t < Math.min(t0 + 23.5 * H, tEnd + 6 * H); t += 15 * M) { if (X.waiting(D, raw, t).some(x => x.kind === 'walk')) seen++; else assert.fail('nobody waiting at ' + new Date(t).toISOString()); }
-  assert.ok(seen > 0, 'patients keep arriving');
-  const now = tEnd + 40 * M, w = X.waiting(D, raw, now).filter(x => x.w && x.w.aft)[0];
-  assert.ok(w, 'an after-case walk-in is seated');
-  const r = d29Put(X, D, raw, w.dk, 'a', 'tg' + w.p.pr + w.p.dk, 'u1', now); assert.strictEqual(r.k, 'ok', 'triage works after the case = salary'); assert.ok(r.d > 0);
-  assert.ok(!X.waiting(D, raw, now + M).some(x => x.dk === w.dk), 'admitted → leaves the chairs');
+  const after = tEnd + 40 * M;
+  assert.strictEqual(X.waiting(D, raw, after).length, 0, 'no patients waiting after the case (b205989)');
+  assert.strictEqual(d29Put(X, D, raw, 'w11', 'a', 'tg1e', 'u1', after).k, 'noamb', 'old after-case walk-ins are refused');
   const rj = read('assets/livecase-room.js');
   assert.ok(rj.includes('openGo: { ar: "🏥 المستشفى مفتوح · 🪑 مرضى جداد ({n})", fr: "🏥 L\'hôpital reste ouvert · 🪑 nouveaux patients ({n})" }'), 'AR + FR note');
   assert.ok(!rj.includes('return say("neutral", u("over"), L.nextWords(st.t1 - Date.now())); }   // 28v: never a dead tap'), 'the room takes taps after the case');
@@ -6243,8 +6228,8 @@ function remCtx(lsInit, fr) {
 }
 test('#251 29j 📌 «تذكيرات اليوم» card: first thing on the home (under the greeting, above the chips and «🧭 مسار اليوم»), short (4 lines + «+N»), AR + FR', () => {
   const ix = read('index.html'), h = read('assets/home.js'), r = read('assets/remind.js');
-  assert.ok(ix.indexOf('assets/remind.js?v=') > -1 && ix.indexOf('assets/remind.js?v=') < ix.indexOf('assets/home.js?v='), 'remind.js on the home, before home.js');
-  assert.ok(h.includes('parts.pin.innerHTML = pathHtml(p) + remHtml();') && h.includes('"nursin:rem"]') && h.includes('todayNow: todayNow, lessonsNow: lessonsNow'), 'home.js draws it under the greeting and redraws on nursin:rem');
+  assert.ok(ix.indexOf('<script src="assets/remind.js?v=') > -1 && ix.indexOf('<script src="assets/remind.js?v=') < ix.indexOf('<script src="assets/home.js?v='), 'remind.js on the home, before home.js');
+  assert.ok(h.includes('lastPinH = setHtml(parts.pin, safeH(rsmHtml, "") + safeH(function () { return pathHtml(p); }, pathFallback) + safeH(remHtml, ""), lastPinH);') && h.includes('"nursin:rem"') && h.includes('todayNow: todayNow, lessonsNow: lessonsNow'), 'home.js draws the reminders under the path and redraws on nursin:rem');
   const { R } = remCtx();
   const x = { day: '2026-11-07', hm: 9 * 60, exam: '2026-11-16', hw: [{ id: 'h1', title: 'Etude de cas — Massage', due: '2026-11-08' }],
     today: { n: 'Cardio · ECG', href: 'cardio.html#ecg' }, q: { id: 'q001', q: 'Quel est le rôle de la troponine ?' }, cls: { n: 'Pharmaco · Digoxine', href: 'pharma.html#dig' } };
@@ -6371,7 +6356,7 @@ test('#255 29j 📌 worker v15 (/home/user/tab/files/nursin-worker-v15.js, for A
 
 test('#256 29k 🧭 «مسار اليوم» comes before the 📌 card again (Abdullah Nov 6 7:42: the card pushed it off the iPhone screen); a throwing reminder never breaks the home', () => {
   const h = read('assets/home.js');
-  assert.ok(h.includes('parts.top.innerHTML = headHtml() + chipsHtml() + rsmHtml();') && h.includes('parts.pin.innerHTML = pathHtml(p) + remHtml();'), 'path first, card under it');
+  assert.ok(h.includes('safeH(function () { return pathHtml(p); }, pathFallback) + safeH(remHtml, "")') && h.includes('safeH(headHtml, "") + safeH(chipsHtml, "")'), 'path first, card under it');
   assert.ok(/function remHtml\(\) \{[^}]*try \{/.test(h), 'remHtml guarded');
   assert.ok(read('assets/remind.js').includes('try { return html(build(ctx(), state()), open); } catch (e) { return ""; }'), 'homeHtml guarded');
   assert.ok(read('assets/home.css').includes('white-space:nowrap;text-overflow:ellipsis'), 'one-line rows');
@@ -6474,12 +6459,12 @@ test('#261 29n 🚌 «مراجعة سريعة قبل الدوام» = the FIRST 
   const h = read('assets/home.js');
   assert.ok(h.includes('var ORDER = { bus: -1,') && h.includes('/^(bus|osm|rev|cls|imp|duel|mid|hw|today)$/'), 'first, never pushed behind «+N كمان»');
   assert.ok(h.includes('if (bOn && !hasB) ins(') && h.includes('else if (!bOn && hasB)'), 'joins in the morning, leaves at 2:30 PM');
-  assert.ok(read('index.html').includes('<script src="assets/commute.js?v=20261221a" defer></script><script src="assets/home.js'), 'loaded before home.js');
+  const ix = read('index.html'); assert.ok(ix.indexOf('<script src="assets/commute.js?v=') > -1 && ix.indexOf('<script src="assets/commute.js?v=') < ix.indexOf('<script src="assets/home.js?v='), 'loaded before home.js');
 });
 test('#262 29n 🚌 only TODAY\'s class subjects (Thu réa·law·mgmt / Fri Med-Surg / Sat community·pharma·geri·quality), lessons already opened first', () => {
   const { ctx, run } = homeCtx(); run('assets/lessons.js'); run('assets/quiz-data.js'); run('assets/tricks-data.js'); run('assets/commute.js');
   const B = ctx.NursinBus, Q = ctx.QUIZ, L = ctx.NLESSONS.list.map(l => ({ id: l.s + ':' + (l.l || l.t), s: l.s, t: l.t, l: l.l || '', n: l.n, href: l.href, score: null, read: false, added: l.added || '' }));
-  const want = { '2026-11-05': ['rea', 'law', 'mgmt'], '2026-11-06': ['medsurg', 'henderson', 'cardio', 'neuro'], '2026-11-07': ['comm', 'pharma', 'geri', 'quality'] };
+  const want = { '2026-11-05': ['rea', 'law', 'mgmt'], '2026-11-06': ['medsurg', 'henderson', 'cardio', 'neuro'], '2026-11-07': ['comm', 'pharma', 'geri', 'quality', 'endo'] };
   const byId = {}; Q.forEach(q => { byId[q.id] = q; });
   for (const day of Object.keys(want)) {
     assert.deepStrictEqual(Array.from(B.subjects(day)), want[day], day);
@@ -6626,8 +6611,8 @@ test('#276 29r 🏥 home: the compact hospital card under the greeting, before t
   const lj = read('assets/livecase.js'), hc = lj.slice(lj.indexOf('function homeCard(st)'), lj.indexOf('function homeInit()'));
   assert.strictEqual((hc.match(/<span class="hzlv/g) || []).length, 2, 'two spans: the line + the button');
   assert.ok(hc.includes('hzmini') && !/canvas|hzlvd|hzlva|hzlvw|pills\(/.test(hc), 'no rows, ambulance, waiting line or drawing');
-  assert.ok(hc.includes('LiveDept.prio(o.p).pr === 1) crit++'), '🔴 counts the red ones still waiting too');
-  assert.ok(hc.includes('"🪑 "') && hc.includes('"👥 "') && hc.includes('" طلاب"') && hc.includes('" étudiant(s)"'), 'waiting + students, AR+FR');
+  assert.ok(hc.includes('p0.n + "/" + p0.tot') && hc.includes('"🩺 حالة اليوم السريرية"') && hc.includes('"🩺 Cas clinique du jour"'), 'case + progress, AR+FR');
+  assert.ok(hc.includes('ended ? (F ? "📋 Voir les étapes ←" : "📋 شوف الخطوات ←") : (F ? "🩺 Participer ←" : "🩺 فوت ساعد ←")'), 'ended → see steps, else join, AR+FR');
   const css = read('assets/livecase.css'); assert.ok(css.includes('.hzlive.hzmini{') && css.includes('.hzmini .hzlvgo{'), 'compact style');
   assert.ok(!/\?\.|\?\?|=>/.test(hc), 'ES2017-safe');
 });
@@ -6649,8 +6634,9 @@ test('#277 29r 🔤 triage reason from the patient\'s own vitals, ABCDE order (A
   assert.strictEqual(sorted, '1B,1C,1D,2C,3E,4E', 'priority first, then ABCDE');
   const C = d29Load().C, key = '2026-11-04', t0 = C.dayStart(key) + 8 * 36e5, D = d29Load().D;
   const raw = { day: C.docId(key), c: C.pick(D, key), n: 0, ev: {}, pts: {}, at0: t0 };
-  const W0 = X.waiting(D, raw, t0 + 6e4); assert.ok(W0.length >= 6);
+  const W0 = X.waiting(D, raw, t0 + 6e4, ['er', 'k', 'n']); assert.ok(W0.length >= 6);
   for (const w of W0) { const q = X.triReason(w.p); assert.ok('ABCDE'.includes(q.L) && q.pr === X.prio(w.p).pr, 'every real waiting patient has a reason'); if (q.pr < 4) assert.ok(q.k, 'a sign behind it'); }
+  assert.ok(X.waiting(D, raw, t0 + 6e4).every(w => w.dk === 'er'), 'b205989: default waiting is the ER case only');
 });
 test('#278 29r 🔤 the waiting list: one reason line per patient, sorted the way it reads, «❓ كيف بفرز؟» (ABCDE in 5 lines, FR + Arabic); also on the triage sheet', () => {
   const r = read('assets/livecase-room.js'), wl = r.slice(r.indexOf('function waitHtml(k)'), r.indexOf('var triPick'));
@@ -6672,20 +6658,20 @@ test('📸 Nov 6 2026 class notes → 3 lessons (law l4 OMS + foreign nurse · M
   const w = {}; new Function('window', read('assets/law-data.js'))(w); new Function('window', read('assets/medsurg-data.js'))(w);
   const l4 = w.LAW.lessons.find(x => x.k === 'l4'), csh = w.MEDSURG.lessons.find(x => x.k === 'csh'), fdv = w.MEDSURG.lessons.find(x => x.k === 'fdv');
   assert.ok(l4 && csh && fdv, 'three lessons in the data lists');
-  for (const s of ['OMS', '7 نيسان 1948', 'جنيف (Genève)', 'رفاه بدني وعقلي واجتماعي', '34 عضو', '3 سنين', 'أيار', 'إذن مزاولة المهنة من وزارة الصحة العامة', 'نقابة الممرضات والممرضين', 'سنة وحدة', 'لعدم وجود لبنانيين', 'للفلسطينيين المقيمين بصفة لاجئ']) assert.ok(l4.html.includes(s), 'law l4: ' + s);
+  for (const s of ['OMS', '7 نيسان 1948', 'جنيف – سويسرا (Genève)', 'السلامة البدنية والعقلية والرفاه الاجتماعي', '34 عضواً', '3 سنين', 'أيار', 'إذن مزاولة المهنة من وزارة الصحة العامة', 'نقابة الممرضين والممرضات', 'سنة واحدة', 'عدم تقدّم أي لبناني', 'الممرّض الفلسطيني اللاجئ']) assert.ok(l4.html.includes(s), 'law l4: ' + s);
   for (const s of ['Autologue', 'Allogénique', 'Syngénique', 'engraftment', 'moelle osseuse', 'دم الحبل السري', 'قبل الزرع', 'خلال الزرع', 'بعد الزرع', 'GVHD', 'Aigu', 'Chronique', '100 يوم', 'كورتيزون + مثبّطات المناعة', 'leucémie (لوكيميا', 'anémie aplasique (فقر الدم اللاتنسجي)']) assert.ok(csh.html.includes(s), 'csh: ' + s);
   for (const s of ['تحسين جودة الحياة', 'حسب البروتوكول', 'قرح الفراش', 'العناية بالفم', 'الدعم الروحي', 'مكان الوفاة', 'الكرامة', 'بعد الوفاة', 'احترام الجثمان']) assert.ok(fdv.html.includes(s), 'fdv: ' + s);
   assert.ok(csh.html.includes('«🌐 معلومات عامة»'), 'anything beyond his notes is labelled');
   assert.ok(csh.n.includes('Transplantation de cellules souches hématopoïétiques') && fdv.n.includes('Soins de fin de vie'), 'French names beside the Arabic');
   assert.ok(l4.cq.length >= 2, 'law «كويز متل الصف»');
-  assert.ok(read('medsurg.html').includes('<a class="chip" href="#csh">🩸 الخلايا الجذعية</a>') && read('medsurg.html').includes('href="#fdv"') && read('assets/fr/p-medsurg.js').includes('🩸 Cellules souches') && read('law.html').includes('42 سؤال من الدروس الأربعة'), 'page chips + counts');
+  assert.ok(read('medsurg.html').includes('<a class="chip" href="#csh">🩸 الخلايا الجذعية</a>') && read('medsurg.html').includes('href="#fdv"') && read('assets/fr/p-medsurg.js').includes('🩸 Cellules souches') && read('law.html').includes('44 سؤال من الدروس الأربعة'), 'page chips + counts');
   // pages draw them: law.html / medsurg.html load the data lists
   assert.ok(read('law.html').includes('assets/law-data.js?v=20261221a') && read('medsurg.html').includes('assets/medsurg-data.js?v=20261221a') && read('medsurg.html').includes('data-var="MEDSURG"'));
   // 10 MCQs each: spread a/b/c, right never the longest, plain, no bold, ids in the bank shape
   const q = NEWQ();
   const sets = { 'law:l4': q.QUIZ.filter(x => x.t === 'law' && x.l === 'l4'), 'medsurg:csh': q.QUIZ.filter(x => x.t === 'medsurg' && x.l === 'csh'), 'medsurg:fdv': q.QUIZ.filter(x => x.t === 'medsurg' && x.l === 'fdv') };
   for (const [k, set] of Object.entries(sets)) {
-    assert.strictEqual(set.length, 10, k + ' has 10 questions'); quizRules(set, k);
+    assert.strictEqual(set.length, k === 'law:l4' ? 12 : 10, k + ' has ' + (k === 'law:l4' ? '12' : '10') + ' questions' + (k === 'law:l4' ? ' (10 from the Nov 6 notes + 2 added in 434d6e0)' : '')); quizRules(set, k);
     const c = [0, 0, 0]; set.forEach(x => c[x.a]++); assert.ok(c.every(n => n >= 3), k + ' spread ' + c);
     set.forEach(x => { const L = x.o.map(o => o.length); assert.ok(L[x.a] < Math.max(...L), x.id + ' right strictly shorter than the longest'); assert.ok(!/[<«»]/.test(x.o.join('')), x.id + ' plain options'); });
   }
@@ -6955,9 +6941,9 @@ test('#289 29w 🗺️ every lesson has its map: a sample per subject has ≥ 1 
 test('#290 29w 🗺️ entry: «🗺️ الخرائط الذهنية» with the subject chips at the top of home + «📚 موادي», and in every subject page header; home order unchanged', () => {
   const hj = read('assets/home.js');
   const chips = hj.slice(hj.indexOf('function chipsHtml()'), hj.indexOf('function subsHtml()'));
-  assert.ok(chips.indexOf('data-hz="learn"') > -1 && chips.indexOf('data-hz="learn"') < chips.indexOf('href="mindmap.html"') && chips.indexOf('SUBJ.map') < 0, '30s: «📚 المواد» then «🗺️ الخرائط الذهنية», no subject chips');
-  assert.ok(hj.slice(hj.indexOf('function subsHtml()'), hj.indexOf('function footHtml()')).includes('class="hzmmb" href="mindmap.html"'), '📚 موادي header');
-  assert.ok(hj.includes('parts.top.innerHTML = headHtml() + chipsHtml() + rsmHtml();'), 'top = header + chips (+ 30o resume bar), as before');
+  assert.ok(chips.includes('data-hzt="all"') && chips.includes('data-hzt="path"') && chips.includes('data-hzt="subs"') && chips.includes('data-hzt="more"') && chips.indexOf('SUBJ.map') < 0, 'ced9a34: four home tabs, no per-subject chips');
+  assert.ok(hj.slice(hj.indexOf('function subsHtml()'), hj.indexOf('function footHtml()')).includes('class="hzsubs"') && hj.slice(hj.indexOf('function footHtml()'), hj.indexOf('function renderTabPanel')).includes('href="mindmap.html"'), '📚 موادي grid + mind maps in the tools footer');
+  assert.ok(hj.includes('lastTopH = setHtml(parts.top, safeH(headHtml, "") + safeH(chipsHtml, ""), lastTopH);'), 'top = header + tabs (chips/filters are drawn elsewhere)');
   const r = read('assets/ready.js');
   assert.ok(r.includes('class="mmlk" href="mindmap.html') && r.includes('"#s=" + esc(s)'), 'subject header link');
   const { NL } = mmCtx();
@@ -8531,9 +8517,9 @@ test('#381 30s 🎬 reels data: many reels per subject from his lesson pages, ea
   for (const s of subs) { const n = D.r.filter(r => r.s === s).length; assert.ok(n >= 10, s + ': ' + n + ' reels'); assert.ok((D.q[s] || []).length >= 10, s + ' MCQs'); }
   for (const r of D.r) {
     assert.ok(!ids.has(r.id), 'unique ' + r.id); ids.add(r.id);
-    assert.ok(r.ti && r.ln.length >= 2 && r.ln.length <= 3 && r.ln.every(l => l.length >= 2 && l.length <= 112), r.id + ' title + 2–3 short lines');
+    assert.ok(r.ti && r.ln.length >= 2 && r.ln.length <= 3 && r.ln.every(l => l.length >= 2 && l.length <= (r.story ? 160 : 112)), r.id + ' title + 2–3 lines' + (r.story ? ' (photo story: summaries up to 160)' : ' (short)'));
     const [p, a] = r.h.split('#'); assert.ok(fs.existsSync(path.join(SITE, p)) && p === D.subj[r.s][3] || (r.s === 'medsurg' && p === 'medsurg.html'), r.id + ' source page ' + r.h);
-    if (a && /^(cardio|neuro)\.html$/.test(p)) assert.ok(read(p).includes('id="' + a.replace(/-p\d+$/, '') + '"'), r.h);
+    if (a && /^(cardio|neuro)\.html$/.test(p)) { const id = a.replace(/-p\d+$/, ''), dyn = p === 'neuro.html' ? read('assets/neuro-temp.js') : ''; assert.ok(read(p).includes('id="' + id + '"') || dyn.includes('s.id = "' + id + '"'), r.h); }
     if (flat.includes(r.ti.replace(/…$/, '').replace(/\s+/g, '').slice(0, 12))) found++;
     assert.ok(!/الأستاذ عثمان|سؤال سريع|اكبس/.test(r.ti + r.ln.join('')), r.id + ' no page widgets');
   }
@@ -8853,7 +8839,7 @@ const dsQ = (D, lid, key) => D.script(lid).find(q => q.key === key);
 test('#400 31c 💬 discuss.html: its own page, no ads, discuss.js + data with the cache tag, desk.css right after ui.css, reachable (home chip, ☰, desktop side nav, sitemap)', () => {
   const h = read('discuss.html');
   assert.ok(!/adsbygoogle|ca-pub-|adsterra|assets\/ads\.js/i.test(h), 'no ads on the discussion');
-  for (const f of ['quiz-data.js', 'midterm.js', 'srs.js', 'weak.js', 'study.js', 'discuss-data.js', 'discuss.js']) assert.ok(h.includes('assets/' + f + '?v=20261221a'), f);
+  for (const f of ['quiz-data.js', 'midterm.js', 'srs.js', 'weak.js', 'study.js', 'discuss-data.js', 'discuss.js']) assert.ok(h.includes('assets/' + f + '?v=' + (f === 'quiz-data.js' ? '20261229a' : '20261221a')), f);
   assert.ok(h.indexOf('assets/discuss-data.js') < h.indexOf('assets/discuss.js?'), 'data before the engine');
   assert.ok(h.includes('<body class="dspage ui">') && h.includes('id="ds-app"'), 'app mount');
   assert.ok(read('sitemap.xml').includes('https://nursin.store/discuss.html'), 'sitemap');
