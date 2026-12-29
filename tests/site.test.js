@@ -2776,7 +2776,7 @@ test('🏠 home «G» (Oct 31 2026): header + search + chips → «🧭 مسار
   const h = read('index.html'), js = read('assets/home.js'), css = read('assets/home.css'), uj = read('assets/ui.js'), uc = read('assets/ui.css');
   const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
   assert.ok(main.indexOf('id="hz"') > -1 && main.indexOf('id="hz"') < main.indexOf('id="duel"') && !main.includes('id="osmhome"'), '#hz first in main; the old cards are path steps now (Oct 31 2026)');
-  assert.ok(h.includes('<body class="home hz ui">') && h.includes('<link rel="stylesheet" href="assets/home.css?v=20261221a">') && h.includes('<script src="assets/home.js?v=20261229e" defer></script>'), 'home files with cache tag');
+  assert.ok(h.includes('<body class="home hz ui">') && h.includes('<link rel="stylesheet" href="assets/home.css?v=20261221a">') && h.includes('<script src="assets/home.js?v=20261229f" defer></script>'), 'home files with cache tag');
   assert.ok(h.indexOf('<script src="assets/home.js') > h.indexOf('<script src="assets/retain.js') && h.indexOf('<script src="assets/home.js') < h.indexOf('<script src="assets/ads.js'), 'home.js after the data scripts');
   assert.ok(h.includes('<noscript><style>body.hz .topbar{display:block!important}</style></noscript>'), 'no-JS keeps the old header');
   assert.ok(!/adx|bauval|adsbygoogle|ad-slot/.test(js) && !/adx|bauval|adsbygoogle|ad-slot/.test(uj) && !/\.adx|ad-slot/.test(css.replace('/*', '')) && !/\.adx|ad-slot/.test(uc), 'no ad markup in the home files or the shared shell');
@@ -9243,7 +9243,7 @@ test('#421 🎯 تقدّمك (Dec 29 2026, phase 4): level.html = one progress p
   assert.ok(h.includes('role="tablist"') && (h.match(/role="tab"/g) || []).length === 3 && (h.match(/role="tabpanel"/g) || []).length === 3, '3 tabs + 3 panels');
   for (const id of ['pvtab-level', 'pvtab-hifzi', 'pvtab-weak', 'pv-level', 'pv-hifzi', 'pv-weak', 'lvapp', 'weak']) assert.ok(h.includes('id="' + id + '"'), id);
   assert.ok(h.includes('aria-controls="pv-level"') && h.includes('aria-selected="true"') && h.includes('aria-labelledby="pvtab-hifzi"'), 'aria');
-  assert.ok(h.indexOf('assets/quiz-data.js') < h.indexOf('assets/weak.js') && h.includes('assets/weak.js?v=20261221a') && h.includes('assets/link-data.js?v=20261221a') && h.includes('assets/level.js?v=20261222a') && h.includes('assets/progress.js?v=20261229a'), 'scripts order + tags');
+  assert.ok(h.indexOf('assets/quiz-data.js') < h.indexOf('assets/weak.js') && h.includes('assets/weak.js?v=20261221a') && h.includes('assets/link-data.js?v=20261221a') && h.includes('assets/level.js?v=20261222a') && h.includes('assets/progress.js?v=20261229b'), 'scripts order + tags');
   assert.ok(pj.includes('hifzi.html?embed=1') && pj.includes('"loading", "lazy"') && pj.includes('[data-pv]'), 'حفظي lazy iframe in embed mode');
   assert.ok(pj.includes('"target", "_top"') && pj.includes('m.nz === "close"'), 'links inside embedded حفظي open at the top');
   assert.ok(h.includes('href="hifzi.html"'), 'full-page حفظي link stays');
@@ -9252,4 +9252,16 @@ test('#421 🎯 تقدّمك (Dec 29 2026, phase 4): level.html = one progress p
   assert.ok(q.includes('id="weak"') && read('assets/level.js').includes('d.getElementById("lvapp")'), 'quiz.html#weak + level.js root');
   const ui = read('assets/ui.js'); assert.ok(ui.includes('["level.html", "🎯", "تقدّمك", "Progression"]') && ui.includes('["hifzi.html", "🗺️", "حفظي", "Ma mémoire"]'), '«الكل»: تقدّمك + حفظي');
   assert.ok(read('assets/me.js').includes('r("level.html", "🎯"') && read('sitemap.xml').includes('level.html'), 'أنا settings + sitemap');
+});
+test('#422 visual audit fixes (Dec 29 2026): CSP frame-src \'self\' on every page · pro toast waits for the welcome card · quick5 pill clear of the nav · home header sticky + compact at 360 · level tabs + materials rows fit', () => {
+  for (const f of fs.readdirSync(SITE).filter(x => /\.html$/i.test(x))) assert.ok(/frame-src 'self' https:\/\/googleads/.test(read(f)), 'frame-src \'self\': ' + f);
+  const pj = read('assets/pro.js');
+  assert.ok(pj.includes('d.querySelector(".obx,.trov,.wncard")') && pj.includes('.obx{z-index:130}'), 'toast deferred while the welcome card / tour is open + welcome card above toasts');
+  const q5 = read('assets/quick5.js');
+  assert.ok(q5.includes('bottom:calc(96px + env(safe-area-inset-bottom,0px))') && q5.includes('"⚡ 5 دقايق"') && !q5.includes('من أخطائك'), 'quick5 pill above the nav, short label');
+  const hj = read('assets/home.js');
+  assert.ok(hj.includes('.hztop{display:contents}') && hj.includes('position:sticky;top:6px;z-index:45;') && hj.includes('@media(max-width:430px)'), 'home header pinned like the other pages + compact at 360');
+  assert.ok(hj.includes('.hzv2-tab{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis'), 'home tabs shrink instead of overflowing 360');
+  assert.ok(read('assets/progress.js').includes('@media(max-width:400px){.pv-tabs{gap:4px;padding:3px}.pv-tab{font-size:12px;padding:8px 4px}}'), 'level tabs fit at 360');
+  assert.ok(read('materials.html').includes('.uirow small{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5}'), 'materials descriptions wrap');
 });

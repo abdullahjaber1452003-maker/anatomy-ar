@@ -146,11 +146,16 @@
       ".prolockbox{background:var(--card,#fff);border:1px solid rgba(245,158,11,.45);border-radius:16px;padding:18px;text-align:center;margin:12px 0}" +
       ".protoast{position:fixed;left:12px;right:12px;bottom:84px;z-index:96;max-width:440px;margin:0 auto;background:var(--card,#fff);color:var(--ink,#0f172a);border:1.5px solid rgba(245,158,11,.6);border-radius:16px;padding:12px 14px;box-shadow:0 10px 28px rgba(0,0,0,.22);font-size:14px;line-height:1.55;display:flex;flex-direction:column;gap:8px}" +
       ".protoast .ptx{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.protoast .ptc{border:0;background:none;font-size:18px;cursor:pointer;color:inherit;opacity:.7;padding:0 4px}" +
-      ".protoast .pta{display:flex;flex-wrap:wrap;gap:6px}";
+      ".protoast .pta{display:flex;flex-wrap:wrap;gap:6px}" +
+      ".obx{z-index:130}";
     (d.head || d.body).appendChild(s);
   }
 
-  function showToast(title, body, ctaText, ctaFn) {
+  function showToast(title, body, ctaText, ctaFn, tries) {
+    if (d.querySelector(".obx,.trov,.wncard")) {       // welcome card / tour is open: keep the modal buttons free, toast once it closes
+      if ((tries | 0) < 200) setTimeout(function () { showToast(title, body, ctaText, ctaFn, (tries | 0) + 1); }, 900);
+      return;
+    }
     css();
     var old = d.querySelector(".protoast"); if (old) old.remove();
     var t = d.createElement("div"); t.className = "protoast"; t.setAttribute("role", "status");

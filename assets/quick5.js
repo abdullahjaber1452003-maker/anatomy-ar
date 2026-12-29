@@ -2,7 +2,7 @@
   "use strict";
   if (w.NQuick5) return;
 
-  var css = "#nq5btn{position:fixed;left:14px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:9900;background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;border:0;border-radius:999px;padding:9px 14px;font-family:inherit;font-size:13px;font-weight:700;box-shadow:0 8px 20px -6px rgba(15,118,110,.6);cursor:pointer}" +
+  var css = "#nq5btn{position:fixed;left:12px;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:9900;background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;border:0;border-radius:999px;padding:8px 12px;font-family:inherit;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 8px 20px -6px rgba(15,118,110,.6);cursor:pointer}" +
     "#nq5ov{position:fixed;inset:0;z-index:2147483400;background:rgba(6,24,24,.78);display:flex;align-items:center;justify-content:center;padding:16px}" +
     "#nq5ov[hidden]{display:none!important}" +
     "#nq5card{width:min(440px,100%);max-height:86vh;max-height:86dvh;overflow:auto;background:#0f2e2d;color:#f0fdfa;border:1px solid rgba(153,246,228,.3);border-radius:20px;padding:18px;box-shadow:0 20px 50px -15px rgba(0,0,0,.65);direction:rtl;text-align:right}" +
@@ -50,7 +50,7 @@
     var btn = d.createElement("button");
     btn.id = "nq5btn";
     btn.type = "button";
-    btn.textContent = "⚡ 5 دقايق من أخطائك";
+    btn.textContent = "⚡ 5 دقايق";
     btn.onclick = open;
     d.body.appendChild(btn);
 

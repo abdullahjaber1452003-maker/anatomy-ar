@@ -21,7 +21,8 @@
       ".pv-frwrap{min-height:420px}" +
       ".pv-frwrap iframe{display:block;width:100%;min-height:420px;border:0;border-radius:18px;background:var(--bg,transparent);overflow:hidden}" +
       ".pv-alt{margin:8px 2px 0}" +
-      ".pv-hint{margin:0 2px 10px;font-size:12px;color:var(--mut,#64748b);line-height:1.7}";
+      ".pv-hint{margin:0 2px 10px;font-size:12px;color:var(--mut,#64748b);line-height:1.7}" +
+      "@media(max-width:400px){.pv-tabs{gap:4px;padding:3px}.pv-tab{font-size:12px;padding:8px 4px}}";
     (d.head || d.documentElement).appendChild(s);
   }
   function valid(n) { return n === "level" || n === "hifzi" || n === "weak"; }
