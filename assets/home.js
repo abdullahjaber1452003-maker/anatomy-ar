@@ -31,18 +31,21 @@
   function lname(n) { if (FR() && w.Lang && w.Lang.look) { try { var y = w.Lang.look(n); if (y) return y; } catch (e) {} } return n; }
   function reduced() { try { return w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
 
-  // the subject chips + «موادي» cards (pages of the subject list)
+  // the subject chips + «موادي» cards (pages of the subject list) — ONE order for every place that lists the مواد
+  // (the home «موادي», the ☰ «الكل»/«المزيد» groups and the desktop side nav): Med-Surg · القلب · الأعصاب · Henderson ·
+  // الأدوية · الإنعاش · الوقائية · الدم · الغدد · الشيخوخة · صحة المجتمع · القانون · الإدارة · الجودة · 3D
   var SUBJ = [
     { k: "medsurg", p: "medsurg.html", e: "🏥", ar: "Med-Surg", fr: "Med-Surg", s: ["cardio", "neuro", "henderson", "medsurg"], g: "linear-gradient(160deg,#2dd4bf,#0f766e)" },
     { k: "cardio", p: "cardio.html", e: "🫀", ar: "القلب", fr: "Cardio", s: ["cardio"], g: "linear-gradient(160deg,#fb7185,#9f1239)" },
     { k: "neuro", p: "neuro.html", e: "🧠", ar: "الأعصاب", fr: "Neuro", s: ["neuro"], g: "linear-gradient(160deg,#818cf8,#3730a3)" },
+    { k: "henderson", p: "henderson.html", e: "🧩", ar: "Henderson", fr: "Henderson", s: ["henderson"], g: "linear-gradient(160deg,#e879f9,#86198f)" },
     { k: "pharma", p: "pharma.html", e: "💊", ar: "الأدوية", fr: "Pharmaco", s: ["pharma"], g: "linear-gradient(160deg,#fcd34d,#b45309)" },
     { k: "rea", p: "rea.html", e: "🚑", ar: "الإنعاش", fr: "Réa", s: ["rea"], g: "linear-gradient(160deg,#f87171,#991b1b)" },
-    { k: "geri", p: "geri.html", e: "👴", ar: "الشيخوخة", fr: "Gériatrie", s: ["geri"], g: "linear-gradient(160deg,#a3e635,#3f6212)" },
-    { k: "comm", p: "community.html", e: "🏘️", ar: "صحة المجتمع", fr: "Santé comm.", s: ["comm"], g: "linear-gradient(160deg,#38bdf8,#075985)" },
     { k: "prev", p: "preventive.html", e: "🛡️", ar: "الصحة الوقائية", fr: "Santé préventive", s: ["prev"], g: "linear-gradient(160deg,#14b8a6,#115e59)" },
     { k: "hemato", p: "hemato.html", e: "🩸", ar: "أمراض الدم", fr: "Hématologie", s: ["hemato"], g: "linear-gradient(160deg,#ef4444,#991b1b)" },
     { k: "endo", p: "endo.html", e: "🩺", ar: "الغدد الصمّ والسكري", fr: "Endocrinologie", s: ["endo"], g: "linear-gradient(160deg,#c084fc,#6b21a8)" },
+    { k: "geri", p: "geri.html", e: "👴", ar: "الشيخوخة", fr: "Gériatrie", s: ["geri"], g: "linear-gradient(160deg,#a3e635,#3f6212)" },
+    { k: "comm", p: "community.html", e: "🏘️", ar: "صحة المجتمع", fr: "Santé comm.", s: ["comm"], g: "linear-gradient(160deg,#38bdf8,#075985)" },
     { k: "law", p: "law.html", e: "⚖️", ar: "القانون", fr: "Législation", s: ["law"], g: "linear-gradient(160deg,#c4b5fd,#5b21b6)" },
     { k: "mgmt", p: "mgmt.html", e: "🏢", ar: "الإدارة", fr: "Management", s: ["mgmt"], g: "linear-gradient(160deg,#fdba74,#c2410c)" },
     { k: "quality", p: "quality.html", e: "✅", ar: "الجودة والاعتماد", fr: "Qualité", s: ["quality"], g: "linear-gradient(160deg,#6ee7b7,#047857)" },

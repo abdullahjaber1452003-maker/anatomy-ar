@@ -73,12 +73,14 @@
       ["ward.html", "🏥", "محطة التمريض الذكية", "Station infirmière"], ["comics.html", "🎨", "كوميكس الدروس", "BD des leçons"], ["deep.html", "🎓", "شرح معمّق", "Explication approfondie"], ["photo-lesson.html", "📸", "درس من صورة", "Leçon en photo"]] }
   ];
   var EXTRA = { materials: ["law.html", "mgmt.html", "quality.html", "geri.html", "endo.html", "community.html"], train: ["3d.html"], me: ["notes.html", "highlights.html", "about.html", "privacy.html", "credits.html"] };   // pages outside the short groups: same group when it opens on them
-  /* every subject page with lessons (the flat «المواد» sheet + the desktop side nav) — assets/lessons.js can add a new one at runtime */
+  /* every subject page with lessons (the flat «المواد» sheet + the desktop side nav) — assets/lessons.js can add a new one at runtime.
+     ONE order with the home «موادي» and the «الكل» groups (assets/home.js SUBJ): Med-Surg · القلب · الأعصاب · Henderson · 💉 التسريب ·
+     الأدوية · الإنعاش · الوقائية · الدم · الغدد · الشيخوخة · صحة المجتمع · القانون · الإدارة · الجودة · 3D */
   var SUBJECTS = [
-    ["medsurg.html", "🏥", "Med-Surg", "Med-Surg"], ["cardio.html", "🫀", "القلب", "Cardio"], ["neuro.html", "🧠", "الأعصاب", "Neuro"],
-    ["henderson.html", "🧩", "Henderson", "Henderson"], ["medsurg.html#iv", "💉", "التسريب", "Perfusion"], ["rea.html", "🚑", "الإنعاش", "Réa"],
-    ["pharma.html", "💊", "الأدوية", "Pharmaco"], ["law.html", "⚖️", "القانون", "Législation"], ["mgmt.html", "🏢", "الإدارة", "Management"],
-    ["quality.html", "✅", "الجودة والاعتماد", "Qualité"], ["geri.html", "👴", "الشيخوخة", "Gériatrie"], ["preventive.html", "🛡️", "الصحة الوقائية", "Préventive"], ["hemato.html", "🩸", "أمراض الدم", "Hémato"], ["endo.html", "🩺", "الغدد الصمّ والسكري", "Endocrinologie"], ["community.html", "🏘️", "صحة المجتمع", "Santé comm."], ["3d.html", "🧊", "المجسّمات 3D", "Anatomie 3D"] ];
+    ["medsurg.html", "🏥", "Med-Surg", "Med-Surg"], ["cardio.html", "🫀", "القلب", "Cardio"], ["neuro.html", "🧠", "الأعصاب", "Neuro"], ["henderson.html", "🧩", "Henderson", "Henderson"],
+    ["medsurg.html#iv", "💉", "التسريب", "Perfusion"], ["pharma.html", "💊", "الأدوية", "Pharmaco"], ["rea.html", "🚑", "الإنعاش", "Réa"], ["preventive.html", "🛡️", "الصحة الوقائية", "Préventive"],
+    ["hemato.html", "🩸", "أمراض الدم", "Hémato"], ["endo.html", "🩺", "الغدد الصمّ والسكري", "Endocrinologie"], ["geri.html", "👴", "الشيخوخة", "Gériatrie"], ["community.html", "🏘️", "صحة المجتمع", "Santé comm."],
+    ["law.html", "⚖️", "القانون", "Législation"], ["mgmt.html", "🏢", "الإدارة", "Management"], ["quality.html", "✅", "الجودة والاعتماد", "Qualité"], ["3d.html", "🧊", "المجسّمات 3D", "Anatomie 3D"] ];
   var ADMIN = ["admin" + ".html", "🛠️", "لوحة الأدمن", "Admin"];     // shown to the owner only (assets/nav.js did the same in ☰)
   function owner() { var A = w.NursinFB, u = A && A.user; return !!(u && u.email === OWNER && u.emailVerified); }
 
