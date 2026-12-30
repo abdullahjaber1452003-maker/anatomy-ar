@@ -2773,7 +2773,7 @@ test('🚫 Build 2 has no ads in or next to its features: sheets hide the page a
   for (const p of ['index.html', 'hifzi.html']) assert.ok(!/<div class="adx[^>]*>\s*<\/div>\s*<div id="wex/.test(read(p)), p);
 });
 
-test('🏠 home «G» (Oct 31 2026): header + search + chips → «🧭 مسار اليوم» → «موادي», glass pill nav + «الكل» sheet, banner moved down, Cairo + no ads in home.js', () => {
+test('🏠 home «G» (Oct 31 2026): header + search + chips → «🧭 مسار اليوم» (Dec 30: two tabs path/more), glass pill nav + «الكل» sheet, banner moved down, Cairo + no ads in home.js', () => {
   const h = read('index.html'), js = read('assets/home.js'), css = read('assets/home.css'), uj = read('assets/ui.js'), uc = read('assets/ui.css');
   const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
   assert.ok(main.indexOf('id="hz"') > -1 && main.indexOf('id="hz"') < main.indexOf('id="duel"') && !main.includes('id="osmhome"'), '#hz first in main; the old cards are path steps now (Oct 31 2026)');
@@ -3831,7 +3831,7 @@ test('🖼️ diagrams: «رسومات الدروس» on حفظي lists them all
 });
 test('🛠️ home: «اقتراحاتك — شو بدك نضيف أو نعدّل؟» card right AFTER «🧭 مسار اليوم» (outside the path) → suggest.html, «جديد» until opened once, ar + fr, no ad', () => {
   const js = read('assets/home.js'), css = read('assets/home.css'), sg = read('assets/suggest.js'), h = read('index.html');
-  // drawn order inside #hz: header → the path section (steps + footer + tournament) → the suggestion card → «📚 موادي»
+  // drawn order inside #hz: header → the path section (steps + footer + tournament) → the suggestion card (Dec 30: «المزيد» = 4-group accordion, materials live in the bottom nav's 📚 المواد tab)
   const shell = js.slice(js.indexOf('root.innerHTML = \'<div class="hztop">'), js.indexOf('parts = { top:'));
   assert.ok(shell.indexOf('hzfoldsw"></div><div class="hzsugw"') > -1 && shell.indexOf('hzsugw') < shell.indexOf('hzduelbox'), 'card slot inside the «المزيد» extra panel after the accordion');
   assert.ok(shell.indexOf('hzpin') < shell.indexOf('hzsugw'), 'not inside the path steps');
@@ -3849,7 +3849,7 @@ test('🛠️ home: «اقتراحاتك — شو بدك نضيف أو نعدّ�
   assert.strictEqual(H.SUGK, 'nursin_sug_open_v1');
   assert.ok(!/signedIn|me\(\)/.test(js.slice(js.indexOf('function sugHtml'), js.indexOf('var parts = null;'))), 'shown signed-out too');
   assert.ok(/\.hzsug\{[^}]*border-radius:22px/.test(css) && css.includes('html[data-theme=night] .hzsug{') && !/\.hzsug[^{]*\{[^}]*backdrop-filter/.test(css), 'tinted glass card, night variant, no blur');
-  // the old entries stay: «الكل» → أدواتي tile + 👤 أنا row; the ad below #hz is still after موادي
+  // the ad below #hz is still after the whole home block (footer + suggestions)
   assert.ok(read('assets/ui.js').includes('suggest.html') && read('assets/me.js').includes('suggest.html'), '«الكل» tile + 👤 أنا row kept');
   assert.ok(h.indexOf('id="hz"') < h.indexOf('adx-top'), 'the banner stays below the whole home block');
 });
@@ -9441,4 +9441,40 @@ test('v25 security: points are worker-only, friend codes private, friendship mut
   assert.ok(ch.includes('API.requestFriend ? await API.requestFriend(fid) : null') && ch.includes('rules v25: a DM needs both friend links') && !ch.includes('"friends", fid'), 'chat no longer adds friends unilaterally');
   const old = read('assets/fb-old.js');
   assert.ok(old.includes('firebasejs/10.14.1/') && old.includes('op: "award"') && old.includes('async function ptsPost(body)'), 'fb-old mirrors the new client');
+});
+
+test('🧭 home materials entry (Dec 30 2026): two home tabs + 4-group «المزيد» are intentional — «📚 المواد» stays one clear entry in the bottom nav, the materials page, the «كل شي» sheet and the desktop side nav (no duplicate tabs, no dead links)', () => {
+  const uj = read('assets/ui.js'), hj = read('assets/home.js'), mh = read('materials.html');
+  const { ctx, run } = homeCtx(); run('assets/ui.js');
+  const U = ctx.NursinUI;
+  // the floating bottom nav keeps its 5 tabs, including 📚 المواد → materials.html
+  assert.deepStrictEqual(Array.from(U.TABS, t => t[0]), ['index.html', 'materials.html', 'train.html', 'social.html', 'me.html'], '5 nav tabs incl. materials.html');
+  assert.ok(uj.includes('function navHtml()') && uj.includes('a(0) + a(1)') && uj.includes('var m = TABS[2]') && uj.includes('a(3) + a(4)'), 'navHtml renders all five tabs');
+  assert.ok(mh.includes('<title>📚 المواد') && mh.includes('href="medsurg.html"') && mh.includes('href="quality.html"'), 'materials.html lists the subjects');
+  // desktop side nav: materials is the section header link only once (not repeated as a tab)
+  const side = uj.slice(uj.indexOf('function sideNav()'), uj.indexOf('function dkTopics()'));
+  assert.strictEqual((side.match(/href="materials\.html"/g) || []).length, 1, 'one materials.html link in the desktop side nav');
+  assert.ok(side.includes('TABS.forEach(function (t) { if (t[0] !== "materials.html") h += dkItem(t); })') && side.includes('<a class="dkh" href="materials.html"'), 'materials tab skipped in TABS loop, shown as the section link');
+  // «كل شي بالموقع» sheet still has all 5 groups (materials included)
+  const all = U.allHtml('');
+  assert.deepStrictEqual([...all.matchAll(/data-g="([^"]+)"/g)].map(m => m[1]), ['today', 'materials', 'train', 'community', 'me'], 'sheet renders all 5 groups');
+  assert.ok(/data-g="materials"[\s\S]*?href="medsurg\.html"/.test(all), 'materials group keeps its subject links in the sheet');
+  // same 5 groups, no repeated link inside or across groups, every link resolves to a real page
+  const hrefs = [];
+  U.ALL.forEach(g => g.items.forEach(it => {
+    const file = it[0].split(/[?#]/)[0];
+    assert.ok(fs.existsSync(path.join(SITE, file)), g.k + ' link exists: ' + it[0]);
+    hrefs.push(it[0]);
+  }));
+  assert.strictEqual(new Set(hrefs).size, hrefs.length, 'no duplicate link across the 5 groups');
+  assert.ok(U.ALL.every(g => g.items.length >= 6 && g.items.length <= 8), '6–8 links per group');
+  for (const t of U.TABS) assert.ok(fs.existsSync(path.join(SITE, t[0])), 'nav tab page exists: ' + t[0]);
+  // home «المزيد» = 4 groups (materials skipped) and no leftovers of the removed «موادي» / «الكل» tabs
+  const homeFold = U.foldsHtml('hzm-', ['materials']);
+  assert.deepStrictEqual([...homeFold.matchAll(/data-g="([^"]+)"/g)].map(m => m[1]), ['today', 'train', 'community', 'me'], 'home accordion = 4 groups');
+  assert.ok(homeFold.includes('data-g="today"') && !homeFold.includes('data-g="materials"') && !homeFold.includes('data-hzt="subs"'), 'materials group hidden on the home only');
+  assert.ok(!/data-hzt="subs"|data-hzt="all"|function subsHtml|class="hzsubs"|querySelector\("\.hzsubw"\)|parts\.subs/.test(hj), 'no dead «موادي»/«الكل» tab markup or panel in home.js');
+  assert.ok(hj.includes('homeTab = next === "more" ? next : "path";') && hj.includes('foldsHtml("hzm-", ["materials"])'), 'only path/more tabs; any legacy tab name falls back to the path');
+  assert.strictEqual((hj.match(/data-hzt="/g) || []).length, 2, 'exactly two home tabs');
+  assert.ok(uj.includes('if (only === "learn") only = "materials";') && uj.includes('ALL.filter(function (g) { return g.k === only; })'), 'the dedicated materials sheet still works');
 });
