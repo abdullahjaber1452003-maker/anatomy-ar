@@ -183,6 +183,7 @@
     if(sel==='mixed'){state.by={};state.timed=force&&force.timed?Date.now()+RT.WMIN*60000:0;}
     bindSess(state);
     chips(les?'':sel);
+    var Nt=window.Nursin;if(Nt&&Nt.track)Nt.track('quiz_start',{set:String(sel||'all').slice(0,24),count:qs.length});
     render();
     if(scroll)root.scrollIntoView({block:'start'});
   }
@@ -304,12 +305,34 @@
     askUp(s,q,k);
     var nx=$('#next');nx.hidden=false;nx.textContent=s.i+1<s.qs.length?'التالي ←':'شوف النتيجة 🏁';nx.focus();
   }
+  // 📤 share the result + 🔥 streak with your referral code (?ref=CODE)
+  function shareText(sc,tot,pct,label){
+    var N=window.Nursin,st=N&&N.me&&N.streakNow?N.streakNow(N.me):0,code=N&&N.me&&N.me.friendCode?N.normCode(N.me.friendCode):'';
+    var t='📝 نتيجتي على Nursin'+(label?' · '+label:'')+': '+sc+'/'+tot+' ('+pct+'%)';
+    if(st)t+=' · 🔥 سلسلة '+st+' يوم';
+    return t+'\nhttps://nursin.store/quiz.html'+(code?'?ref='+code:'');
+  }
+  function shareBox(sc,tot,pct,label){
+    var txt=shareText(sc,tot,pct,label);
+    return '<p class="qshare"><button class="btn" type="button" data-qshare="'+encodeURIComponent(txt)+'">📤 شارك نتيجتك</button> <a class="btn wa" data-qshare-wa="1" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(txt)+'">🟢 واتساب</a></p>';
+  }
+  function copyTxt(t){
+    if(navigator.clipboard&&navigator.clipboard.writeText){try{return navigator.clipboard.writeText(t).catch(function(){});}catch(e){}}
+    try{var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();document.execCommand('copy');a.remove();}catch(e){}
+    return Promise.resolve();
+  }
+  function doShare(b){
+    var txt=decodeURIComponent(b.getAttribute('data-qshare')||''),N=window.Nursin;
+    function fallback(){copyTxt(txt);b.textContent='✅ انتسخ الرابط';if(N&&N.track)N.track('share',{method:'clipboard',surface:'quiz_result'});setTimeout(function(){b.textContent='📤 شارك نتيجتك';},1800);}
+    if(navigator.share&&navigator.share){try{navigator.share({title:'Nursin',text:txt}).then(function(){if(N&&N.track)N.track('share',{method:'native',surface:'quiz_result'});},function(e){if(e&&e.name==='AbortError')return;fallback();});return;}catch(e){}}
+    fallback();
+  }
   // 📝 the mixed exam's result: per مادة, saved for the week (assets/retain.js), mistakes already sent to tomorrow's review; no ad here
   function mixedDone(s,pct){
     var ans=0;Object.keys(s.by||{}).forEach(function(k){ans+=s.by[k][1];});
     try{RT.wsave({score:s.score,total:s.qs.length,by:s.by||{},timed:!!s.timed});}catch(e){}
     try{document.dispatchEvent(new CustomEvent('nursin:quizdone',{detail:{score:s.score,total:s.qs.length,pct:pct,sel:s.sel}}));}catch(e){}
-    var h='<div class="qcard score wxres"><p>📝 '+T2('نتيجة الامتحان الأسبوعي','Résultat de l\'examen de la semaine')+': <b>'+s.score+' / '+s.qs.length+'</b> ('+pct+'%)</p><p>'+(pct>=85?T2('ممتاز 🔥','Excellent 🔥'):pct>=60?T2('منيح 👍 راجع الغلطات تحت','Bien 👍 revois les erreurs ci-dessous'):T2('لازم مراجعة 💪 ركّز عالمواد الحمرا تحت','Il faut réviser 💪 concentre-toi sur les matières en rouge ci-dessous'))+'</p>'+
+    var h='<div class="qcard score wxres"><p>📝 '+T2('نتيجة الامتحان الأسبوعي','Résultat de l\'examen de la semaine')+': <b>'+s.score+' / '+s.qs.length+'</b> ('+pct+'%)</p><p>'+(pct>=85?T2('ممتاز 🔥','Excellent 🔥'):pct>=60?T2('منيح 👍 راجع الغلطات تحت','Bien 👍 revois les erreurs ci-dessous'):T2('لازم مراجعة 💪 ركّز عالمواد الحمرا تحت','Il faut réviser 💪 concentre-toi sur les matières en rouge ci-dessous'))+'</p>'+shareBox(s.score,s.qs.length,pct,'')+
       (s.timeUp&&ans<s.qs.length?'<p class="small">⏱️ '+T2('خلص الوقت: ما لحقت '+(s.qs.length-ans)+' سؤال.','Temps écoulé : '+(s.qs.length-ans)+' question(s) sans réponse.')+'</p>':'')+
       '<h3>'+T2('نتيجتك بكل مادة','Ton résultat par matière')+'</h3>'+RT.bySubjHtml(s.by)+
       (s.wrong.length?'<p class="small">🔁 '+T2('الأسئلة اللي غلطت فيها ('+s.wrong.length+') رجعت لـ «مراجعة اليوم» بكرا ولنقاط ضعفك.','Les questions ratées ('+s.wrong.length+') reviennent demain dans « Révision du jour » et dans tes points faibles.')+'</p>':'')+
@@ -355,7 +378,7 @@
     var rows=Object.keys(s.byL).map(function(id){var v=s.byL[id];return {id:id,ok:v[0],n:v[1],p:Math.round(100*v[0]/v[1])};}).sort(function(a,b){return a.p-b.p;});
     var h='<div class="qcard score midres"><p>🎯 '+T2('نتيجة امتحان الفصل','Résultat de l\'examen')+' · '+esc(M?M.subjName(s.subj):'')+': <b>'+s.score+' / '+s.qs.length+'</b> ('+pct+'%)</p>'+
       '<p>'+(pct>=85?T2('ممتاز 🔥 إنت جاهز لهالمادة','Excellent 🔥 tu es prêt(e) pour cette matière'):pct>=60?T2('منيح 👍 راجع أضعف دروسك تحت','Bien 👍 revois tes leçons faibles ci-dessous'):T2('لازم مراجعة 💪 ابدأ بأضعف دروسك تحت','Il faut réviser 💪 commence par tes leçons faibles ci-dessous'))+'</p>'+
-      (r.best||r.prev!=null?'<p class="midbestl">🏅 '+(r.best?(r.prev==null?T2('أوّل علامة إلك بهالمادة: '+pct+'%','Ton premier score dans cette matière : '+pct+' %'):T2('علامة جديدة أحسن من '+r.prev+'%! 🎉','Nouveau record, mieux que '+r.prev+' % ! 🎉')):T2('أحسن علامة إلك: '+r.prev+'%','Ton meilleur score : '+r.prev+' %'))+'</p>':'')+
+      (r.best||r.prev!=null?'<p class="midbestl">🏅 '+(r.best?(r.prev==null?T2('أوّل علامة إلك بهالمادة: '+pct+'%','Ton premier score dans cette matière : '+pct+' %'):T2('علامة جديدة أحسن من '+r.prev+'%! 🎉','Nouveau record, mieux que '+r.prev+' % ! 🎉')):T2('أحسن علامة إلك: '+r.prev+'%','Ton meilleur score : '+r.prev+' %'))+'</p>':'')+shareBox(s.score,s.qs.length,pct,'')+
       (s.timeUp&&ans<s.qs.length?'<p class="small">⏱️ '+T2('خلص الوقت: ما لحقت '+(s.qs.length-ans)+' سؤال.','Temps écoulé : '+(s.qs.length-ans)+' question(s) sans réponse.')+'</p>':'')+
       '<h3>'+T2('نتيجتك بكل درس','Ton résultat par leçon')+'</h3><ul class="midbyl">'+rows.map(function(x){var l=M&&M.lessonInfo(x.id);return '<li><a href="'+esc(l?l.href:'#')+'">'+esc(l?l.n:x.id)+'</a><span class="midbar"><i class="'+(x.p>=85?'g':x.p>=60?'y':'r')+'" style="width:'+Math.max(4,x.p)+'%"></i></span><b>'+x.ok+'/'+x.n+'</b></li>';}).join('')+'</ul>'+
       '<h3>💪 '+T2('أضعف دروسك','Tes leçons les plus faibles')+'</h3>'+(r.weak.length?'<ul class="midwl">'+r.weak.slice(0,4).map(function(x){var l=M&&M.lessonInfo(x.id);return l?'<li><a href="'+esc(l.href)+'">📖 '+esc(l.n)+'</a> <span class="midbest r">'+x.p+'%</span></li>':'';}).join('')+'</ul>':'<p>🔥 '+T2('ما في ولا درس تحت ٧٠٪، برافو!','Aucune leçon sous 70 %, bravo !')+'</p>')+
@@ -376,6 +399,7 @@
       if(s.sel==='weak')h+='<p>'+(s.grad?'🎉 طلع '+s.grad+' من نقاط ضعفك. ':'')+(left?'باقي '+left+' بنقاط ضعفك.':'خلصت كل نقاط ضعفك 🔥')+'</p>';
       else if(s.wrong.length)h+='<p>🎯 الأسئلة يلي غلطت فيها انحفظت بنقاط ضعفك.</p>';}
     h+='<p id="qpts" class="qpts" aria-live="polite"></p>';
+    if(!s.cq&&!s.exam&&!s.challenge)h+=shareBox(s.score,s.qs.length,pct,'');
     if((s.sel==='review'||s.sel==='reviewmore')&&S){var rl=S.count();h+='<p>🔁 '+(rl?T2('باقي '+rl+' للمراجعة اليوم.',rl+' encore à réviser aujourd\'hui.'):T2('✅ خلّصت مراجعة اليوم 🔥','✅ Révision du jour terminée 🔥'))+'</p>'+(S.nextLine?'<p class="small srnext">'+S.nextLine()+'</p>':'');}
     h+=s.cq?'<div id="cqres" class="cqres" aria-live="polite"><p class="small">⏳ عم نحفظ علامتك ونجيب علامات الصف…</p></div><p><a class="btn pri" href="index.html">🏠 رجوع للرئيسية</a></p></div>':s.exam?'<p><a class="btn pri" href="exams.html">📅 رجوع للامتحانات</a></p></div>':s.challenge?'<p><a class="btn pri" href="friends.html">⚔️ رجوع لتحدّياتي</a></p></div>':'<p>'+(s.wrong.length?'<button class="btn pri" id="qretry" type="button">🔒 قفل الإتقان: أعد الغلط ('+s.wrong.length+')</button> ':'')+'<button class="btn'+(s.wrong.length?'':' pri')+'" id="again">جرّب مرّة تانية</button>'+(W&&W.count()&&s.sel!=='weak'?' <button class="btn" id="toweak" type="button">🎯 كويز من أخطائك</button>':'')+'</p></div>';
     if(!s.cq)h+='<div class="adx adx-box adx-keep adx-res" data-mobile="9892bba2f704f8ea66787de07f9f7be3" data-desktop="f0cd90c85278798fba5a155236050d61"></div>'; // result-screen banner (below the score card, never during questions)
@@ -388,13 +412,14 @@
     var tw=$('#toweak');if(tw)tw.addEventListener('click',function(){start('weak',0,true);});
   }
   document.querySelectorAll('#qsets .chip').forEach(function(c){c.addEventListener('click',function(){start(c.dataset.set,c.dataset.set==='all'?20:0,true);});});
+  root.addEventListener('click',function(e){var t=e.target;if(!t||!t.closest)return;if(t.closest('[data-qshare-wa]')){var N=window.Nursin;if(N&&N.track)N.track('share',{method:'whatsapp',surface:'quiz_result'});return;}var b=t.closest('[data-qshare]');if(b)doShare(b);});
   // friend challenge «تحدّي»: assets/fb.js loads the challenge and calls NursinQuiz.startChallenge
   window.NursinQuiz={
     start:function(sel,n){start(sel,n||0,true);},   // used by «✅ أهدافك اليوم» (assets/goals.js) when already on quiz.html
     startChallenge:function(c){
       var qs=(c.qids||[]).map(function(id){for(var i=0;i<QUIZ.length;i++)if(QUIZ[i].id===id)return QUIZ[i];return null;}).filter(Boolean);
       if(!qs.length)return this.message('⚠️ ما قدرنا نحمّل أسئلة التحدّي.');
-      clearTimeout(chWait);lastQ=c.cq?qidsOf(qs):null;state={sel:c.cq?'cq':c.exam?'exam':'challenge',qs:qs,i:0,score:0,wrong:[],grad:0,challenge:c.exam||c.cq?null:c.id,exam:c.exam||null,cq:c.cq||null,clabel:c.label,sessP:c.cq?sess(qs.length):null};bindSess(state);chips('');render();root.scrollIntoView({block:'start'});
+      clearTimeout(chWait);lastQ=c.cq?qidsOf(qs):null;state={sel:c.cq?'cq':c.exam?'exam':'challenge',qs:qs,i:0,score:0,wrong:[],grad:0,challenge:c.exam||c.cq?null:c.id,exam:c.exam||null,cq:c.cq||null,clabel:c.label,sessP:c.cq?sess(qs.length):null};bindSess(state);chips('');var Nt=window.Nursin;if(Nt&&Nt.track)Nt.track('quiz_start',{set:c.cq?'cq':c.exam?'exam':'challenge',count:qs.length});render();root.scrollIntoView({block:'start'});
     },
     refresh50:function(){if(state&&!state.exam&&!state.challenge&&!state.cq&&!state.busy50&&!state.used50&&!root.querySelector('.opt[disabled]')){var r=root.querySelector('.p50row'),h=p50(state);if(r)r.outerHTML=h||'';else if(h){var f=root.querySelector('#fb');if(f){f.insertAdjacentHTML('beforebegin',h);}}var pb=$('#p50');if(pb)pb.addEventListener('click',use50);}},
     message:function(html){clearTimeout(chWait);state=null;chips('');root.innerHTML='<div class="qcard chmsg">'+html+'</div>';root.scrollIntoView({block:'start'});}

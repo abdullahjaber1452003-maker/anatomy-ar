@@ -198,6 +198,24 @@ async function bonus(kind, amount) {
   applyPoints(r);
   return { before: r.before | 0, points: r.points | 0, applied: r.applied | 0, weekKey: r.weekKey || "", week: r.weekPoints | 0, level: r.level };
 }
+/* ---------- 📣 referral (?ref=CODE): both sides +10 once per new student (server-side, refs/{uid} create-only) ---------- */
+async function claimRef() {
+  const code = N.refCode ? N.refCode() : "";
+  if (!code) return null;
+  if (profile && N.normCode(profile.friendCode) === code) { N.clearRef && N.clearRef(); return null; }
+  try {
+    const r = await ptsPost({ op: "ref", code });
+    N.clearRef && N.clearRef();
+    applyPoints(r);
+    if (N.track) N.track("referral_reward", { surface: "signin", applied: r.refApplied | 0 });
+    return r;
+  } catch (e) {
+    const c = e && e.code;
+    if (c === "used" || c === "self" || c === "badcode") { N.clearRef && N.clearRef(); return null; }
+    console.warn("nursin: ref", c);
+    return null;
+  }
+}
 
 /* ---------- ✂️ 50/50 power-up: 1 free a day, extra ones cost 70 points (worker keeps powerups 0–50 on users/{uid}) ---------- */
 async function use5050(qid) {
@@ -548,7 +566,7 @@ function drawMe() {
   });
 }
 async function renderIn() {
-  const share = "زيدني صاحب على nursin 🏆 وخلّينا نتسابق بالكويز! كودي: " + profile.friendCode + "\nhttps://nursin.store/friends.html?add=" + profile.friendCode;
+  const share = "زيدني صاحب على nursin 🏆 وخلّينا نتسابق بالكويز! كودي: " + profile.friendCode + "\nhttps://nursin.store/friends.html?add=" + profile.friendCode + "&ref=" + profile.friendCode;
   root.innerHTML =
     '<div class="qcard fme" id="fmecard"></div>' +
     '<div class="qcard" id="badges"></div>' +
@@ -696,7 +714,7 @@ const API = {
   signIn, errText, signInCard, signInWithToken: tok => signInWithCustomToken(auth, tok),   // 🔑 29i رمز دخول (assets/codein.js)
   setNick, profileFromPoints, logActivity, loadFriends: async () => (await loadBoard()).filter(p => !p.me), board: () => loadBoard(), mod,
   addFriend: raw => addFriend(raw),         // 🏫 classmates «➕ أضف صديق» (classes.js)
-  requestFriend, acceptFriend, declineFriend, cancelFriendReq, loadRequests, removeFriend, bonus, livePay,
+  requestFriend, acceptFriend, declineFriend, cancelFriendReq, loadRequests, removeFriend, bonus, claimRef, livePay,
   pdot, scopeIds                            // 🟢 online dots (classes.js, chat.js) + presence scope (presence.js)
 };
 window.NursinFB = API;
@@ -720,6 +738,8 @@ onAuthStateChanged(auth, async u => {
   }
   try {
     await ensureProfile(u);
+    await claimRef();
+    if (N.track) N.track("login", { method: "google" });
   } catch (e) {
     console.warn("nursin: profile", e && e.code);
     const ln = window.NursinName && window.NursinName.local();   // ✏️ offline: the name he chose on this device for this account

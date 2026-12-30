@@ -453,6 +453,7 @@
       return;
     }
     playing = true;
+    try { var Nt = w.Nursin; if (Nt && Nt.track) Nt.track("podcast_play", { episode: String(curEp.id || "").slice(0, 40), surface: "podcast" }); } catch (e) {}
     if (mode === "mp3" && curEp.audio) {
       if (!au || au.src.indexOf(curEp.audio) < 0) startMP3(curEp);
       else { au.playbackRate = rate; au.play().catch(function () {}); }

@@ -174,6 +174,31 @@
     return h?'<span class="qch act">'+h+'</span>':'';
   }
   var N=w.Nursin=w.Nursin||{};
+  /* ---- 📊 GA4 safe events: known event names only, allowlisted scalar params, no PII, never throws ---- */
+  var TR_EVENTS={quiz_start:1,quiz_complete:1,lesson_open:1,podcast_play:1,share:1,referral_capture:1,referral_reward:1,login:1};
+  var TR_KEYS={set:1,surface:1,method:1,source:1,page:1,section:1,score:1,total:1,pct:1,streak:1,count:1,episode:1,applied:1};
+  function track(name,params){
+    try{
+      if(!TR_EVENTS[name]||typeof w.gtag!=='function')return;
+      var o={},n=0,k,v;
+      if(params&&typeof params==='object'){
+        for(k in params){
+          if(!Object.prototype.hasOwnProperty.call(params,k)||!TR_KEYS[k])continue;
+          v=params[k];
+          if(typeof v==='string'){v=v.replace(/[\u0000-\u001f]/g,' ').trim().slice(0,80);if(!v||/@|https?:\/\//i.test(v))continue;}
+          else if(typeof v==='number'){if(!isFinite(v))continue;v=Math.round(v*100)/100;}
+          else if(typeof v!=='boolean')continue;
+          o[k]=v;if(++n>=10)break;
+        }
+      }
+      w.gtag('event',name,o);
+    }catch(e){}
+  }
+  N.track=track;w.track=track;
+  var REF_KEY='nursin_ref_v1';
+  function refCode(){try{var c=localStorage.getItem(REF_KEY)||'';return /^[A-Z0-9]{6}$/.test(c)?c:'';}catch(e){return '';}}
+  function clearRef(){try{localStorage.removeItem(REF_KEY);}catch(e){}}
+  N.refCode=refCode;N.clearRef=clearRef;
   N.RIGHT=RIGHT;N.WRONG=WRONG;N.BONUS=BONUS;N.PU_PRICE=PU_PRICE;N.PU_MAX=PU_MAX;N.LIVE=LIVE;N.SUBJECTS=SUBJECTS;N.DAYS=DAYS;
   N.quizDelta=quizDelta;N.pickQids=pickQids;N.winner=winner;N.level=level;N.levelStart=levelStart;N.progress=progress;N.addPoints=addPoints;N.cleanName=cleanName;N.newCode=newCode;N.normCode=normCode;N.esc=esc;N.MAXP=MAXP;N.hash=hash;
   N.dayKey=dayKey;N.monthKey=monthKey;N.monthField=monthField;N.prevMonth=prevMonth;N.addDays=addDays;N.weekday=weekday;N.monthWrite=monthWrite;
@@ -266,7 +291,8 @@
   };
   // quiz results → points (quiz.js fires this when a quiz ends)
   document.addEventListener('nursin:quiz-done',function(e){
-    var d=e.detail||{},el=document.getElementById('qpts');
+    var d=e.detail||{},el=document.getElementById('qpts'),qsc=toInt(d.score),qtt=toInt(d.total);
+    track('quiz_complete',{set:String(d.set||'all').slice(0,24),score:qsc,total:qtt,pct:qtt?Math.round(100*qsc/qtt):0,streak:N.me?streakNow(N.me):0});
     if(!N.me){if(el)el.innerHTML='🏆 <a href="friends.html">سجّل دخول بغوغل</a> وكل جواب صح بيعطيك ٣ نقاط (والغلط −٥)، وبتطلع بالليفل وبتتسابق مع أصحابك.';return;}
     if(el)el.textContent='⏳ عم نحسبلك النقاط…';
     function push(sr){
@@ -281,6 +307,15 @@
 
   // load Firebase only where it is needed
   var page=(location.pathname.split('/').pop()||'index.html');
+  /* 📣 referral link (?ref=CODE): remember the first code this device arrived with; fb.js claims it after sign-in */
+  (function(){
+    try{var m=/[?&]ref=([^&#]*)/.exec(location.search||'');if(m){var had=refCode(),c=normCode(decodeURIComponent(m[1]));if(c.length===6&&c!==had){if(!had)localStorage.setItem(REF_KEY,c);if(!had)track('referral_capture',{surface:page});}}}catch(e){}
+  })();
+  /* 📖 lesson page opened (one event per page view) */
+  (function(){
+    var pg=page.replace(/\.html$/,''),LP={cardio:1,neuro:1,medsurg:1,henderson:1,law:1,mgmt:1,quality:1,pharma:1,geri:1,endo:1,community:1,preventive:1,hemato:1,rea:1};
+    if(LP[pg])track('lesson_open',{page:pg,section:String(location.hash||'').replace(/^#/,'').slice(0,60)});
+  })();
   var me=document.currentScript&&document.currentScript.src,v=(me&&me.split('?')[1])||'',fbOn=false;
   // 🔑 29i: old Safari (iOS 12, Abdullah's iPhone 6 Plus) cannot parse Firebase 12 (?.) → assets/fb-old.js, the same file on Firebase 10.14.1
   N.oldJS=(function(){try{return !Function('var o={};return o?.a??1')();}catch(e){return true;}})();
