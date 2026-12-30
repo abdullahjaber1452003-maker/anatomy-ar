@@ -6,14 +6,7 @@
     if(loading)return loading;
     loading=(async function(){
       if(!customElements.get('model-viewer')){
-        try{
-          var r=await fetch(base+'model-viewer.min.js.bin');if(!r.ok)throw new Error('nobin');
-          var buf=await r.arrayBuffer(),u8=new Uint8Array(buf),text;
-          if(u8[0]===0x1f&&u8[1]===0x8b){if(!('DecompressionStream' in window))throw new Error('nods');text=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text();}
-          else text=new TextDecoder().decode(u8);
-          var url=URL.createObjectURL(new Blob([text],{type:'text/javascript'}));
-          await import(url);
-        }catch(e){await import(base+'model-viewer.min.js');}
+        await import(base+'model-viewer.min.js');
       }
       var MV=customElements.get('model-viewer');MV.meshoptDecoderLocation=base+'meshopt_decoder.js';
     })();

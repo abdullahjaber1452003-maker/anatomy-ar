@@ -9478,3 +9478,31 @@ test('🧭 home materials entry (Dec 30 2026): two home tabs + 4-group «الم�
   assert.strictEqual((hj.match(/data-hzt="/g) || []).length, 2, 'exactly two home tabs');
   assert.ok(uj.includes('if (only === "learn") only = "materials";') && uj.includes('ALL.filter(function (g) { return g.k === only; })'), 'the dedicated materials sheet still works');
 });
+
+test('🧊 3D under CSP (Dec 30 2026): viewer imports same-origin model-viewer (no blob script), wasm-unsafe-eval only on the 3 pages that load viewer.js', () => {
+  const v = read('assets/viewer.js');
+  assert.ok(v.includes("await import(base+'model-viewer.min.js')"), 'same-origin module import');
+  assert.ok(!v.includes('createObjectURL') && !v.includes('text/javascript'), 'no blob script for model-viewer');
+  const viewerPages = fs.readdirSync(SITE).filter(f => /\.html$/.test(f) && read(f).includes('assets/viewer.js'));
+  assert.deepStrictEqual(viewerPages.sort(), ['3d.html', 'cardio.html', 'neuro.html'], 'only the 3D pages load viewer.js');
+  for (const p of viewerPages) {
+    const h = read(p);
+    const csp = h.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)"/);
+    assert.ok(csp, p + ' CSP');
+    const sc = csp[1].split('script-src ')[1].split(';')[0];
+    assert.ok(sc.includes("'wasm-unsafe-eval'") && !sc.includes("'unsafe-eval'"), p + ' narrow wasm permission only');
+    assert.ok(sc.includes("'self'") && !sc.includes('blob:'), p + ' still self-only scripts');
+    assert.strictEqual((h.match(/assets\/viewer\.js\?v=20261230a/g) || []).length, 1, p + ' viewer cache tag bumped');
+  }
+  for (const f of fs.readdirSync(SITE).filter(f => /\.html$/.test(f) && !viewerPages.includes(f))) {
+    assert.ok(!read(f).includes("'wasm-unsafe-eval'"), f + ' keeps the stricter CSP');
+  }
+});
+
+test('🔒 v25 friend consent (Dec 30 2026): only the recipient of a friend request can create the two friend links', () => {
+  const r = read('firestore.rules');
+  const blk = r.slice(r.indexOf('match /friends/{fid}'), r.indexOf('match /friendReqs/{fid}'));
+  assert.ok(blk.includes("request.auth.uid == uid && exists(/databases/$(database)/documents/users/$(uid)/friendReqs/$(fid))"), 'recipient accepts: own friends doc needs his incoming request');
+  assert.ok(blk.includes("request.auth.uid == fid && exists(/databases/$(database)/documents/users/$(fid)/friendReqs/$(uid))"), 'recipient writes the requester side only from the request he received');
+  assert.ok(!blk.includes('(request.auth.uid == uid || request.auth.uid == fid)'), 'requester cannot accept on his own');
+});

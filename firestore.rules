@@ -7,8 +7,8 @@ rules_version = '2';
 //         (/points: award, bonus, 5050, challenge, live) with its service account, which bypasses rules.
 //       * users/{uid}: friendCode moved out of the profile doc (private userCodes/{uid} + lookup friendCodes/{code}),
 //         get is owner/admin only for a legacy doc that still carries friendCode, and list is admin-only.
-//       * friends/{fid}: friendship is mutual — a friend doc is only created while a friend request exists between the two
-//         (users/{uid}/friendReqs/{fid}); both friend docs are needed to open a 1:1 chat.
+//       * friends/{fid}: friendship is mutual — both friend docs are created only by the recipient of a pending request
+//         (users/{uid}/friendReqs/{fid}); the requester cannot accept on the recipient's behalf. Both docs are needed for a 1:1 chat.
 //       * monthBoard/{mk}/users/{uid} (monthly leaderboard) + studyHall/{uid} (study buddy presence) replace open users list reads.
 //       * challenges: scores + winner bonus are written only by the worker (/points challenge); client update denied.
 // v24 = v23
@@ -77,11 +77,11 @@ service cloud.firestore {
       // both sides create/accept together in one batch, and either side may remove the link.
       match /friends/{fid} {
         allow read: if signedIn() && (request.auth.uid == uid || isAnnOwner());
-        allow create, update: if signedIn() && (request.auth.uid == uid || request.auth.uid == fid) && fid != uid
+        allow create, update: if signedIn() && fid != uid
           && exists(/databases/$(database)/documents/users/$(fid))
           && exists(/databases/$(database)/documents/users/$(uid))
-          && (exists(/databases/$(database)/documents/users/$(uid)/friendReqs/$(fid))
-              || exists(/databases/$(database)/documents/users/$(fid)/friendReqs/$(uid)))
+          && ((request.auth.uid == uid && exists(/databases/$(database)/documents/users/$(uid)/friendReqs/$(fid)))
+              || (request.auth.uid == fid && exists(/databases/$(database)/documents/users/$(fid)/friendReqs/$(uid))))
           && request.resource.data.keys().hasOnly(['since']);
         allow delete: if signedIn() && (request.auth.uid == uid || request.auth.uid == fid || isAnnOwner());
       }
