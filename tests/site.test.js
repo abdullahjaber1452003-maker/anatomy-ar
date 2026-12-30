@@ -162,7 +162,7 @@ test('friends + levels: page, nav link and account script on every page, Firebas
   for (const p of pages) {
     const h = read(p);
     assert.ok(h.includes('<a href="friends.html"'), p + ' nav links friends.html');
-    assert.strictEqual((h.match(/assets\/account\.js\?v=20261230d/g) || []).length, 1, p + ' account.js once with cache tag');
+    assert.strictEqual((h.match(/assets\/account\.js\?v=20261230e/g) || []).length, 1, p + ' account.js once with cache tag');
     assert.ok(!h.includes('gstatic.com/firebasejs'), p + ' Firebase loads only through assets/fb.js, never in page HTML');
   }
   const f = read('friends.html');
@@ -1197,7 +1197,7 @@ test('📝 مادة ← دروسها (Oct 26): every subject page has a whole-su
 test('🎮 games page (Oct 26, 6:04 PM): 3 games from the site\'s own quiz bank + drug cards, subject picker, points + 🔥, in nav/home/sitemap, no ads', () => {
   const g = read('games.html');
   for (const k of ['id="gpick"', 'data-g="match"', 'data-g="stage"', 'data-g="er"', 'data-live="1"', 'data-room="1"', 'data-mil="1"', 'id="garea"', 'id="wkch"']) assert.ok(g.includes(k), 'games.html ' + k);
-  for (const s of ['quiz-data.js', 'pharma-data.js', 'games.js', 'study.js', 'account.js', 'nav.js']) assert.ok(g.includes('assets/' + s + '?v=' + (s === 'nav.js' ? '20261229b' : (s === 'quiz-data.js') ? '20261229a' : (s === 'account.js' || s === 'study.js') ? '20261230d' : '20261221a')), 'games.html loads ' + s);
+  for (const s of ['quiz-data.js', 'pharma-data.js', 'games.js', 'study.js', 'account.js', 'nav.js']) assert.ok(g.includes('assets/' + s + '?v=' + (s === 'nav.js' ? '20261229b' : (s === 'quiz-data.js') ? '20261229a' : s === 'account.js' ? '20261230e' : s === 'study.js' ? '20261230d' : '20261221a')), 'games.html loads ' + s);
   assert.ok(!/bauval|ads\.js|mtag\.js|class="adx/.test(g), 'no ad units inside the games page');
   const gj = read('assets/games.js'), sj = read('assets/study.js');
   assert.ok(!/bauval|adsbygoogle|adx|nap5k/.test(gj + sj), 'no ads in games / timer / challenge code');
@@ -1281,7 +1281,7 @@ test('✅ goals: ⏱️ one pomodoro + 🎮 ONE game (not all) required, 📖 ne
   // 📖 the lesson registry: on every page before account.js, every topic and every lesson listed, documented "added" field
   const lj = read('assets/lessons.js');
   assert.ok(lj.includes('HOW TO ADD A NEW LESSON') && lj.includes("added: 'YYYY-MM-DD'"), 'how to set added is documented');
-  for (const p of pages.concat(['admin.html', 'chat.html'])) { const h = read(p); assert.ok(/<script src="assets\/lessons\.js\?v=20261221a" defer><\/script>(<script src="assets\/hifz\.js\?v=20261221a" defer><\/script>(<script src="assets\/cover\.js\?v=20261221a" defer><\/script>)?)?(<script src="assets\/notes\.js\?v=20261221a" defer><\/script>(<script src="assets\/highlight\.js\?v=20261221a" defer><\/script>(<script src="assets\/name\.js\?v=20261221a" defer><\/script>)?)?)?<script src="assets\/account\.js\?v=20261230d"/.test(h), p + ' loads lessons.js (+ hifz.js) before account.js'); }
+  for (const p of pages.concat(['admin.html', 'chat.html'])) { const h = read(p); assert.ok(/<script src="assets\/lessons\.js\?v=20261221a" defer><\/script>(<script src="assets\/hifz\.js\?v=20261221a" defer><\/script>(<script src="assets\/cover\.js\?v=20261221a" defer><\/script>)?)?(<script src="assets\/notes\.js\?v=20261221a" defer><\/script>(<script src="assets\/highlight\.js\?v=20261221a" defer><\/script>(<script src="assets\/name\.js\?v=20261221a" defer><\/script>)?)?)?<script src="assets\/account\.js\?v=20261230e"/.test(h), p + ' loads lessons.js (+ hifz.js) before account.js'); }
   const w = {}; w.window = w; vm.createContext(w);
   for (const f of ['lessons.js', 'quiz-data.js', 'account.js']) vm.runInContext(read('assets/' + f), w);
   const L = w.NursinLessons, N = w.Nursin;
@@ -2119,7 +2119,7 @@ test('🔁 مراجعة اليوم + ⚠️ الأخطاء الشائعة + 📝
   const h = read('index.html'), q = read('quiz.html');
   const hz = read('assets/hifz.js');
   assert.ok(read('assets/home.js').includes('k: "rev"') && read('assets/home.js').includes('"quiz.html?t=review"') && hz.includes('href="quiz.html?t=review"') && hz.includes('S.count()'), 'home «📌 الأهمّيات»: 🔁 مراجعة اليوم with the due count (Oct 29)');
-  assert.ok(q.includes('id="qrev"') && q.indexOf('assets/srs.js?v=20261221a') < q.indexOf('assets/quiz.js?v=20261222a') && h.includes('assets/srs.js?v=20261221a'), 'quiz button + srs.js loaded');
+  assert.ok(q.includes('id="qrev"') && q.indexOf('assets/srs.js?v=20261221a') < q.indexOf('assets/quiz.js?v=20261230e') && h.includes('assets/srs.js?v=20261221a'), 'quiz button + srs.js loaded');
   // ⚠️ common mistakes card: high on the home page (right below the tiles), static fallback inside, no ad anywhere near it
   const hp = read('hifzi.html'), cm = hp.slice(hp.indexOf('<section id="cmist"'), hp.indexOf('</section>', hp.indexOf('<section id="cmist"')));
   assert.ok(hp.indexOf('id="rmap"') < hp.indexOf('id="weak"') && hp.indexOf('id="weak"') < hp.indexOf('id="cmist"'), 'on 🗺️ حفظي: map → weak points → common mistakes (Oct 29)');
@@ -9441,6 +9441,33 @@ test('v25 security: points are worker-only, friend codes private, friendship mut
   assert.ok(ch.includes('API.requestFriend ? await API.requestFriend(fid) : null') && ch.includes('rules v25: a DM needs both friend links') && !ch.includes('"friends", fid'), 'chat no longer adds friends unilaterally');
   const old = read('assets/fb-old.js');
   assert.ok(old.includes('firebasejs/10.14.1/') && old.includes('op: "award"') && old.includes('async function ptsPost(body)'), 'fb-old mirrors the new client');
+});
+
+test('v25-SEC points anti-cheat: one-time quiz session + server-verified challenge/exam/live answers (worker + clients + rules)', () => {
+  const fb = read('assets/fb.js'), qj = read('assets/quiz.js'), ac = read('assets/account.js'), ex = read('assets/exams.js'), rules = read('firestore.rules');
+  for (const k of [
+    "match /quizSessions/{sid} {\n      allow read, write: if false;",
+    "match /sessionMeta/{uid} {\n      allow read, write: if false;",
+    "request.resource.data.keys().hasOnly(['uid', 'exam', 'at', 'qids'])",
+    "request.resource.data.qids.size() >= 1 && request.resource.data.qids.size() <= 20)",
+    "(!('qids' in request.resource.data) && request.time < timestamp.date(2026, 12, 31))",
+    "&& od().state in ['waiting', 'live']"
+  ]) assert.ok(rules.includes(k), 'rules: ' + k);
+  const roomBlock = rules.slice(rules.indexOf('match /rooms/{rid}'), rules.indexOf('match /live/{lid}'));
+  assert.ok(!roomBlock.includes("od().state in ['waiting', 'live'] || nd().state == od().state"), 'done room can no longer be edited by a client');
+  assert.ok(fb.includes('N.requestQuizSession = async function(total)') && fb.includes('await authReadyP') && fb.includes('op: "session", total'), 'fb requests a one-time session at quiz start');
+  assert.ok(fb.includes('if (q.sid) body.sid = q.sid;') && fb.includes('if (Array.isArray(q.ans)) body.ans = q.ans;'), 'award sends sid + exam/challenge answers');
+  assert.ok(fb.includes('if (Array.isArray(ans)) body.ans = ans;') && !fb.includes('body.score = myScore | 0'), 'challenge settles with answers, not a client score');
+  assert.ok(fb.includes('} else if (q.challenge) {') && fb.includes('const r = await settleChallenge(q.challenge, q.ans);') && fb.includes('r.right | 0'), 'challenge points come from the worker settle only');
+  assert.ok(fb.includes('authReadyRes && authReadyRes();'), 'auth readiness gates session request');
+  assert.ok(fb.includes('qids: Array.isArray(rq.qids) ? rq.qids : null, ans: Array.isArray(rq.ans) ? rq.ans : null') && fb.includes('if (q.exam && e && e.net) { try { localStorage.setItem("nursin_exam_retry"'), 'exam retry keeps answers');
+  assert.ok(ac.includes('N.startQuizSession=function(total)') && ac.includes("typeof N.requestQuizSession==='function'") && ac.includes('sp.then(push,function(){push({none:true});});return;'), 'account creates/awaits the session before queuing points');
+  assert.ok(ac.includes('sid:sr.sid||null,sessErr:sr.err||null'), 'queue item carries sid / session error');
+  for (const k of ["sessP:sel==='challenge'||sel==='exam'?null:sess(qs.length)", 'sessP:sess(qs.length)', 'sessP:sess(wq.length)', 'sessP:c.cq?sess(qs.length):null', 'sessP:sess(1)'])
+    assert.ok(qj.includes(k), 'quiz.js session: ' + k);
+  assert.ok(qj.includes('qids:s.challenge||s.exam?qidsOf(s.qs):null,ans:s.challenge||s.exam?picksOf(s):null'), 'quiz-done carries answers for challenge/exam');
+  assert.strictEqual((qj.match(/sidP:s\.sessP\|\|null/g) || []).length, 3, 'mixed / mid / solo dispatches all pass sidP');
+  assert.ok(ex.includes("{ uid: A.user.uid, exam: ex.id, at: F.serverTimestamp(), qids: qids }"), 'exam start stores its qids');
 });
 
 test('🧭 home materials entry (Dec 30 2026): two home tabs + 4-group «المزيد» are intentional — «📚 المواد» stays one clear entry in the bottom nav, the materials page, the «كل شي» sheet and the desktop side nav (no duplicate tabs, no dead links)', () => {

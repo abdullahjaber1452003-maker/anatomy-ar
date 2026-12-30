@@ -274,6 +274,13 @@ service cloud.firestore {
     match /pointsMeta/{uid} {
       allow read, write: if false;
     }
+    // [v25-SEC] worker-only one-time quiz sessions + per-day session quota
+    match /quizSessions/{sid} {
+      allow read, write: if false;
+    }
+    match /sessionMeta/{uid} {
+      allow read, write: if false;
+    }
     match /challenges/{cid} {
       // written as two == checks (not `in [from, to]`) so the list queries where("to","==",uid) / where("from","==",uid) pass
       allow read: if signedIn() && (resource.data.from == request.auth.uid || resource.data.to == request.auth.uid);
@@ -320,7 +327,7 @@ service cloud.firestore {
       allow update: if signedIn()
         && nd().host == od().host && nd().invited == od().invited && nd().qids == od().qids && nd().topic == od().topic
         && nd().state in ['waiting', 'live', 'done', 'cancelled']
-        && (od().state in ['waiting', 'live'] || nd().state == od().state)
+        && od().state in ['waiting', 'live']
         && scoresOk()
         && (!od().hostPaid || nd().hostPaid) && (!od().guestPaid || nd().guestPaid)
         && (
@@ -385,7 +392,10 @@ service cloud.firestore {
       && examOpen(request.resource.data.exam); }
     match /examStarts/{key} {
       allow get: if signedIn() && key.split('_')[1] == request.auth.uid;
-      allow create: if signedIn() && examDoc(key) && request.resource.data.keys().hasOnly(['uid', 'exam', 'at']);
+      allow create: if signedIn() && examDoc(key) && request.resource.data.keys().hasOnly(['uid', 'exam', 'at', 'qids'])
+        && ((('qids' in request.resource.data) && request.resource.data.qids is list
+            && request.resource.data.qids.size() >= 1 && request.resource.data.qids.size() <= 20)
+          || (!('qids' in request.resource.data) && request.time < timestamp.date(2026, 12, 31)));
       allow update, delete: if false;
     }
     match /examResults/{key} {

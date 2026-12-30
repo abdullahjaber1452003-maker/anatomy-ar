@@ -23,6 +23,8 @@ auth.languageCode = "ar";
 const db = getFirestore(app);
 const esc = N.esc;
 let user = null, profile = null, ready = false;
+let authReadyRes = null;
+const authReadyP = new Promise(r => { authReadyRes = r; });
 const root = document.getElementById("friends-app");
 
 /* ---------- sign in / out ---------- */
@@ -185,6 +187,8 @@ const denied = e => e && e.code === "permission-denied";
 async function award(q) {
   const body = { op: "award", score: q.score | 0, wrong: q.wrong | 0, total: q.total | 0 };
   if (q.exam) body.exam = q.exam;
+  if (q.sid) body.sid = q.sid;
+  if (Array.isArray(q.ans)) body.ans = q.ans;
   const r = await ptsPost(body);
   applyPoints(r);
   return { before: r.before | 0, points: r.points | 0, month: r.monthPoints | 0, weekKey: r.weekKey || "", week: r.weekPoints | 0, level: r.level };
@@ -210,15 +214,26 @@ async function buy5050() {
   return { ok: true, points: r.points, pu: r.powerups };
 }
 N.use5050 = use5050;
+N.requestQuizSession = async function(total) {
+  await authReadyP;
+  total = total | 0;
+  if (!user || total < 1 || total > 30) return { none: true };
+  try {
+    const r = await ptsPost({ op: "session", total });
+    return r && r.sid ? { sid: r.sid } : { err: { ar: "ما قدرنا نبدأ الكويز هلّق. جرّب كمان مرّة." } };
+  } catch (e) {
+    return { err: { ar: (e && e.ar) || "ما قدرنا نبدأ الكويز هلّق. جرّب كمان مرّة." } };
+  }
+};
 
 /* ---------- challenges «تحدّي» ---------- */
 // challenges/{id} = {from, to, fromName, toName, seed, qids[10], fromScore, toScore, fromBonus, toBonus, createdAt}
 // scores and the +10 winner bonus are written by the worker (/points challenge), write-once, with the points
 const roleOf = c => (c.from === user.uid ? "from" : "to");
 const other = r => (r === "from" ? "to" : "from");
-async function settleChallenge(id, myScore) {
+async function settleChallenge(id, ans) {
   const body = { op: "challenge", id };
-  if (myScore != null) body.score = myScore | 0;
+  if (Array.isArray(ans)) body.ans = ans;
   const r = await ptsPost(body);
   applyPoints(r);
   return r;
@@ -277,24 +292,36 @@ N.flush = async function () {
       try { document.dispatchEvent(new CustomEvent("nursin:points", { detail: { html } })); } catch (x) {}
       continue;
     }
-    try {
-      const r = await award(q);
-      const g = N.progress(r.points), up = N.level(r.points) > N.level(r.before), net = r.points - r.before;
-      html = '<span class="qnet">✅ ' + q.score + " صح <b>+" + q.score * N.RIGHT + "</b> · ❌ " + q.wrong + ' غلط <b dir="ltr">−' + q.wrong * N.WRONG + "</b> = <b class=\"" + (net < 0 ? "neg" : "pos") + '" dir="ltr">' + (net > 0 ? "+" : net < 0 ? "−" : "") + Math.abs(net) + "</b> نقطة</span>" +
-        (r.points === 0 && net === 0 && q.wrong ? ' <small>(النقاط ما بتنزل تحت الصفر)</small>' : "") + "<br>صار معك <b>" + r.points + "</b> نقطة · " + (up ? "🆙 <b>طلعت عالليفل " + g.level + "!</b>" : "ليفل " + g.level + " · باقي " + g.left + " لليفل " + (g.level + 1));
-      if (q.exam) html += '<span class="qch">📅 انحفظت نتيجة الامتحان: <b dir="ltr">' + q.score + "/" + q.total + "</b> · هالشهر صار معك <b>" + (r.month | 0) + '</b> نقطة. <a href="exams.html#top">الأوائل ←</a></span>';
-    } catch (e) {
-      if (!e || !e.ar) console.warn("nursin: points", e && e.code);
-      if (q.exam && e && e.net) { try { localStorage.setItem("nursin_exam_retry", JSON.stringify({ ...q, day: N.dayKey() })); } catch (x) {} }
-      html = e && e.ar ? "⚠️ " + e.ar : "⚠️ ما قدرنا نزيد النقاط هلّق (الإنترنت؟). جرّب كويز تاني بعد شوي.";
-    }
-    if (q.challenge) {
+    if (q.sessErr) {
+      html = "⚠️ " + esc(q.sessErr.ar || "ما قدرنا نزيد النقاط هلّق (الإنترنت؟).");
+    } else if (q.challenge) {
       try {
-        const r = await settleChallenge(q.challenge, q.score);
-        const oname = r.c[other(r.me) + "Name"];
+        const r = await settleChallenge(q.challenge, q.ans);
+        const oname = r.c ? r.c[other(r.me) + "Name"] : "";
+        const net = r.points - r.before, up = N.level(r.points) > N.level(r.before), g = N.progress(r.points);
+        if (r.saved) {
+          html = '<span class="qnet">✅ ' + (r.right | 0) + " صح <b>+" + (r.right | 0) * N.RIGHT + "</b>" +
+            ((r.wrong | 0) ? ' · ❌ ' + (r.wrong | 0) + ' غلط <b dir="ltr">−' + (r.wrong | 0) * N.WRONG + "</b>" : "") +
+            ((r.skip | 0) ? ' · ⏰ ' + (r.skip | 0) + " بلا جواب" : "") +
+            ' = <b class="' + (net < 0 ? "neg" : "pos") + '" dir="ltr">' + (net > 0 ? "+" : net < 0 ? "−" : "") + Math.abs(net) + "</b> نقطة</span>" +
+            (r.points === 0 && net === 0 && r.wrong ? ' <small>(النقاط ما بتنزل تحت الصفر)</small>' : "") +
+            "<br>صار معك <b>" + r.points + "</b> نقطة · " + (up ? "🆙 <b>طلعت عالليفل " + g.level + "!</b>" : "ليفل " + g.level + " · باقي " + g.left + " لليفل " + (g.level + 1));
+        }
         html += '<span class="qch">' + (r.saved || r.w ? resultLine(r, oname) : "⚔️ هالتحدّي كنت لعبتو من قبل، نتيجتك الأولى هيي المحسوبة.") +
           (r.w == null && r.me === "from" ? '<br><a class="btn wa" target="_blank" rel="noopener" href="' + chalShare(r.c.id) + '">🟢 قلّو عالواتساب</a>' : "") + "</span>";
-      } catch (e) { console.warn("nursin: challenge score", e && e.code); html += '<span class="qch">⚠️ ما قدرنا نسجّل نتيجة التحدّي. جرّب تفتح صفحة أصحابي.</span>'; }
+      } catch (e) { console.warn("nursin: challenge score", e && e.code); html = e && e.ar ? "⚠️ " + esc(e.ar) : "⚠️ ما قدرنا نسجّل نتيجة التحدّي. جرّب تفتح صفحة أصحابي."; }
+    } else {
+      try {
+        const r = await award(q);
+        const g = N.progress(r.points), up = N.level(r.points) > N.level(r.before), net = r.points - r.before;
+        html = '<span class="qnet">✅ ' + q.score + " صح <b>+" + q.score * N.RIGHT + "</b> · ❌ " + q.wrong + ' غلط <b dir="ltr">−' + q.wrong * N.WRONG + "</b> = <b class=\"" + (net < 0 ? "neg" : "pos") + '" dir="ltr">' + (net > 0 ? "+" : net < 0 ? "−" : "") + Math.abs(net) + "</b> نقطة</span>" +
+          (r.points === 0 && net === 0 && q.wrong ? ' <small>(النقاط ما بتنزل تحت الصفر)</small>' : "") + "<br>صار معك <b>" + r.points + "</b> نقطة · " + (up ? "🆙 <b>طلعت عالليفل " + g.level + "!</b>" : "ليفل " + g.level + " · باقي " + g.left + " لليفل " + (g.level + 1));
+        if (q.exam) html += '<span class="qch">📅 انحفظت نتيجة الامتحان: <b dir="ltr">' + q.score + "/" + q.total + "</b> · هالشهر صار معك <b>" + (r.month | 0) + '</b> نقطة. <a href="exams.html#top">الأوائل ←</a></span>';
+      } catch (e) {
+        if (!e || !e.ar) console.warn("nursin: points", e && e.code);
+        if (q.exam && e && e.net) { try { localStorage.setItem("nursin_exam_retry", JSON.stringify({ ...q, day: N.dayKey() })); } catch (x) {} }
+        html = e && e.ar ? "⚠️ " + e.ar : "⚠️ ما قدرنا نزيد النقاط هلّق (الإنترنت؟). جرّب كويز تاني بعد شوي.";
+      }
     }
     const act = await logActivity((q.score | 0) + (q.wrong | 0), q.ecg, ["fq1"], true);   // a finished quiz counts the day (Oct 26)
     if (act) html += act.html;
@@ -659,6 +686,7 @@ window.NursinFB = API;
 /* ---------- wiring ---------- */
 onAuthStateChanged(auth, async u => {
   user = u;
+  authReadyRes && authReadyRes();
   try { document.dispatchEvent(new CustomEvent("nursin:auth", { detail: { signedIn: !!u } })); } catch (x) {}   // the welcome card (assets/nav.js) listens
   if (!u) {
     profile = null; N.setMe(null); ready = true;
@@ -691,7 +719,7 @@ onAuthStateChanged(auth, async u => {
   try {                                                            // an exam whose result could not be saved (network) is sent again, same day only
     const rq = JSON.parse(localStorage.getItem("nursin_exam_retry") || "null");
     localStorage.removeItem("nursin_exam_retry");
-    if (rq && rq.exam && rq.day === N.dayKey()) N.queue.push({ score: rq.score | 0, wrong: rq.wrong | 0, total: rq.total | 0, exam: rq.exam, challenge: null });
+    if (rq && rq.exam && rq.day === N.dayKey()) N.queue.push({ score: rq.score | 0, wrong: rq.wrong | 0, total: rq.total | 0, exam: rq.exam, challenge: null, qids: Array.isArray(rq.qids) ? rq.qids : null, ans: Array.isArray(rq.ans) ? rq.ans : null });
   } catch (x) {}
   const exId = params.get("exam");
   if (exId && window.NursinQuiz) { const m = await mod("exams"); if (m) await m.openOnQuiz(API, exId); }

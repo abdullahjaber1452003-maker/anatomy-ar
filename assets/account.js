@@ -208,13 +208,31 @@
   var bar=document.querySelector('.topbar .bar');
   if(bar){slot=document.createElement('a');slot.href='friends.html';var mb=bar.querySelector('.menu-btn');bar.insertBefore(slot,mb||null);N.badge();}
 
+  // one-time quiz session (worker op "session") started when a signed-in quiz begins; resolves {sid} / {err} / {none}
+  N.startQuizSession=function(total){
+    total=toInt(total);
+    if(!N.me||total<1||total>30)return Promise.resolve({none:true});
+    return new Promise(function(res){
+      var n=0,t=setInterval(function(){
+        if(typeof N.requestQuizSession==='function'){clearInterval(t);N.requestQuizSession(total).then(function(r){res(r&&typeof r==='object'?r:{none:true});},function(){res({none:true});});return;}
+        if(++n>=100){clearInterval(t);res({none:true});}
+      },50);
+    });
+  };
+
   // quiz results → points (quiz.js fires this when a quiz ends)
   document.addEventListener('nursin:quiz-done',function(e){
     var d=e.detail||{},el=document.getElementById('qpts');
     if(!N.me){if(el)el.innerHTML='🏆 <a href="friends.html">سجّل دخول بغوغل</a> وكل جواب صح بيعطيك ٣ نقاط (والغلط −٥)، وبتطلع بالليفل وبتتسابق مع أصحابك.';return;}
     if(el)el.textContent='⏳ عم نحسبلك النقاط…';
-    N.queue.push({score:toInt(d.score),wrong:toInt(d.wrong!=null?d.wrong:toInt(d.total)-toInt(d.score)),total:toInt(d.total),challenge:d.challenge||null,exam:d.exam||null,ecg:Array.isArray(d.ecg)?d.ecg:null});
-    if(N.flush)N.flush();
+    function push(sr){
+      sr=sr&&typeof sr==='object'?sr:{none:true};
+      N.queue.push({score:toInt(d.score),wrong:toInt(d.wrong!=null?d.wrong:toInt(d.total)-toInt(d.score)),total:toInt(d.total),challenge:d.challenge||null,exam:d.exam||null,ecg:Array.isArray(d.ecg)?d.ecg:null,sid:sr.sid||null,sessErr:sr.err||null,ans:Array.isArray(d.ans)?d.ans:null,qids:Array.isArray(d.qids)?d.qids:null});
+      if(N.flush)N.flush();
+    }
+    var sp=d.sidP;
+    if(sp&&typeof sp.then==='function'){sp.then(push,function(){push({none:true});});return;}
+    push({none:true});
   });
 
   // load Firebase only where it is needed

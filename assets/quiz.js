@@ -91,6 +91,9 @@
   function ansArr(q){return Array.isArray(q.a)?q.a.slice().sort(function(a,b){return a-b;}):[q.a];}
   function isOkPick(q,k){if(!isMulti(q))return k===q.a;if(!Array.isArray(k))return false;var a=ansArr(q);if(k.length!==a.length)return false;var ks=k.slice().sort(function(x,y){return x-y;});for(var i=0;i<a.length;i++)if(ks[i]!==a[i])return false;return true;}
   function ansLetters(q){return ansArr(q).map(function(i){return L[i];}).join(' + ');}
+  function sess(n){var N=window.Nursin;n=+n||0;return N&&N.me&&N.startQuizSession&&n>=1&&n<=30?N.startQuizSession(n):null;}
+  function qidsOf(qs){return qs.map(function(q){return q.id;});}
+  function picksOf(s){return s.qs.map(function(q){var p=s.picks?s.picks[q.id]:null;return typeof p==='number'?p:-1;});}
   function ansFull(q){return ansArr(q).map(function(i){return L[i]+') '+(q.o[i]||'');}).join(' · ');}
   function msCss(){if(document.getElementById('qmscss'))return;var s=document.createElement('style');s.id='qmscss';s.textContent='.opt.msel{border-color:#0f766e!important;background:rgba(15,118,110,.14)!important;box-shadow:0 0 0 2px rgba(15,118,110,.22)}.msbadge{display:inline-block;margin:0 0 8px;padding:4px 10px;border-radius:999px;background:rgba(15,118,110,.12);color:#0f766e;font-size:12.5px;font-weight:700}.mscheck{margin-top:10px}';(document.head||document.documentElement).appendChild(s);}
   function upgradeMulti(qs){
@@ -153,7 +156,7 @@
     if(sel!=='mixed')qs=shuffle(qs.slice());if(n&&n<qs.length)qs=qs.slice(0,n);
     if(window.NursinVar)qs=NursinVar.varyAll(qs);
     if(sel!=='challenge'&&sel!=='exam')qs=upgradeMulti(qs);   // 🔀 29y: a question seen before comes back in another shape (assets/qvary.js)
-    state={sel:sel,les:les||'',qs:qs,i:0,score:0,wrong:[],grad:0};
+    state={sel:sel,les:les||'',qs:qs,i:0,score:0,wrong:[],grad:0,sessP:sel==='challenge'||sel==='exam'?null:sess(qs.length)};
     if(sel==='mixed'){state.by={};state.timed=force&&force.timed?Date.now()+RT.WMIN*60000:0;}
     chips(les?'':sel);
     render();
@@ -257,7 +260,7 @@
       '<p><a class="btn pri" href="hifzi.html">🗺️ '+T2('حفظي','Ma mémoire')+'</a> <a class="btn" href="quiz.html?t=review">🔁 '+T2('مراجعة اليوم','Révision du jour')+'</a></p></div>';
     if(s.wrong.length){h+='<h2>'+T2('راجع هودي:','Revois celles-ci :')+'</h2>';s.wrong.forEach(function(q){var page=W?W.page(q.t):'cardio.html';h+='<div class="qcard" data-qid="'+q.id+'"><span class="qtopic">'+(QTOP[q.t]||q.t)+'</span><p class="qq">'+q.q+'</p><div class="expl">✅ <b>'+ansFull(q)+'</b><br>'+q.x+'</div><p><a href="'+(q.ls&&window.NursinX?NursinX.hrefOf(q):page+'#'+q.t)+'">اقرا الدرس ←</a></p>'+askSlot(s,q)+'</div>';});}
     root.innerHTML=h;adsOff(true);root.scrollIntoView({block:'start'});
-    try{document.dispatchEvent(new CustomEvent('nursin:quiz-done',{detail:{score:s.score,total:s.qs.length,wrong:s.qs.length-s.score,set:s.sel,les:null,challenge:null,exam:null,cq:null,ecg:null}}));}catch(e){}
+    try{document.dispatchEvent(new CustomEvent('nursin:quiz-done',{detail:{score:s.score,total:s.qs.length,wrong:s.qs.length-s.score,set:s.sel,les:null,challenge:null,exam:null,cq:null,ecg:null,sidP:s.sessP||null}}));}catch(e){}
   }
 
   /* 🎯 «امتحان الفصل 16/11» (Oct 31 2026, assets/midterm.js): quiz.html?t=mid&s=<subject> — an intro card, then a timed exam (1 min per
@@ -280,7 +283,7 @@
       root.innerHTML=h;
       $('#midgo').addEventListener('click',function(){
         clearInterval(tmr);adsOff(true);
-        state={sel:'mid',subj:subj,les:'',qs:qs,i:0,score:0,wrong:[],grad:0,mid:true,byL:{},timed:Date.now()+qs.length*60000};
+        state={sel:'mid',subj:subj,les:'',qs:qs,i:0,score:0,wrong:[],grad:0,mid:true,byL:{},timed:Date.now()+qs.length*60000,sessP:sess(qs.length)};
         render();root.scrollIntoView({block:'start'});
       });
       if(scroll)root.scrollIntoView({block:'start'});
@@ -302,7 +305,7 @@
       '<p><a class="btn pri" href="midterm.html">🎯 '+T2('امتحان الفصل','Examen de mi-semestre')+'</a> <a class="btn" href="quiz.html?t=mid&amp;s='+esc(s.subj)+'">'+T2('جرّب مرّة تانية','Réessayer')+'</a></p></div>';
     if(s.wrong.length){h+='<h2>'+T2('راجع هودي:','Revois celles-ci :')+'</h2>';s.wrong.forEach(function(q){var l=M&&q._l?M.lessonInfo(q._l):null;h+='<div class="qcard"'+(q._k==='q'?' data-qid="'+q.id+'"':'')+'><span class="qtopic">'+esc(l?l.n:'')+'</span><p class="qq">'+q.q+'</p><div class="expl">✅ <b>'+ansFull(q)+'</b><br>'+q.x+'</div>'+(l?'<p><a href="'+esc(l.href)+'">'+T2('اقرا الدرس ←','Lire la leçon →')+'</a></p>':'')+askSlot(s,q)+'</div>';});}
     root.innerHTML=h;adsOff(true);root.scrollIntoView({block:'start'});
-    try{document.dispatchEvent(new CustomEvent('nursin:quiz-done',{detail:{score:s.score,total:s.qs.length,wrong:s.qs.length-s.score,set:'mid',les:null,challenge:null,exam:null,cq:null,ecg:null}}));}catch(e){}
+    try{document.dispatchEvent(new CustomEvent('nursin:quiz-done',{detail:{score:s.score,total:s.qs.length,wrong:s.qs.length-s.score,set:'mid',les:null,challenge:null,exam:null,cq:null,ecg:null,sidP:s.sessP||null}}));}catch(e){}
   }
   function done(){
     clearInterval(tmr);
@@ -321,8 +324,8 @@
     if(s.wrong.length){h+='<h2>راجع هودي:</h2>';s.wrong.forEach(function(q){var page=W?W.page(q.t):(QGROUPS.neuro.indexOf(q.t)>=0?'neuro.html':q.t==='henderson'?'henderson.html':q.t==='law'?'law.html':q.t==='mgmt'?'mgmt.html':q.t==='quality'?'quality.html':q.t==='pharma'?'pharma.html':q.t==='rea'?'rea.html':q.t==='geri'?'geri.html':q.t==='comm'?'community.html':q.t==='prev'?'preventive.html':q.t==='hemato'?'hemato.html':q.t==='medsurg'?'medsurg.html':'cardio.html');h+='<div class="qcard" data-qid="'+q.id+'"><span class="qtopic">'+(QTOP[q.t]||q.t)+'</span><p class="qq">'+q.q+'</p><div class="expl">✅ <b>'+ansFull(q)+'</b><br>'+q.x+'</div><p><a href="'+(q.ls&&window.NursinX?NursinX.hrefOf(q):page+'#'+q.t)+'">اقرا الدرس ←</a></p>'+askSlot(s,q)+'</div>';});}
     root.innerHTML=h;
     try{if(s.sel==='weak'&&W&&W.ran)W.ran();}catch(e){}
-    try{document.dispatchEvent(new CustomEvent('nursin:quiz-done',{detail:{score:s.score,total:s.qs.length,wrong:s.qs.length-s.score,set:s.sel,les:s.les||null,challenge:s.challenge||null,exam:s.exam||null,cq:s.cq||null,ecg:s.eN?[s.eOk|0,s.eN]:null}}));}catch(e){}
-    var qr=$('#qretry');if(qr)qr.addEventListener('click',function(){state={sel:s.sel,les:s.les||'',qs:shuffle(s.wrong.slice()),i:0,score:0,wrong:[],grad:0};render();root.scrollIntoView({block:'start'});});
+    try{document.dispatchEvent(new CustomEvent('nursin:quiz-done',{detail:{score:s.score,total:s.qs.length,wrong:s.qs.length-s.score,set:s.sel,les:s.les||null,challenge:s.challenge||null,exam:s.exam||null,cq:s.cq||null,ecg:s.eN?[s.eOk|0,s.eN]:null,sidP:s.sessP||null,qids:s.challenge||s.exam?qidsOf(s.qs):null,ans:s.challenge||s.exam?picksOf(s):null}}));}catch(e){}
+    var qr=$('#qretry');if(qr)qr.addEventListener('click',function(){var wq=shuffle(s.wrong.slice());state={sel:s.sel,les:s.les||'',qs:wq,i:0,score:0,wrong:[],grad:0,sessP:sess(wq.length)};render();root.scrollIntoView({block:'start'});});
     var ag=$('#again');if(ag)ag.addEventListener('click',function(){start(s.sel,s.sel==='weak'?0:s.qs.length,true,s.les,true);});
     var tw=$('#toweak');if(tw)tw.addEventListener('click',function(){start('weak',0,true);});
   }
@@ -333,7 +336,7 @@
     startChallenge:function(c){
       var qs=(c.qids||[]).map(function(id){for(var i=0;i<QUIZ.length;i++)if(QUIZ[i].id===id)return QUIZ[i];return null;}).filter(Boolean);
       if(!qs.length)return this.message('⚠️ ما قدرنا نحمّل أسئلة التحدّي.');
-      clearTimeout(chWait);state={sel:c.cq?'cq':c.exam?'exam':'challenge',qs:qs,i:0,score:0,wrong:[],grad:0,challenge:c.exam||c.cq?null:c.id,exam:c.exam||null,cq:c.cq||null,clabel:c.label};chips('');render();root.scrollIntoView({block:'start'});
+      clearTimeout(chWait);state={sel:c.cq?'cq':c.exam?'exam':'challenge',qs:qs,i:0,score:0,wrong:[],grad:0,challenge:c.exam||c.cq?null:c.id,exam:c.exam||null,cq:c.cq||null,clabel:c.label,sessP:c.cq?sess(qs.length):null};chips('');render();root.scrollIntoView({block:'start'});
     },
     refresh50:function(){if(state&&!state.exam&&!state.challenge&&!state.cq&&!state.busy50&&!state.used50&&!root.querySelector('.opt[disabled]')){var r=root.querySelector('.p50row'),h=p50(state);if(r)r.outerHTML=h||'';else if(h){var f=root.querySelector('#fb');if(f){f.insertAdjacentHTML('beforebegin',h);}}var pb=$('#p50');if(pb)pb.addEventListener('click',use50);}},
     message:function(html){clearTimeout(chWait);state=null;chips('');root.innerHTML='<div class="qcard chmsg">'+html+'</div>';root.scrollIntoView({block:'start'});}
@@ -358,7 +361,7 @@
     else{root.innerHTML='<div class="qcard"><p>⏳ عم نحمّل التحدّي…</p></div>';chWait=setTimeout(function(){window.NursinQuiz.message('⚠️ ما قدرنا نحمّل التحدّي هلّق. تأكّد من الإنترنت وجرّب كمان مرّة، أو <a href="friends.html">روح لأصحابي</a>.');},20000);}
   }
   else if(p.qid&&QUIZ.concat(window.LINKQ||[]).some(function(q){return q.id===p.qid;})){   // 📒 back from «ملاحظاتي»: that one question
-    state={sel:'note',les:'',qs:QUIZ.concat(window.LINKQ||[]).filter(function(q){return q.id===p.qid;}),i:0,score:0,wrong:[],grad:0};chips('');render();root.scrollIntoView({block:'start'});
+    state={sel:'note',les:'',qs:QUIZ.concat(window.LINKQ||[]).filter(function(q){return q.id===p.qid;}),i:0,score:0,wrong:[],grad:0,sessP:sess(1)};chips('');render();root.scrollIntoView({block:'start'});
   }
   else if(p.t==='mid')midIntro(p.s||'',true);   // 🎯 امتحان الفصل (assets/midterm.js)
   else start(p.t||'all',p.n?+p.n:(p.t?0:20),!!p.t||location.hash==='#quiz',p.l||'');

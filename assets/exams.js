@@ -1,5 +1,5 @@
 // nursin «📅 امتحانات الأسبوع» + «الأوائل هالشهر». Loaded by assets/fb.js on exams.html and on quiz.html?exam=<id>.
-// examStarts/{examId}_{uid} = {uid, exam, at}   — written when the student presses start (create-only: one attempt)
+// examStarts/{examId}_{uid} = {uid, exam, at, qids}   — written when the student presses start (create-only: one attempt)
 // examResults/{examId}_{uid} = {uid, exam, score, total, at} — written with the points when the exam ends (create-only, needs the start doc)
 let A = null, N = null, F = null;
 const MONTHS = ["كانون التاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تمّوز", "آب", "أيلول", "تشرين الأول", "تشرين التاني", "كانون الأول"];
@@ -95,7 +95,7 @@ export async function openOnQuiz(api, id) {
   b.addEventListener("click", async () => {
     b.disabled = true;
     try {
-      await F.setDoc(F.doc(A.db, "examStarts", ex.id + "_" + A.user.uid), { uid: A.user.uid, exam: ex.id, at: F.serverTimestamp() });
+      await F.setDoc(F.doc(A.db, "examStarts", ex.id + "_" + A.user.uid), { uid: A.user.uid, exam: ex.id, at: F.serverTimestamp(), qids: qids });
       Q.startChallenge({ exam: ex.id, qids, label: "📅 امتحان: " + ex.n });
     } catch (e) {
       if (!denied(e)) console.warn("nursin: exam start", e && e.code);
