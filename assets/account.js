@@ -240,9 +240,14 @@
   // server check (worker op "check"): {right, a, x, why} — the client never gets answers before answering
   N.checkAnswer=function(qid,pick){
     var txt=typeof pick==='string';
-    var pk=(typeof pick==='number'&&isFinite(pick))?Math.floor(pick):-1;if(pk<-1)pk=-1;
-    if(N.me&&typeof N.requestQuizCheck==='function')return N.requestQuizCheck(qid,txt?pick:pk);
-    return ptsGuest(txt?{op:'check',qid:String(qid||''),text:pick}:{op:'check',qid:String(qid||''),pick:pk}).then(function(j){return {right:!!j.right,a:j.a,x:typeof j.x==='string'?j.x:'',why:Array.isArray(j.why)?j.why:null};},function(e){
+    var pk;
+    if(txt)pk=pick;
+    else if(Array.isArray(pick))pk=pick.every(function(v){return typeof v==='number'&&isFinite(v);})?pick.map(function(v){return Math.floor(v);}):-1;
+    else pk=(typeof pick==='number'&&isFinite(pick))?Math.floor(pick):-1;
+    if(!txt&&!Array.isArray(pk)&&pk<-1)pk=-1;
+    function norm(j){if(!j||typeof j!=='object')return {right:false,a:null,x:'',why:null};var o={right:!!j.right,a:j.a,x:j.x==null?'':j.x,why:Array.isArray(j.why)?j.why:null};if(typeof j.verdict==='string')o.verdict=j.verdict;if(typeof j.rule==='string')o.rule=j.rule;return o;}
+    if(N.me&&typeof N.requestQuizCheck==='function')return N.requestQuizCheck(qid,pk).then(norm);
+    return ptsGuest(txt?{op:'check',qid:String(qid||''),text:pk}:{op:'check',qid:String(qid||''),pick:pk}).then(norm,function(e){
       if(e&&e.code==='bad request')return Promise.reject({ar:'ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.',net:true});
       return Promise.reject({ar:(e&&e.ar)||'ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.',net:true});
     });
@@ -250,9 +255,14 @@
 
   N.grade=function(q,pick){
     if(!q)return Promise.resolve({right:false,a:null,x:''});
-    if(q.a!=null)return Promise.resolve({right:typeof pick==='number'&&pick===q.a,a:q.a,x:q.x||''});
+    if(q.a!=null){
+      var right=false;
+      if(Array.isArray(q.a)){var arr=Array.isArray(pick)?pick.map(function(v){return Math.floor(v);}).filter(function(v,i,ar){return ar.indexOf(v)===i;}).sort(function(a,b){return a-b;}):[];right=arr.length===q.a.length&&arr.every(function(v,i){return v===q.a[i];});}
+      else right=!Array.isArray(pick)&&typeof pick==='number'&&pick===q.a;
+      var out={right:right,a:q.a,x:q.x==null?'':q.x};if(Array.isArray(q.why))out.why=q.why;if(typeof q.verdict==='string')out.verdict=q.verdict;if(typeof q.rule==='string')out.rule=q.rule;return Promise.resolve(out);
+    }
     if(typeof N.checkAnswer!=='function')return Promise.resolve({right:false,a:null,x:''});
-    return N.checkAnswer(q.id,pick).then(function(r){if(r){if(r.a!=null)q.a=r.a;if(typeof r.x==='string')q.x=r.x;if(r.why)q.why=r.why;}return r||{right:false,a:null,x:''};});
+    return N.checkAnswer(q.id,pick).then(function(r){if(r){if(r.a!=null)q.a=r.a;if(r.x!=null)q.x=r.x;if(r.why)q.why=r.why;if(typeof r.verdict==='string')q.verdict=r.verdict;if(typeof r.rule==='string')q.rule=r.rule;}return r||{right:false,a:null,x:''};});
   };
   // quiz results → points (quiz.js fires this when a quiz ends)
   document.addEventListener('nursin:quiz-done',function(e){

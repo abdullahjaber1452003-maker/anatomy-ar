@@ -232,10 +232,13 @@ N.requestQuizSession = async function(total) {
 N.requestQuizCheck = async function(qid, pick) {
   await authReadyP;
   const txt = typeof pick === "string";
-  const pk = Number.isInteger(pick) ? pick : -1;
+  const pk = Array.isArray(pick) ? pick.map(Number) : (Number.isInteger(pick) ? pick : -1);
   try {
     const r = await ptsPost(txt ? { op: "check", qid: String(qid || ""), text: pick } : { op: "check", qid: String(qid || ""), pick: pk });
-    return { right: !!r.right, a: r.a, x: typeof r.x === "string" ? r.x : "", why: Array.isArray(r.why) ? r.why : null };
+    const out = { right: !!r.right, a: r.a, x: r.x == null ? "" : r.x, why: Array.isArray(r.why) ? r.why : null };
+    if (typeof r.verdict === "string") out.verdict = r.verdict;
+    if (typeof r.rule === "string") out.rule = r.rule;
+    return out;
   } catch (e) {
     throw { ar: (e && e.ar) || "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.", net: true };
   }

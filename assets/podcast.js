@@ -508,11 +508,24 @@
     generateEpisode(curEp);
   }
 
+  function ensurePodQuiz(ep) {
+    var q = ep && ep.quiz;
+    if (!q || q.a != null || !q.id || q._hyd) return;
+    var N = w.Nursin;
+    if (!N || typeof N.checkAnswer !== "function") return;
+    q._hyd = 1;
+    Promise.resolve().then(function () { return N.checkAnswer(q.id, -1); }).then(function (r) {
+      if (r) { if (r.a != null) q.a = r.a; if (r.x != null) q.x = r.x; if (r.why) q.why = r.why; }
+      if (curEp === ep) render();
+    }, function () {});
+  }
+
   function render() {
     if (!root) return;
     var tdEp = todayEp(), list = allEps();
     if (!curEp) { curEp = tdEp || list[0]; lineIdx = curEp ? getPos(curEp.id) : 0; }
     if (!curEp) { root.innerHTML = '<div class="podhero"><p>ما في حلقات متوفرة حالياً.</p></div>'; return; }
+    ensurePodQuiz(curEp);
     mode = curEp.audio ? "mp3" : "tts";
     var st = state(), isDone = !!(st.done || {})[curEp.id], qAns = (st.q || {})[curEp.id];
     var isToday = tdEp && tdEp.id === curEp.id;
@@ -557,14 +570,14 @@
     }
 
     if (curEp.quiz) {
-      var q = curEp.quiz;
+      var q = curEp.quiz, qDone = qAns != null && q.a != null;
       h += '<div class="podquiz"><h3>🎯 سؤال سريع لتثبيت الحلقة</h3><p>' + esc(q.q) + '</p><div class="podqopts">' +
         q.o.map(function (opt, k) {
           var cls = "podqopt";
-          if (qAns != null) { if (k === q.a) cls += " ok"; else if (k === qAns) cls += " bad"; }
+          if (qDone) { if (k === q.a) cls += " ok"; else if (k === qAns) cls += " bad"; }
           return '<button type="button" class="' + cls + '" data-podq="' + k + '"' + (qAns != null ? " disabled" : "") + '>' + esc(opt) + '</button>';
         }).join("") + '</div>' +
-        (qAns != null ? '<p class="small" style="margin-top:8px"><b>' + (qAns === q.a ? "✅ صح! " : "❌ ") + '</b>' + esc(q.x) + '</p>' : "") +
+        (qDone ? '<p class="small" style="margin-top:8px"><b>' + (qAns === q.a ? "✅ صح! " : "❌ ") + '</b>' + esc(q.x) + '</p>' : (qAns != null ? '<p class="small" style="margin-top:8px">⏳ عم نتحقّق من جوابك…</p>' : "")) +
         '</div>';
     }
     h += '</section>';
@@ -620,7 +633,21 @@
     }
     if ((b = t.closest("[data-podq]"))) {
       if (!curEp || !curEp.quiz) return;
-      var k = +b.getAttribute("data-podq"), st = state();
+      var k = +b.getAttribute("data-podq"), st = state(), qq = curEp.quiz;
+      if (qq.a == null && qq.id) {
+        var Nq = w.Nursin;
+        if (!Nq || typeof Nq.checkAnswer !== "function" || qq._busy) return;
+        qq._busy = 1;
+        var ep0 = curEp;
+        Nq.checkAnswer(qq.id, k).then(function (r) {
+          qq._busy = 0;
+          if (r) { if (r.a != null) qq.a = r.a; if (r.x != null) qq.x = r.x; if (r.why) qq.why = r.why; }
+          st.q = st.q || {}; st.q[ep0.id] = k; lsSet(PK, st);
+          markDone(ep0.id);
+          render();
+        }, function () { qq._busy = 0; });
+        return;
+      }
       st.q = st.q || {}; st.q[curEp.id] = k; lsSet(PK, st);
       markDone(curEp.id);
       render();

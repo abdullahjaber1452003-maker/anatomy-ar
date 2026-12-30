@@ -19,166 +19,26 @@
   ];
 
   // Built-in high-yield Lebanese LT nursing scenarios (instant & offline-safe)
-  var BANK = {
-    court: [
-      {
-        topic: "Anticoagulants — Héparine vs AVK",
-        title: "⚖️ المتّهم: جرعة Héparine على TCA مرتفع!",
-        vitals: "مريض DVT على Héparine IV · TCA = 3.8 × الشاهد · نزيف خفيف باللثة",
-        story: "القاضي عثمان بيفتح الجلسة: «الممرض قرّر يعطي المريض حقنة Héparine الجديدة لأنو وقتها إجا، رغم إنو الـ TCA طلع 3.8 أضعاف الطبيعي وفي نزيف خفيف باللثة. شو حكمك؟ بتدافع عن الحقنة ولا بتوقّفها، وشو الترياق الجاهز؟»",
-        prompt: "اكتب حكمك ودفاعك بكلمتين (أو اختار الحكم تحت):",
-        o: [
-          "بوقّف الـ Héparine فوراً، ببلّغ الطبيب، وبحضّر Sulfate de protamine كترياق",
-          "بعطي نص الجرعة وبراقب الضغط بعد ساعتين",
-          "بعطي Vitamine K فوراً لأنها ترياق كل مميّعات الدم"
-        ],
-        a: 0,
-        kw: ["وقف", "بوقف", "protamine", "بروتامين", "ترياق", "نزيف"],
-        verdict: "الحكم: براءة للممرض اليقظ! الـ TCA الطبيعي للعلاج بالـ Héparine بين 1.5 و 2.5 × الشاهد. فوق 3 مع نزيف = خطر نزيف قاتل! الترياق هو Sulfate de protamine (أما Vitamine K فللـ AVK/Warfarine).",
-        rule: "قاعدة LT: Héparine ⇐ مراقبة TCA / ترياق Protamine · AVK ⇐ مراقبة INR / ترياق Vitamine K."
-      },
-      {
-        topic: "Cardiologie — Digoxine",
-        title: "⚖️ المتّهم: حبة Digoxine لمريض نبضه 48/د!",
-        vitals: "FC = 48 bpm · غثيان ورؤية صفراء (Xanthopsie) · K+ = 3.1 mEq/L",
-        story: "القاضي عثمان: «الممرض شاف نبض المريض 48/د وعندو غثيان وهبوط بوتاسيوم 3.1، ومع هيك عطاه حبة Digoxine. شو حكم المحكمة؟»",
-        prompt: "دافع أو احكم على القرار:",
-        o: [
-          "ممنوع منعاً باتاً! بوقّف الـ Digoxine فوراً (النبض < 60) وببلّغ الطبيب لتصحيح البوتاسيوم",
-          "بعطي الحبة مع عصير برتقال لرفع البوتاسيوم",
-          "بعطيها بس إذا كان الضغط فوق 120/80"
-        ],
-        a: 0,
-        kw: ["60", "نبض", "وقف", "بوتاسيوم", "تسمم", "digoxine"],
-        verdict: "حكم القاضي: إدانة واضحة! القاعدة الذهبية للـ Digoxine: نقيس النبض دقيقة كاملة قبل كل جرعة؛ إذا FC < 60/د أو في علامات تسمم (غثيان، اضطراب رؤية، نقص K+) منوقّف الدواء فوراً!",
-        rule: "قاعدة LT: نقص البوتاسيوم (Hypokaliémie) بيزيد سمّية الـ Digoxine بشكل خطير."
-      }
-    ],
-    er: [
-      {
-        topic: "OAP — Œdème Aigu du Poumon",
-        title: "🚑 مناوبة 02:30 فجراً — ضيق نفس حاد!",
-        vitals: "TA 190/110 · FC 124 · SpO2 83% · رشفات رئوية (Crépitants) + بلغم زهري رغوي",
-        story: "الأستاذ عصام بيناديك عالطوارئ: «المريض عم يختنق وما عم يقدر يتمدّد، شفايفه مزرّقة وعم يطلع بلغم زهري رغوي. شو أوّل ٣ ثواني بتعملهن قبل ما تتلفت؟»",
-        prompt: "شو أوّل تدخّل تمريضي منقذ للحياة؟",
-        o: [
-          "بقعده بوضعية الجلوس (Demi-assise / رجليه مدلدلين) + أوكسجين عالي التركيز + فتح خط وريدي للـ Furosémide (Lasilix)",
-          "بمدّده مسطّح (Décubitus dorsal) وبعطيه سيروم مالح سريع 500ml",
-          "بعملّه شفط بلغم عميق وبعطيه مهدّئ لينام"
-        ],
-        a: 0,
-        kw: ["جلوس", "جالس", "assise", "اوكسجين", "o2", "lasilix", "furosemide"],
-        verdict: "عصام: «وحش! وضعية الجلوس مع تدلية الرجلين بتقلّل العائد الوريدي (Précharge) عالقلب فوراً، والأوكسجين + Lasilix IV بينزّلوا المي من الرئة. تسطيح المريض أو إعطاؤه سيروم بهالحالة قاتل!»",
-        rule: "قاعدة الطوارئ: OAP = وضعية جلوس + O2 + Diurétiques (Lasilix) + Dérivés nitrés."
-      },
-      {
-        topic: "Choc anaphylactique",
-        title: "🚑 حساسية قاتلة بعد إبرة مضاد حيوي!",
-        vitals: "TA 72/40 · FC 138 · SpO2 88% · صفير تنفسي (Stridor) وطفح جلدي عام",
-        story: "الأستاذ عصام: «بعد 3 دقايق من الـ Amoxicilline IV، المريض وقع ضغطه وصار عنده بحّة وصفير تنفسي. شو الدواء المنقذ رقم 1 وكيف بتعطيه؟»",
-        prompt: "اختار القرار الأسرع والصح:",
-        o: [
-          "بوقّف الإبرة فوراً + بعطي Adrénaline IM بوسط الفخذ الخارجي + برفع رجليه",
-          "بعطي Corticoïdes بس وبنتظر 20 دقيقة",
-          "بكمّل المضاد الحيوي ببطء مع شوية مي"
-        ],
-        a: 0,
-        kw: ["adrenaline", "ادرينالين", "وقف", "im", "فخذ"],
-        verdict: "عصام: «ممتاز! بالصدمة التأقية (Choc anaphylactique)، الـ Adrénaline IM هي الدواء الوحيد المنقذ فورياً لأنها بتضيّق الأوعية وبتفتح القصبات. الكورتيزون والـ Antihistaminiques بيجوا مساندة بعدين.»",
-        rule: "قاعدة الطوارئ: Choc anaphylactique = إيقاف المسبّب + Adrénaline IM فوراً."
-      }
-    ],
-    error: [
-      {
-        topic: "AVC ischémique vs hémorragique",
-        title: "🔍 تقرير تمريضي ملغّم — اكشف الغلطة القاتلة!",
-        vitals: "مريض واصل بضعف مفاجئ بنصف الجسم الأيمن + صعوبة بالكلام منذ 40 دقيقة",
-        story: "اقرأ هالملاحظة بملف الطوارئ:\n«تم استقبال المريض باشتباه AVC، تم فتح خط وريدي، قياس السكّر في الدم، وإعطاؤه حبة Aspirine 300mg فوراً قبل انتظار الـ Scanner الدماغي لتذويب الجلطة.»\nوين الغلطة القاتلة؟",
-        prompt: "اكتب الغلطة أو اختارها من تحت:",
-        o: [
-          "إعطاء Aspirine قبل الـ Scanner! إذا كانت الـ AVC نزفية رح يقتل المريض",
-          "قياس السكّر في الدم ما إلو داعي بمرضى الأعصاب",
-          "فتح خط وريدي ممنوع بحالات الـ AVC"
-        ],
-        a: 0,
-        kw: ["aspirine", "اسبرين", "scanner", "سكانر", "نزيف", "نزفي"],
-        verdict: "مسكتها! ممنوع منعاً باتاً إعطاء أي مميّع دم (Aspirine / Héparine / Thrombolyse) قبل عمل Scanner cérébral (TDM) للتأكّد إنه الـ AVC إقفارية (Ischémique) ومش نزفية (Hémorragique). أما قياس السكّر فضروري لأن الـ Hypoglycémie بتقلّد الـ AVC!",
-        rule: "فخ الـ LT: لا مميّع قبل الـ TDM الدماغي! ودايماً قيس الـ Glycémie أولاً."
-      },
-      {
-        topic: "Perfusion KCl",
-        title: "🔍 وصفة ليلية خطيرة — أين الغلطة القاتلة؟",
-        vitals: "K+ = 2.6 mEq/L · تخطيط قلب فيه موجة T مسطّحة",
-        story: "الممرض المناوب شاف البوتاسيوم واطي (2.6) وكتب على الكيس:\n«تحضير أمبولة KCl 1g وإعطاؤها Bolus IV سريع بالوريد المباشر ليرتفع البوتاسيوم بسرعة.»\nشو الغلطة اللي بتوقّف القلب؟",
-        prompt: "حدّد الغلطة القاتلة:",
-        o: [
-          "إعطاء الـ KCl وريدياً مباشراً (IVD / Bolus)! البوتاسيوم بيوقف القلب فوراً ولازم يتمدّد ببطء",
-          "قياس تخطيط القلب قبل البوتاسيوم غلط",
-          "رقم 2.6 طبيعي وما بيحتاج علاج"
-        ],
-        a: 0,
-        kw: ["kcl", "مباشر", "bolus", "سريع", "قلب", "توقف", "تمديد"],
-        verdict: "برافو! الـ KCl ممنوع يُعطى IV direct أبداً — بيسبب توقّف قلب فوري (Arrêt cardiaque)! لازم يتمدّد داخل كيس سيروم ويتعطى ببطء على مضخة مع مراقبة الـ ECG.",
-        rule: "القاعدة الحديدية: KCl = JAMAIS en IV directe!"
-      }
-    ],
-    detective: [
-      {
-        topic: "Embolie pulmonaire",
-        title: "🕵️ لغز الخثرة الهاربة في الطابق الثالث!",
-        vitals: "مريضة بعد عملية ورك بـ 4 أيام · ألم حاد بالصدر (Point de côté) + ضيق نفس مفاجئ + تسارع نبض 118",
-        story: "مس إيفي بتهمسلك: «عنا جريمة غامضة! المريضة كانت نايمة بالتخت 4 أيام بعد الجراحة، وفجأة ركضت ضيقة النفس مع ألم طاعن بالصدر ونبض سريع، بس ساقها اليمين منفوخة ودافية شوي! مين الجاني اللي هرب من الرجل ووصل عالرئة؟»",
-        prompt: "مين المجرم وشو أوّل إجراء بتعمله؟",
-        o: [
-          "الجاني: Embolie pulmonaire (من Phlébite بالرجل) — راحة تامة بالتخت، O2، ورفع الرأس",
-          "الجاني: ذبحة صدرية مستقرة (Angor) — إعطاء Trinitrine تحت اللسان",
-          "الجاني: ألم عضلي بعد الجراحة — زيادة مسكّنات الألم والمشي المبكر"
-        ],
-        a: 0,
-        kw: ["embolie", "صمة", "جلطة", "رئة", "phlebite", "راحة", "اوكسجين"],
-        verdict: "مس إيفي: «إصابة مباشرة يا محقّق! الخثرة تكوّنت بالوريد (TVP / Phlébite) بسبب قلّة الحركة بعد الجراحة، وهربت عالشريان الرئوي (Embolie pulmonaire). ممنوع نمشّي المريض أو ندلكله رجله! راحة + O2 + Anticoagulant.»",
-        rule: "سر إيفي للحفظ: بعد جراحة عظام + ألم صدر مفاجئ + ضيق نفس = Embolie pulmonaire!"
-      },
-      {
-        topic: "Hypoglycémie",
-        title: "🕵️ لغز المريض اللي عم يتصرّف كأنه سكران!",
-        vitals: "مريض سكري · عرق بارد غزير · رجفة · تخليط ذهني مفاجئ · أخذ Insuline وما تروّق",
-        story: "مس إيفي: «المحققين فكّروه نعسان أو متوتّر! بس لما لمسنا جبينه لقيناه غرقان عرق بارد، وما أكل بعد إبرة الأنسولين الصباحية. مين الجاني وشو الحل السريع إذا واعي؟»",
-        prompt: "اكشف الجاني والتصرّف الصح:",
-        o: [
-          "Hypoglycémie! بفحص السكّر فوراً وبعطيه 15g سكّر سريع (نص كباية عصير أو 3 حبات سكّر) إذا واعي",
-          "Hyperglycémie! بعطيه إبرة Insuline زيادة فوراً",
-          "جلطة! بتركه ينام ساعتين ليرتاح"
-        ],
-        a: 0,
-        kw: ["hypo", "هبوط", "سكر", "عصير", "عرق", "15"],
-        verdict: "مس إيفي: «ذكاء خارق! العرق البارد + الرجفة + التخليط = Hypoglycémie أكيدة (الدماغ ما بيتحمّل غياب السكّر). إذا واعي: قاعدة 15/15 (15g سكّر سريع ونفحص بعد 15 دقيقة). إذا غايب عن الوعي: G30% IV أو Glucagon!»",
-        rule: "سر إيفي: عرق بارد ورجفة = هبوط سكّر (تحتاج سكّر) · عطش وتبوّل ورائحة أسيتون = ارتفاع سكّر."
-      }
-    ],
-    podcast: [
-      {
-        topic: "Surveillance Post-Opératoire",
-        title: "🎧 بودكاست دقيقة واحدة — أول 24 ساعة بعد العملية",
-        vitals: "ملخص سريع من الأستاذ عثمان ومس إيفي قبل ما تطلع من المحطة",
-        story: "«أهلين بطل! اليوم حلقتنا السريعة عن المراقبة بعد العملية (Surveillance post-op): أوّل شغلة بتتطّلع عليها هي مجرى التنفس والوعي (Score d'Aldrete)، تاني شغلة الضمادة (Pansement) إذا في دم عم ينزّ، تالت شغلة البول (Diurèse) لازم يكون على الأقل 30 ml/ساعة، ورابع شغلة الجرح والأنابيب (Drains). إذا شفت ضغط نازل مع نبض طالع والضمادة ناشفة؟ فكّر فوراً بنزيف داخلي!»",
-        prompt: "سؤال التثبيت السريع على الحلقة: شو الحد الأدنى الطبيعي للبول بالساعة بعد العملية؟",
-        o: [
-          "على الأقل 30 ml / ساعة (أي أقل من هيك يعني خطر فشل كلوي أو نقص سوائل)",
-          "5 ml / ساعة بكفّي",
-          "500 ml / ساعة لازم ينزل"
-        ],
-        a: 0,
-        kw: ["30", "مل", "ساعة", "بول", "diurese"],
-        verdict: "عثمان وإيفي: «ممتاز! 30 ml/ساعة (أو 0.5 ml/kg/h) هو الرقم السحري بكل امتحانات الـ LT للـ Diurèse!»",
-        rule: "قاعدة البودكاست: هبوط ضغط + تسارع نبض بعد الجراحة = نزيف حتى يثبت العكس!"
-      }
-    ]
-  };
+  var BANK = {"court":[{"topic":"Anticoagulants — Héparine vs AVK","title":"⚖️ المتّهم: جرعة Héparine على TCA مرتفع!","vitals":"مريض DVT على Héparine IV · TCA = 3.8 × الشاهد · نزيف خفيف باللثة","story":"القاضي عثمان بيفتح الجلسة: «الممرض قرّر يعطي المريض حقنة Héparine الجديدة لأنو وقتها إجا، رغم إنو الـ TCA طلع 3.8 أضعاف الطبيعي وفي نزيف خفيف باللثة. شو حكمك؟ بتدافع عن الحقنة ولا بتوقّفها، وشو الترياق الجاهز؟»","prompt":"اكتب حكمك ودفاعك بكلمتين (أو اختار الحكم تحت):","o":["بوقّف الـ Héparine فوراً، ببلّغ الطبيب، وبحضّر Sulfate de protamine كترياق","بعطي نص الجرعة وبراقب الضغط بعد ساعتين","بعطي Vitamine K فوراً لأنها ترياق كل مميّعات الدم"],"id":"daily_court_0"},{"topic":"Cardiologie — Digoxine","title":"⚖️ المتّهم: حبة Digoxine لمريض نبضه 48/د!","vitals":"FC = 48 bpm · غثيان ورؤية صفراء (Xanthopsie) · K+ = 3.1 mEq/L","story":"القاضي عثمان: «الممرض شاف نبض المريض 48/د وعندو غثيان وهبوط بوتاسيوم 3.1، ومع هيك عطاه حبة Digoxine. شو حكم المحكمة؟»","prompt":"دافع أو احكم على القرار:","o":["ممنوع منعاً باتاً! بوقّف الـ Digoxine فوراً (النبض < 60) وببلّغ الطبيب لتصحيح البوتاسيوم","بعطي الحبة مع عصير برتقال لرفع البوتاسيوم","بعطيها بس إذا كان الضغط فوق 120/80"],"id":"daily_court_1"}],"er":[{"topic":"OAP — Œdème Aigu du Poumon","title":"🚑 مناوبة 02:30 فجراً — ضيق نفس حاد!","vitals":"TA 190/110 · FC 124 · SpO2 83% · رشفات رئوية (Crépitants) + بلغم زهري رغوي","story":"الأستاذ عصام بيناديك عالطوارئ: «المريض عم يختنق وما عم يقدر يتمدّد، شفايفه مزرّقة وعم يطلع بلغم زهري رغوي. شو أوّل ٣ ثواني بتعملهن قبل ما تتلفت؟»","prompt":"شو أوّل تدخّل تمريضي منقذ للحياة؟","o":["بقعده بوضعية الجلوس (Demi-assise / رجليه مدلدلين) + أوكسجين عالي التركيز + فتح خط وريدي للـ Furosémide (Lasilix)","بمدّده مسطّح (Décubitus dorsal) وبعطيه سيروم مالح سريع 500ml","بعملّه شفط بلغم عميق وبعطيه مهدّئ لينام"],"id":"daily_er_0"},{"topic":"Choc anaphylactique","title":"🚑 حساسية قاتلة بعد إبرة مضاد حيوي!","vitals":"TA 72/40 · FC 138 · SpO2 88% · صفير تنفسي (Stridor) وطفح جلدي عام","story":"الأستاذ عصام: «بعد 3 دقايق من الـ Amoxicilline IV، المريض وقع ضغطه وصار عنده بحّة وصفير تنفسي. شو الدواء المنقذ رقم 1 وكيف بتعطيه؟»","prompt":"اختار القرار الأسرع والصح:","o":["بوقّف الإبرة فوراً + بعطي Adrénaline IM بوسط الفخذ الخارجي + برفع رجليه","بعطي Corticoïdes بس وبنتظر 20 دقيقة","بكمّل المضاد الحيوي ببطء مع شوية مي"],"id":"daily_er_1"}],"error":[{"topic":"AVC ischémique vs hémorragique","title":"🔍 تقرير تمريضي ملغّم — اكشف الغلطة القاتلة!","vitals":"مريض واصل بضعف مفاجئ بنصف الجسم الأيمن + صعوبة بالكلام منذ 40 دقيقة","story":"اقرأ هالملاحظة بملف الطوارئ:\n«تم استقبال المريض باشتباه AVC، تم فتح خط وريدي، قياس السكّر في الدم، وإعطاؤه حبة Aspirine 300mg فوراً قبل انتظار الـ Scanner الدماغي لتذويب الجلطة.»\nوين الغلطة القاتلة؟","prompt":"اكتب الغلطة أو اختارها من تحت:","o":["إعطاء Aspirine قبل الـ Scanner! إذا كانت الـ AVC نزفية رح يقتل المريض","قياس السكّر في الدم ما إلو داعي بمرضى الأعصاب","فتح خط وريدي ممنوع بحالات الـ AVC"],"id":"daily_error_0"},{"topic":"Perfusion KCl","title":"🔍 وصفة ليلية خطيرة — أين الغلطة القاتلة؟","vitals":"K+ = 2.6 mEq/L · تخطيط قلب فيه موجة T مسطّحة","story":"الممرض المناوب شاف البوتاسيوم واطي (2.6) وكتب على الكيس:\n«تحضير أمبولة KCl 1g وإعطاؤها Bolus IV سريع بالوريد المباشر ليرتفع البوتاسيوم بسرعة.»\nشو الغلطة اللي بتوقّف القلب؟","prompt":"حدّد الغلطة القاتلة:","o":["إعطاء الـ KCl وريدياً مباشراً (IVD / Bolus)! البوتاسيوم بيوقف القلب فوراً ولازم يتمدّد ببطء","قياس تخطيط القلب قبل البوتاسيوم غلط","رقم 2.6 طبيعي وما بيحتاج علاج"],"id":"daily_error_1"}],"detective":[{"topic":"Embolie pulmonaire","title":"🕵️ لغز الخثرة الهاربة في الطابق الثالث!","vitals":"مريضة بعد عملية ورك بـ 4 أيام · ألم حاد بالصدر (Point de côté) + ضيق نفس مفاجئ + تسارع نبض 118","story":"مس إيفي بتهمسلك: «عنا جريمة غامضة! المريضة كانت نايمة بالتخت 4 أيام بعد الجراحة، وفجأة ركضت ضيقة النفس مع ألم طاعن بالصدر ونبض سريع، بس ساقها اليمين منفوخة ودافية شوي! مين الجاني اللي هرب من الرجل ووصل عالرئة؟»","prompt":"مين المجرم وشو أوّل إجراء بتعمله؟","o":["الجاني: Embolie pulmonaire (من Phlébite بالرجل) — راحة تامة بالتخت، O2، ورفع الرأس","الجاني: ذبحة صدرية مستقرة (Angor) — إعطاء Trinitrine تحت اللسان","الجاني: ألم عضلي بعد الجراحة — زيادة مسكّنات الألم والمشي المبكر"],"id":"daily_detective_0"},{"topic":"Hypoglycémie","title":"🕵️ لغز المريض اللي عم يتصرّف كأنه سكران!","vitals":"مريض سكري · عرق بارد غزير · رجفة · تخليط ذهني مفاجئ · أخذ Insuline وما تروّق","story":"مس إيفي: «المحققين فكّروه نعسان أو متوتّر! بس لما لمسنا جبينه لقيناه غرقان عرق بارد، وما أكل بعد إبرة الأنسولين الصباحية. مين الجاني وشو الحل السريع إذا واعي؟»","prompt":"اكشف الجاني والتصرّف الصح:","o":["Hypoglycémie! بفحص السكّر فوراً وبعطيه 15g سكّر سريع (نص كباية عصير أو 3 حبات سكّر) إذا واعي","Hyperglycémie! بعطيه إبرة Insuline زيادة فوراً","جلطة! بتركه ينام ساعتين ليرتاح"],"id":"daily_detective_1"}],"podcast":[{"topic":"Surveillance Post-Opératoire","title":"🎧 بودكاست دقيقة واحدة — أول 24 ساعة بعد العملية","vitals":"ملخص سريع من الأستاذ عثمان ومس إيفي قبل ما تطلع من المحطة","story":"«أهلين بطل! اليوم حلقتنا السريعة عن المراقبة بعد العملية (Surveillance post-op): أوّل شغلة بتتطّلع عليها هي مجرى التنفس والوعي (Score d'Aldrete)، تاني شغلة الضمادة (Pansement) إذا في دم عم ينزّ، تالت شغلة البول (Diurèse) لازم يكون على الأقل 30 ml/ساعة، ورابع شغلة الجرح والأنابيب (Drains). إذا شفت ضغط نازل مع نبض طالع والضمادة ناشفة؟ فكّر فوراً بنزيف داخلي!»","prompt":"سؤال التثبيت السريع على الحلقة: شو الحد الأدنى الطبيعي للبول بالساعة بعد العملية؟","o":["على الأقل 30 ml / ساعة (أي أقل من هيك يعني خطر فشل كلوي أو نقص سوائل)","5 ml / ساعة بكفّي","500 ml / ساعة لازم ينزل"],"id":"daily_podcast_0"}]};
 
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function lsGet(k) { try { return JSON.parse(w.localStorage.getItem(k) || "null"); } catch (e) { return null; } }
   function lsSet(k, v) { try { w.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  function hydrateDaily(sc, pick, cb, err) {
+    var N = w.Nursin;
+    if (!sc || !sc.id || !N || typeof N.checkAnswer !== "function") { if (err) err(); return; }
+    Promise.resolve().then(function () { return N.checkAnswer(sc.id, pick); }).then(function (r) {
+      if (r) {
+        if (r.a != null) sc.a = r.a;
+        if (r.x != null) sc.x = r.x;
+        if (typeof r.verdict === "string") sc.verdict = r.verdict;
+        if (typeof r.rule === "string") sc.rule = r.rule;
+        if (r.why != null) sc.why = r.why;
+      }
+      cb(r || {});
+    }, function () { if (err) err(); });
+  }
 
   function beirutToday() {
     try {
@@ -312,6 +172,21 @@
   }
 
   function evaluateFreeText(fmt, sc, txt, cb) {
+    if (sc && sc.id && sc.kw == null) {
+      var N = w.Nursin;
+      if (!N || typeof N.checkAnswer !== "function") { cb(false, "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة."); return; }
+      N.checkAnswer(sc.id, String(txt || "").slice(0, 300)).then(function (r) {
+        if (r) {
+          if (r.a != null) sc.a = r.a;
+          if (typeof r.verdict === "string") sc.verdict = r.verdict;
+          if (typeof r.rule === "string") sc.rule = r.rule;
+          if (r.x != null && !sc.verdict) sc.verdict = r.x;
+        }
+        var good = !!(r && r.right);
+        cb(good, good ? "✅ برافو! " + (sc.verdict || "") : "⚠️ انتبه: " + (sc.verdict || ""));
+      }, function () { cb(false, "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة."); });
+      return;
+    }
     var low = String(txt || "").toLowerCase();
     var kws = sc.kw || [];
     var hits = 0;
@@ -360,8 +235,16 @@
     }
 
     function paint(loadingAi) {
+      if (sc && sc.id && sc.a == null && !sc._hydLock && !sc._hydDone) {
+        sc._hydLock = 1;
+        hydrateDaily(sc, picked != null ? picked : -1, function () {
+          sc._hydLock = 0; sc._hydDone = 1;
+          if (sc.a != null) paint(false);
+        }, function () { sc._hydLock = 0; });
+      }
       var answered = picked != null || freeReply != null;
-      var ok = picked != null ? (picked === sc.a) : !!freeOk;
+      var hydPending = !!(picked != null && sc.a == null);
+      var ok = picked != null ? (sc.a != null && picked === sc.a) : !!freeOk;
       var L3 = "abcd";
       var h =
         '<div class="lnd-card">' +
@@ -386,7 +269,7 @@
           '<div class="lnd-opts">' +
             (sc.o || []).map(function (opt, i) {
               var cls = "";
-              if (picked != null) {
+              if (picked != null && sc.a != null) {
                 if (i === sc.a) cls = " ok";
                 else if (i === picked) cls = " bad";
               }
@@ -394,6 +277,7 @@
             }).join("") +
           '</div>' +
           (answered ? (
+            hydPending ? '<div class="lnd-verdict">⏳ عم نتحقّق من جوابك…</div>' :
             '<div class="lnd-verdict' + (ok ? "" : " bad") + '">' +
               '<div><b>' + (ok ? "✅ أحسنت!" : "❌ انتبه للتركاية!") + '</b> ' + esc(freeReply || sc.verdict) + '</div>' +
               (sc.rule ? '<div class="lnd-rule">💎 ' + esc(sc.rule) + '</div>' : '') +
@@ -411,11 +295,24 @@
       for (var i = 0; i < optBtns.length; i++) {
         optBtns[i].addEventListener("click", function () {
           if (picked != null || freeReply != null) return;
-          picked = +this.getAttribute("data-lndopt");
-          snd(picked === sc.a);
-          persist({ fmt: fmt.id, sc: sc, picked: picked });
-          try { if (w.NursinStudy && w.NursinStudy.activity) w.NursinStudy.activity("quiz"); } catch (e) {}
-          paint(false);
+          var pk = +this.getAttribute("data-lndopt");
+          if (sc.a != null) {
+            picked = pk;
+            snd(picked === sc.a);
+            persist({ fmt: fmt.id, sc: sc, picked: picked });
+            try { if (w.NursinStudy && w.NursinStudy.activity) w.NursinStudy.activity("quiz"); } catch (e) {}
+            paint(false);
+            return;
+          }
+          if (!sc.id) return;
+          hydrateDaily(sc, pk, function (r) {
+            if (sc.a == null) return;
+            picked = pk;
+            snd(r && r.right != null ? !!r.right : pk === sc.a);
+            persist({ fmt: fmt.id, sc: sc, picked: picked });
+            try { if (w.NursinStudy && w.NursinStudy.activity) w.NursinStudy.activity("quiz"); } catch (e) {}
+            paint(false);
+          }, function () {});
         });
       }
       var sendBtn = container.querySelector('[data-lnd="send"]');

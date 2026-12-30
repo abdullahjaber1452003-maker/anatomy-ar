@@ -73,20 +73,44 @@
       if (!ex || !ex.qs || !ex.qs.length) continue;
       for (var j = 0; j < ex.qs.length; j++) {
         var q = ex.qs[j];
-        if (!q || !q.q || !q.o || q.o.length < 2 || q.a == null) continue;
+        if (!q || !q.q || !q.o || q.o.length < 2) continue;
+        if (q.a == null && !q.id) continue;
         out.push({
           qid: k + "#" + j,
+          id: q.id || "",
           examKey: k,
           examTitle: ex.title || k,
           q: q.q,
           o: q.o.slice(),
-          a: q.a,
+          a: q.a == null ? null : q.a,
           multi: !!q.multi || Array.isArray(q.a),
-          x: q.x || ""
+          x: q.x || "",
+          _src: q
         });
       }
     }
     return out;
+  }
+
+  function hydrateItems(items, cb) {
+    var N = w.Nursin, todo = [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (it && it.a == null && (it.id || it.qid)) todo.push(it);
+    }
+    if (!todo.length || !N || typeof N.checkAnswer !== "function") { cb(); return; }
+    var left = todo.length, called = false;
+    function fin() { if (called) return; called = true; cb(); }
+    todo.forEach(function (it) {
+      Promise.resolve().then(function () { return N.checkAnswer(it.id || it.qid, -1); }).then(function (r) {
+        if (r) {
+          if (r.a != null) it.a = Array.isArray(r.a) ? r.a.slice().sort(function (x, y) { return x - y; }) : r.a;
+          if (r.x != null) it.x = r.x;
+          if (r.why) it.why = r.why;
+          if (it._src) { it._src.a = it.a; if (it.x) it._src.x = it.x; if (it.why) it._src.why = it.why; }
+        }
+      }, function () {}).then(function () { if (--left === 0) fin(); });
+    });
   }
 
   function pickWeeklySet(bank, weekId) {
@@ -125,6 +149,7 @@
       if (ok) sc++;
       qsOut.push({
         qid: q.qid || String(hash(q.q)),
+        id: q.id || "",
         examTitle: q.examTitle || "دورة رسمية LT",
         q: q.q,
         o: q.o,
@@ -161,6 +186,7 @@
     } else {
       map[key] = {
         qid: key,
+        id: item.id || "",
         examTitle: item.examTitle || "دورة رسمية LT",
         q: item.q,
         o: item.o,
@@ -353,6 +379,7 @@
         return;
       }
 
+      hydrateItems(items, function () {
       var allSt = lsGet(EXAM_K, {});
       var st = !isWrong ? (allSt[wk] || { idx: 0, ans: {}, done: false, score: 0, total: items.length, histSaved: false }) : { idx: 0, ans: {}, done: false, score: 0, total: items.length };
       var curIdx = (!isWrong && st.done) ? items.length : Math.max(0, Math.min(items.length - 1, st.idx | 0));
@@ -528,10 +555,22 @@
               draw();
               return;
             }
-            st.ans[curIdx] = oi;
-            recordWrong(q, isOkPick(q, oi));
-            saveWeek();
-            draw();
+            if (q.a != null) {
+              st.ans[curIdx] = oi;
+              recordWrong(q, isOkPick(q, oi));
+              saveWeek();
+              draw();
+              return;
+            }
+            var Nw = w.Nursin;
+            if (!Nw || typeof Nw.checkAnswer !== "function") return;
+            Nw.checkAnswer(q.id || q.qid, oi).then(function (r) {
+              if (r) { if (r.a != null) q.a = r.a; if (r.x != null) q.x = r.x; if (r.why) q.why = r.why; }
+              st.ans[curIdx] = oi;
+              recordWrong(q, isOkPick(q, oi));
+              saveWeek();
+              draw();
+            }, function () {});
           });
         }
         var ms = hostEl.querySelector("#wk-msub");
@@ -539,10 +578,22 @@
           if (!mPick.length || picked != null) return;
           var pk = mPick.slice().sort(function (a, b) { return a - b; });
           mPick = [];
-          st.ans[curIdx] = pk;
-          recordWrong(q, isOkPick(q, pk));
-          saveWeek();
-          draw();
+          if (q.a != null) {
+            st.ans[curIdx] = pk;
+            recordWrong(q, isOkPick(q, pk));
+            saveWeek();
+            draw();
+            return;
+          }
+          var Nm = w.Nursin;
+          if (!Nm || typeof Nm.checkAnswer !== "function") return;
+          Nm.checkAnswer(q.id || q.qid, pk).then(function (r) {
+            if (r) { if (r.a != null) q.a = Array.isArray(r.a) ? r.a.slice().sort(function (x, y) { return x - y; }) : r.a; if (r.x != null) q.x = r.x; if (r.why) q.why = r.why; }
+            st.ans[curIdx] = pk;
+            recordWrong(q, isOkPick(q, pk));
+            saveWeek();
+            draw();
+          }, function () {});
         });
         var nx = hostEl.querySelector("#wk-next");
         if (nx) nx.addEventListener("click", function () {
@@ -552,6 +603,7 @@
         });
       }
       draw();
+      });
     });
   }
 

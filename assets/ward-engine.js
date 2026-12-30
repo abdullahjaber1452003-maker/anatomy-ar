@@ -511,26 +511,56 @@
         if (b && !b.disabled) {
           var pick = +b.getAttribute("data-wbo");
           var btns = bodyEl.querySelectorAll("[data-wbo]");
-          for (var i = 0; i < btns.length; i++) {
-            btns[i].disabled = true;
-            if (i === bed.ans) btns[i].classList.add("ok");
-            else if (i === pick) btns[i].classList.add("bad");
-          }
-          var good = pick === bed.ans;
-          WD.recordAnswer(good, bed.zone);
-          d.getElementById("wbed-fb").innerHTML =
-            '<div class="ward-exp">' + (good ? "✅ <b>تصرّف سريري سليم!</b> " : "❌ <b>انتبه:</b> ") + esc(bed.explain) + '</div>';
-          refreshAllUI();
+          var finishBed = function () {
+            for (var i = 0; i < btns.length; i++) {
+              btns[i].disabled = true;
+              if (i === bed.ans) btns[i].classList.add("ok");
+              else if (i === pick) btns[i].classList.add("bad");
+            }
+            var good = pick === bed.ans;
+            WD.recordAnswer(good, bed.zone);
+            d.getElementById("wbed-fb").innerHTML =
+              '<div class="ward-exp">' + (good ? "✅ <b>تصرّف سريري سليم!</b> " : "❌ <b>انتبه:</b> ") + esc(bed.explain || "") + '</div>';
+            refreshAllUI();
+          };
+          if (bed.ans != null) { finishBed(); return; }
+          var NB = w.Nursin;
+          if (!NB || typeof NB.checkAnswer !== "function" || !bed.qid) return;
+          for (var i0 = 0; i0 < btns.length; i0++) btns[i0].disabled = true;
+          NB.checkAnswer(bed.qid, pick).then(function (r) {
+            if (r) {
+              if (r.a != null) bed.ans = r.a;
+              if (r.x != null) bed.explain = typeof r.x === "string" ? r.x : ((r.x && (r.x.ar || r.x.fr)) || "");
+            }
+            if (bed.ans == null) { for (var i1 = 0; i1 < btns.length; i1++) btns[i1].disabled = false; return; }
+            finishBed();
+          }, function () { for (var i2 = 0; i2 < btns.length; i2++) btns[i2].disabled = false; });
           return;
         }
         var tr = e.target.closest && e.target.closest("[data-trap]");
         if (tr) {
           var act = tr.getAttribute("data-trap");
-          var okTrap = (act === "safe" && bed.orderTrap.isSafe) || (act === "stop" && !bed.orderTrap.isSafe);
-          WD.recordAnswer(okTrap, "سلامة الدواء");
-          d.getElementById("wtrap-fb").innerHTML =
-            '<div class="ward-exp">' + (okTrap ? "✅ <b>أحسنت! كشفت الفخ!</b> " : "❌ <b>انتبه:</b> ") + esc(bed.orderTrap.explain) + '</div>';
-          refreshAllUI();
+          var finishTrap = function (okTrap) {
+            WD.recordAnswer(okTrap, "سلامة الدواء");
+            d.getElementById("wtrap-fb").innerHTML =
+              '<div class="ward-exp">' + (okTrap ? "✅ <b>أحسنت! كشفت الفخ!</b> " : "❌ <b>انتبه:</b> ") + esc((bed.orderTrap && bed.orderTrap.explain) || "") + '</div>';
+            refreshAllUI();
+          };
+          if (bed.orderTrap && bed.orderTrap.isSafe != null) {
+            finishTrap((act === "safe" && bed.orderTrap.isSafe) || (act === "stop" && !bed.orderTrap.isSafe));
+            return;
+          }
+          var NT = w.Nursin;
+          if (!NT || typeof NT.checkAnswer !== "function" || !bed.orderTrap || !bed.orderTrap.qid) return;
+          var pickT = act === "safe" ? 0 : 1;
+          NT.checkAnswer(bed.orderTrap.qid, pickT).then(function (r) {
+            if (r) {
+              if (r.a != null) bed.orderTrap.isSafe = r.a === 0;
+              if (r.x != null) bed.orderTrap.explain = typeof r.x === "string" ? r.x : ((r.x && (r.x.ar || r.x.fr)) || "");
+            }
+            if (!r) return;
+            finishTrap(!!r.right);
+          }, function () {});
           return;
         }
         var sbtn = e.target.closest && e.target.closest("#wsbar-ok");
@@ -679,9 +709,13 @@
       if (ab) {
         var box = ab.closest("[data-drapp]");
         var apId = box.getAttribute("data-drapp");
+        var showApp = function (res) {
+          box.innerHTML = '<div class="ward-exp">' + (res && res.ok ? "✅ <b>قرار سليم!</b> " : "❌ <b>انتبه:</b> ") + esc((res && res.explain) || "") + '</div>';
+          refreshAllUI();
+        };
         var res = WD.resolveApproval(apId, ab.getAttribute("data-appact"));
-        box.innerHTML = '<div class="ward-exp">' + (res.ok ? "✅ <b>قرار سليم!</b> " : "❌ <b>انتبه:</b> ") + esc(res.explain) + '</div>';
-        refreshAllUI();
+        if (res && typeof res.then === "function") { ab.disabled = true; res.then(showApp, function () { ab.disabled = false; }); return; }
+        showApp(res);
         return;
       }
       if (e.target.closest && e.target.closest("#wrep-q-btn") && rep && rep.q) {
@@ -869,13 +903,17 @@
           if (!btn) return;
           var card = btn.closest("[data-appid]");
           var apId = card ? card.getAttribute("data-appid") : "";
+          var showApp2 = function (res) {
+            openDrawer("قرار رئيس الجناح", res && res.ok ? "تقييم القرار" : "مراجعة السلامة", "assets/avatars/a02.webp",
+              '<div class="ward-exp">' + (res && res.ok ? "✅ <b>قرار سليم 100٪!</b> " : "❌ <b>انتبه!</b> ") + esc((res && res.explain) || "") + '</div>' +
+              '<button type="button" class="ward-btn pri" id="wapp-ok" style="margin-top:12px">متابعة</button>');
+            var okBtn = d.getElementById("wapp-ok");
+            if (okBtn) okBtn.onclick = closeDrawer;
+            refreshAllUI();
+          };
           var res = WD.resolveApproval(apId, btn.getAttribute("data-appgo"));
-          openDrawer("قرار رئيس الجناح", res.ok ? "تقييم القرار" : "مراجعة السلامة", "assets/avatars/a02.webp",
-            '<div class="ward-exp">' + (res.ok ? "✅ <b>قرار سليم 100٪!</b> " : "❌ <b>انتبه!</b> ") + esc(res.explain) + '</div>' +
-            '<button type="button" class="ward-btn pri" id="wapp-ok" style="margin-top:12px">متابعة</button>');
-          var okBtn = d.getElementById("wapp-ok");
-          if (okBtn) okBtn.onclick = closeDrawer;
-          refreshAllUI();
+          if (res && typeof res.then === "function") { btn.disabled = true; res.then(showApp2, function () { btn.disabled = false; }); return; }
+          showApp2(res);
         };
       }
     }

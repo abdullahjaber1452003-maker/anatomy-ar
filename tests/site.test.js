@@ -13,7 +13,16 @@ const FULL_DATA = {
   'assets/blanks-data.js': 'blanks-data.full.js',
   'assets/cases-data.js': 'cases-data.full.js',
   'assets/link-data.js': 'link-data.full.js',
-  'assets/reels-data.js': 'reels-data.full.js'
+  'assets/reels-data.js': 'reels-data.full.js',
+  'assets/lt-exams-quiz.js': 'lt-exams-quiz.full.js',
+  'assets/podcast-data.js': 'podcast-data.full.js',
+  'assets/ersim-data.js': 'ersim-data.full.js',
+  'assets/livecase-data.js': 'livecase-data.full.js',
+  'assets/erroom-data.js': 'erroom-data.full.js',
+  'assets/neuro-temp.js': 'neuro-temp.full.js',
+  'assets/learn-daily.js': 'learn-daily.full.js',
+  'assets/ward-data.js': 'ward-data.full.js',
+  'assets/trio.js': 'trio.full.js'
 };
 const read = f => {
   const fx = FULL_DATA[f] && path.join(FULL_DIR, FULL_DATA[f]);
@@ -178,7 +187,7 @@ test('friends + levels: page, nav link and account script on every page, Firebas
   for (const p of pages) {
     const h = read(p);
     assert.ok(h.includes('<a href="friends.html"'), p + ' nav links friends.html');
-    assert.strictEqual((h.match(/assets\/account\.js\?v=20261230f/g) || []).length, 1, p + ' account.js once with cache tag');
+    assert.strictEqual((h.match(/assets\/account\.js\?v=20261230g/g) || []).length, 1, p + ' account.js once with cache tag');
     assert.ok(!h.includes('gstatic.com/firebasejs'), p + ' Firebase loads only through assets/fb.js, never in page HTML');
   }
   const f = read('friends.html');
@@ -1213,7 +1222,7 @@ test('📝 مادة ← دروسها (Oct 26): every subject page has a whole-su
 test('🎮 games page (Oct 26, 6:04 PM): 3 games from the site\'s own quiz bank + drug cards, subject picker, points + 🔥, in nav/home/sitemap, no ads', () => {
   const g = read('games.html');
   for (const k of ['id="gpick"', 'data-g="match"', 'data-g="stage"', 'data-g="er"', 'data-live="1"', 'data-room="1"', 'data-mil="1"', 'id="garea"', 'id="wkch"']) assert.ok(g.includes(k), 'games.html ' + k);
-  for (const s of ['quiz-data.js', 'pharma-data.js', 'games.js', 'study.js', 'account.js', 'nav.js']) assert.ok(g.includes('assets/' + s + '?v=' + (s === 'nav.js' ? '20261229b' : (s === 'quiz-data.js' || s === 'games.js' || s === 'account.js') ? '20261230f' : s === 'study.js' ? '20261230d' : '20261221a')), 'games.html loads ' + s);
+  for (const s of ['quiz-data.js', 'pharma-data.js', 'games.js', 'study.js', 'account.js', 'nav.js']) assert.ok(g.includes('assets/' + s + '?v=' + (s === 'nav.js' ? '20261229b' : (s === 'games.js' || s === 'account.js') ? '20261230g' : s === 'quiz-data.js' ? '20261230f' : s === 'study.js' ? '20261230d' : '20261221a')), 'games.html loads ' + s);
   assert.ok(!/bauval|ads\.js|mtag\.js|class="adx/.test(g), 'no ad units inside the games page');
   const gj = read('assets/games.js'), sj = read('assets/study.js');
   assert.ok(!/bauval|adsbygoogle|adx|nap5k/.test(gj + sj), 'no ads in games / timer / challenge code');
@@ -1297,7 +1306,7 @@ test('✅ goals: ⏱️ one pomodoro + 🎮 ONE game (not all) required, 📖 ne
   // 📖 the lesson registry: on every page before account.js, every topic and every lesson listed, documented "added" field
   const lj = read('assets/lessons.js');
   assert.ok(lj.includes('HOW TO ADD A NEW LESSON') && lj.includes("added: 'YYYY-MM-DD'"), 'how to set added is documented');
-  for (const p of pages.concat(['admin.html', 'chat.html'])) { const h = read(p); assert.ok(/<script src="assets\/lessons\.js\?v=20261221a" defer><\/script>(<script src="assets\/hifz\.js\?v=20261221a" defer><\/script>(<script src="assets\/cover\.js\?v=20261221a" defer><\/script>)?)?(<script src="assets\/notes\.js\?v=20261221a" defer><\/script>(<script src="assets\/highlight\.js\?v=20261221a" defer><\/script>(<script src="assets\/name\.js\?v=20261221a" defer><\/script>)?)?)?<script src="assets\/account\.js\?v=20261230f"/.test(h), p + ' loads lessons.js (+ hifz.js) before account.js'); }
+  for (const p of pages.concat(['admin.html', 'chat.html'])) { const h = read(p); assert.ok(/<script src="assets\/lessons\.js\?v=20261221a" defer><\/script>(<script src="assets\/hifz\.js\?v=20261221a" defer><\/script>(<script src="assets\/cover\.js\?v=20261221a" defer><\/script>)?)?(<script src="assets\/notes\.js\?v=20261221a" defer><\/script>(<script src="assets\/highlight\.js\?v=20261221a" defer><\/script>(<script src="assets\/name\.js\?v=20261221a" defer><\/script>)?)?)?<script src="assets\/account\.js\?v=20261230g"/.test(h), p + ' loads lessons.js (+ hifz.js) before account.js'); }
   const w = {}; w.window = w; vm.createContext(w);
   for (const f of ['lessons.js', 'quiz-data.js', 'account.js']) vm.runInContext(read('assets/' + f), w);
   const L = w.NursinLessons, N = w.Nursin;
@@ -1338,7 +1347,7 @@ test('✅ goals: ⏱️ one pomodoro + 🎮 ONE game (not all) required, 📖 ne
 test('🪜 سلّم المراحل (Oct 26, 7:44 PM): 5 levels back to back, 4 quiz-bank questions each, 20→8 s, 3 ❤️, counts as a game, best level saved, no ads', () => {
   const gh = read('games.html'), gj = read('assets/games.js');
   assert.ok(gh.includes('data-g="stage"') && gh.includes('سلّم المراحل'), 'card on games.html');
-  assert.ok(gh.includes('assets/games.js?v=20261230f') && gh.includes('assets/quiz-data.js?v=20261230f'), 'fresh cache tag');
+  assert.ok(gh.includes('assets/games.js?v=20261230g') && gh.includes('assets/quiz-data.js?v=20261230f'), 'fresh cache tag');
   const gw = {}; for (const f of ['quiz-data.js', 'pharma-data.js', 'blanks-data.js', 'games.js']) new Function('window', read('assets/' + f))(gw);
   const NG = gw.NursinGames, S = NG.STAGE;
   assert.strictEqual(S.levels, 5, '5 levels'); assert.strictEqual(S.lives, 3, '3 lives'); assert.strictEqual(S.per, 4, '4 questions a level');
@@ -1355,7 +1364,7 @@ test('🪜 سلّم المراحل (Oct 26, 7:44 PM): 5 levels back to back, 4 q
 
 test('❌/✅ games (Oct 26, 9:05 PM): every game shows the correction right away and ends with «📋 أخطاءك» + «🎯 راجع أخطاءك» (no points)', () => {
   const gh = read('games.html'), gj = read('assets/games.js'), css = read('assets/style.css');
-  assert.ok(gh.includes('assets/games.js?v=20261230f') && gh.includes('assets/style.css?v=20261221a'), 'fresh cache tag');
+  assert.ok(gh.includes('assets/games.js?v=20261230g') && gh.includes('assets/style.css?v=20261221a'), 'fresh cache tag');
   assert.ok(gj.includes('❌ إنت اخترت: ') && gj.includes('✅ الصح: ') && gj.includes('كمّل ⬅️'), 'the correction line + «كمّل»');
   // each game's wrong branch records the mistake and shows the line
   const body = (name, nextName) => { const a = gj.indexOf('function ' + name + '('), b = gj.indexOf('function ' + nextName + '(', a + 1); assert.ok(a > 0 && b > a, name); return gj.slice(a, b); };
@@ -1398,7 +1407,7 @@ test('🔔 goal reminders (Oct 26, 9:56 PM): switch «ذكّرني بأهداف�
 
 test('🚑 ناوبة بالطوارئ (Oct 27): ER sim game on games.html, 7 cases from the réa notes, each step one best answer + an explanation', () => {
   const gh = read('games.html'), gj = read('assets/games.js'), dj = read('assets/ersim-data.js'), css = read('assets/style.css');
-  assert.ok(gh.includes('data-g="er"') && gh.includes('ناوبة بالطوارئ') && gh.includes('assets/ersim-data.js?v=20261221a') && gh.indexOf('ersim-data.js') < gh.indexOf('assets/games.js'), 'card + data script before games.js');
+  assert.ok(gh.includes('data-g="er"') && gh.includes('ناوبة بالطوارئ') && gh.includes('assets/ersim-data.js?v=20261230g') && gh.indexOf('ersim-data.js') < gh.indexOf('assets/games.js'), 'card + data script before games.js');
   assert.ok(gj.includes('function erGame(') && gj.includes('function erCase(') && gj.includes('g === "er" ? erGame') && gj.includes('finish("er", ok'), 'game wired through the shared finish() (points caps + 🎮 goal)');
   const body = gj.slice(gj.indexOf('function erCase('), gj.indexOf('w.NursinGames ='));
   assert.ok(body.includes('addMiss(') && body.includes('fbLine(') && body.includes('paintBar(-1)') && body.includes('paintBar(1)'), 'correction + status bar reacts');
@@ -1425,7 +1434,7 @@ test('🚑 ناوبة بالطوارئ (Oct 27): ER sim game on games.html, 7 ca
 
 test('🚑 ER sim v2 (Oct 27, 10:17 AM): realistic scenes + game HUD, tap spots open the same steps, each case has dialogue lines from its own data', () => {
   const gh = read('games.html'), gj = read('assets/games.js'), sj = read('assets/ersim-scene.js'), css = read('assets/style.css'), cr = read('credits.html');
-  assert.ok(gh.includes('assets/ersim-scene.js?v=20261221a') && gh.indexOf('ersim-scene.js') < gh.indexOf('assets/games.js'), 'scene script before games.js');
+  assert.ok(gh.includes('assets/ersim-scene.js?v=20261230g') && gh.indexOf('ersim-scene.js') < gh.indexOf('assets/games.js'), 'scene script before games.js');
   for (const k of ['a', 'b', 'c', 'd']) {
     const f = path.join(SITE, 'assets/er-scene-' + k + '.webp'), b = fs.readFileSync(f);
     assert.ok(b.slice(0, 4).toString() === 'RIFF' && b.slice(8, 12).toString() === 'WEBP' && b.length <= 150 * 1024, 'scene ' + k + ' webp ≤150 KB');
@@ -4201,7 +4210,7 @@ test('🏥 غرفة الطوارئ: wiring — first big card on games.html, ré
   assert.ok(grid.indexOf('data-room="1"') > -1 && grid.indexOf('data-room="1"') < grid.indexOf('data-g="match"'), 'room card first in the list');
   assert.ok(gh.includes('غرفة الطوارئ — امشِ لعند المريض') && gh.includes('🏥'), 'card text');
   assert.ok(gh.includes('data-g="er"'), 'old 🚑 modes still reachable');
-  for (const f of ['assets/erroom-data.js', 'assets/erroom.js']) assert.ok(gh.includes(f + '?v=20261221a'), f + ' with cache tag');
+  for (const f of ['assets/erroom-data.js', 'assets/erroom.js']) assert.ok(gh.includes(f + '?v=20261230g'), f + ' with cache tag');
   assert.ok(gh.includes('assets/erroom.css?v=20261221a') && gh.indexOf('erroom-data.js') < gh.indexOf('assets/erroom.js'), 'css + data before engine');
   assert.ok(rh.includes('href="games.html#room"') && rh.includes('غرفة الطوارئ — امشِ لعند المريض') && rh.includes('Salle d\'urgence'), 'réa subject page entry (ar + fr)');
   for (const s of [js, css, dj]) assert.ok(!/bauval|adsbygoogle|ads\.js|class="adx|mtag/.test(s), 'no ads in the ER room');
@@ -4667,8 +4676,8 @@ test('#176 28t live pushes: new case once a day, 📉/📈 only on real changes,
 });
 test('#177 28t live wiring: home card above «🧭 مسار اليوم», games card + #live, «الكل» → 🧠, preview until the rules are published, no ads, tag t', () => {
   const hj = read('assets/home.js'); assert.ok(hj.includes('<div class="hztop"></div>') && hj.indexOf('<section class="hzpath" id="path" aria-labelledby="hzpathh">') > -1 && hj.indexOf('class="hzxplw"') > hj.indexOf('<section class="hzpath"') && hj.indexOf('class="hzlivew"') > hj.indexOf('<section class="hzpath"'), 'Dec 29: the path is first; the exploratory cards (🏥/لايف/برو) sit below it');
-  const ih = read('index.html'); assert.ok(ih.includes('assets/livecase.css?v=20261221a') && ih.includes('assets/livecase.js?v=20261221a'));
-  const gh = read('games.html'); assert.ok(gh.indexOf('livecase.js?v=20261221a') > gh.indexOf('erroom.js?v=20261221a') && gh.indexOf('livecase-room.js?v=20261221a') > gh.indexOf('livecase.js?v=20261221a'), 'after the solo room (stations + paths)');
+  const ih = read('index.html'); assert.ok(ih.includes('assets/livecase.css?v=20261221a') && ih.includes('assets/livecase.js?v=20261230g'));
+  const gh = read('games.html'); assert.ok(gh.indexOf('livecase.js?v=20261230g') > gh.indexOf('erroom.js?v=20261230g') && gh.indexOf('livecase-room.js?v=20261230g') > gh.indexOf('livecase.js?v=20261230g'), 'after the solo room (stations + paths)');
   assert.ok(/data-live="1"/.test(gh) && gh.indexOf('data-live="1"') < gh.indexOf('data-room="1"'), 'games card first');
   assert.ok(read('assets/ui.js').includes('["live.html", "🔴", "تحدّي لايف", "Défi live"]'), '«الكل» → ☀️ اليوم');
   assert.ok(read('assets/nav.js').includes('row(["games.html#live", "🔴", "حالة لايف"'), '☰ too');
@@ -4790,7 +4799,7 @@ test('👥 28u wiring: presence only in the shared room (signed in + rules v22),
   assert.ok(rj.includes('"✋ " + LP.names(on[k], FR())') && rj.includes('<p class="lcr-pbed" hidden></p>') && rj.includes('✋ {n} عم يشتغل عهالتخت هلّق'), '✋ over the bed + a soft hint in the sheet (the transaction stays the guard)');
   assert.ok(lj.includes('"🩺 حالة اليوم السريرية"') && lj.includes('"🩺 Cas clinique du jour"') && !lj.includes('homeCount') && pj.includes('function homeCount(fn)'), 'home card is the study-first case card (28ba6d0); room peers stay in livepres');
   assert.ok(css.includes('.lcr-ppl{') && css.includes('html[data-theme="night"] .lcr-ppl') && css.includes('.lcr-ptoast.on') && css.includes('html[data-theme="night"] .lcr-pbed'), 'light + dark');
-  for (const p of ['index.html', 'games.html']) { const h = read(p); assert.ok(h.indexOf('assets/livepres.js?v=20261221a') > h.indexOf('assets/livecase.js?v=20261221a'), p + ' loads livepres.js after the engine'); }
+  for (const p of ['index.html', 'games.html']) { const h = read(p); assert.ok(h.indexOf('assets/livepres.js?v=20261221a') > h.indexOf('assets/livecase.js?v=20261230g'), p + ' loads livepres.js after the engine'); }
   const gh = read('games.html'); assert.ok(gh.indexOf('livepres.js') < gh.indexOf('livecase-room.js'), 'before the room');
   assert.ok(!/adsbygoogle|bauval|adx|ad-slot/.test(pj + rj), 'no ads in the game');
 });
@@ -5339,7 +5348,7 @@ test('#208 28z 🏥 the floor: one continuous hospital (🧠 · 🫀 · 🚑 + t
   assert.ok(rj.includes('C.opts(DK(), st.cs, x.p, f)') && rj.includes('C.clue(DK(), st, k)') && rj.includes('L.cool(ckey(x.k)'), 'each department answers with its own bank (same choices as the check)');
   for (const k of ['hosp', 'walk', 'sirenT', 'sirenGo', 'noAmb', 'bed2Empty', 'sndOn', 'welcome', 'ambDone', 'inDep']) assert.ok(new RegExp(k + ': \\{ ar: "[^"]+", fr: "[^"]+"').test(rj), k + ' AR+FR');
   assert.ok(!/adsbygoogle|data-ad-slot|bauval|adsterra|monetag/i.test(rj + css + lj + read('assets/livepres.js')), 'no ads on the hospital');
-  assert.ok(lj.includes('setDep: setDep, stateOf: stateOf, hospital: hospital') && lj.includes('var V = "20261031g"'), 'engine API + tag z');
+  assert.ok(lj.includes('setDep: setDep, stateOf: stateOf, hospital: hospital') && lj.includes('var V = "20261230g"'), 'engine API + tag z');
   assert.ok(read('games.html').includes('🏥 المستشفى · حالة لايف'), 'games card');
 });
 test('#209 28z 🏠 home card «🏥 المستشفى»: each department\'s case + patients, the last ambulance, never the exact time of the next one', () => {
@@ -9181,7 +9190,7 @@ test('#415 31f 📖 where he stopped (nursin_learn_v1), path steps that send him
   const lp = Ln.partOf('quality.html#q2-p3'); assert.ok(lp && lp.p === 3 && lp.s === 'quality'); assert.ok(Ln.partOf('rea.html#r1-p2').p === 2); assert.ok(Ln.partOf('quality.html#q1'));
   const pg = read('learn.html');
   assert.ok(!/adsbygoogle|ca-pub-|adsterra|class="adx|ad-slot/i.test(pg), 'no ads on learn.html');
-  assert.ok(pg.includes('<section id="ln-app"') && pg.indexOf('<script src="assets/partq-data.js?v=20261221a"') < pg.indexOf('<script src="assets/learn.js?v=20261230f"') && pg.indexOf('<script src="assets/quiz-data.js') < pg.indexOf('<script src="assets/learn.js'), 'bank + part map before learn.js');
+  assert.ok(pg.includes('<section id="ln-app"') && pg.indexOf('<script src="assets/partq-data.js?v=20261221a"') < pg.indexOf('<script src="assets/learn.js?v=20261230g"') && pg.indexOf('<script src="assets/quiz-data.js') < pg.indexOf('<script src="assets/learn.js'), 'bank + part map before learn.js');
   const lj = read('assets/learn.js'); assert.ok(lj.includes('"?embed=1&learn=1"') && lj.includes('target="_top">📄 '), 'the lesson read in a hidden frame without ads; «📄 افتح الدرس كامل»');
   assert.ok(read('assets/theme.js').includes('html.nzemb .hznav,html.nzemb .dsnudge{display:none!important}'), 'inside the sheet: no floating nav over «التالي», no 💬 nudge');
   assert.ok(read('assets/discuss.js').includes('pg === "learn.html") return;'), 'no 💬 nudge on learn.html');
@@ -9493,6 +9502,37 @@ test('v25-SEC points anti-cheat: one-time quiz session + server-verified challen
   assert.ok(rawB.BLANKS.length >= 50 && rawB.BLANKS.every(b => !('a' in b) && !('alts' in b)), 'typed blanks are sanitized');
   for (const f of ['assets/quiz-data.js', 'assets/link-data.js', 'assets/cases-data.js', 'assets/blanks-data.js', 'assets/why-data.js', 'assets/reels-data.js'])
     assert.ok(!/"(a|x|why|alts)":/.test(rawRead(f)), f + ' has no answer keys in the deployed file');
+  // the rest of the quiz/simulation banks moved to the worker too: deployed files keep prompts/options only
+  const vmRaw = require('node:vm');
+  const rawCtx = f => {
+    const doc = { readyState: 'loading', addEventListener() {}, getElementById() { return null; }, querySelector() { return null; }, querySelectorAll() { return []; },
+      createElement() { return { style: {}, setAttribute() {}, getAttribute() { return null; }, appendChild() {}, classList: { add() {}, remove() {}, toggle() {} } }; },
+      body: { appendChild() {}, insertBefore() {} }, head: { appendChild() {} }, documentElement: { appendChild() {} }, title: '' };
+    const c = { document: doc, localStorage: { getItem() { return null; }, setItem() {}, removeItem() {} }, setTimeout() { return 0; }, clearTimeout() {}, console: { log() {}, warn() {}, error() {} }, Lang: null };
+    c.window = c; c.self = c; vmRaw.createContext(c); vmRaw.runInContext(rawRead(f), c, { timeout: 3000 }); return c;
+  };
+  const ltRaw = rawCtx('assets/lt-exams-quiz.js').LT_EXAMS_QUIZ, ltQs = Object.values(ltRaw).flatMap(ex => ex.qs || []);
+  assert.ok(ltQs.length >= 100 && ltQs.every(q => q.id && !('a' in q) && !('x' in q) && !('why' in q) && !('alts' in q)), 'LT exam questions are sanitized');
+  const podRaw = rawCtx('assets/podcast-data.js').NPODCAST, podQs = podRaw.filter(e => e.quiz).map(e => e.quiz);
+  assert.ok(podQs.length >= 10 && podQs.every(q => q.id && !('a' in q) && !('x' in q) && !('why' in q) && !('alts' in q)), 'podcast quiz questions are sanitized');
+  const esRaw = rawCtx('assets/ersim-data.js').ERSIM, esSteps = esRaw.flatMap(c => c.steps);
+  assert.ok(esSteps.length >= 30 && esSteps.every(s => s.id && 'spot' in s && !('a' in s) && !('x' in s) && !('why' in s) && !('alts' in s)), 'ER sim steps are sanitized');
+  const lcRaw = rawCtx('assets/livecase-data.js').LIVECASE, lcQs = lcRaw.fam.concat(lcRaw.inc);
+  assert.ok(lcRaw.fam.length >= 30 && lcRaw.inc.length >= 10 && lcQs.every(q => q.id && !('a' in q) && !('x' in q) && !('why' in q) && !('alts' in q)), 'livecase family/incident questions are sanitized');
+  const rmRaw = rawCtx('assets/erroom-data.js').ERROOM, rmQs = rmRaw.cases.flatMap(c => c.steps.filter(s => s.q).map(s => s.q));
+  assert.ok(rmQs.length >= 2 && rmQs.every(q => q.qid && !('a' in q) && !('x' in q) && !('why' in q) && !('alts' in q)), 'ER room embedded questions are sanitized');
+  const ntRaw = JSON.parse(rawRead('assets/neuro-temp.js').match(/var RAW = (\[[^\n]*\]);/)[1]), ntQs = ntRaw.flatMap(l => l.qs || []);
+  assert.ok(ntQs.length >= 50 && ntQs.every(q => q.id && !('a' in q) && !('x' in q) && !('why' in q) && !('alts' in q)), 'neuro temp questions are sanitized');
+  const ldBank = JSON.parse(rawRead('assets/learn-daily.js').match(/var BANK = (\{[^\n]*\});/)[1]), ldQs = Object.values(ldBank).flat();
+  assert.ok(ldQs.length >= 9 && ldQs.every(q => q.id && !('a' in q) && !('kw' in q) && !('verdict' in q) && !('rule' in q)), 'daily challenge answers are sanitized');
+  const wdRaw = rawCtx('assets/ward-data.js').NursinWardData, wdReportQs = wdRaw.SHIFTS.flatMap(s => s.reports.map(r => r.q));
+  assert.ok(wdReportQs.length >= 15 && wdReportQs.every(q => q.qid && !('a' in q) && !('x' in q) && !('why' in q) && !('alts' in q)), 'ward report questions are sanitized');
+  assert.ok(wdRaw.SHIFTS.every(s => s.approvals.every(ap => ap.id && !('correctAction' in ap) && !('explain' in ap) && !('why' in ap))), 'ward approvals are sanitized');
+  assert.ok(wdRaw.BEDS.every(b => b.qid && !('a' in b) && !('why' in b) && !('alts' in b) && b.orderTrap && b.orderTrap.qid && !('isSafe' in b.orderTrap) && !('explain' in b.orderTrap) && !('a' in b.orderTrap) && !('x' in b.orderTrap)), 'ward beds/traps are sanitized');
+  assert.ok(wdRaw.PHARMA_ALERTS.every(p => p.id && !('a' in p) && !('x' in p) && !('why' in p)), 'ward pharma alerts are sanitized');
+  const trRaw = rawCtx('assets/trio.js').NursinTrio, trQs = trRaw.TOPICS.flatMap(t => t.qs || []);
+  assert.ok(trQs.length >= 5 && trQs.every(q => q.id && !('a' in q) && !('x' in q) && !('why' in q) && !('alts' in q)), 'trio topic questions are sanitized');
+  assert.ok(rawRead('assets/account.js').includes('N.checkAnswer=function(qid,pick)') && rawRead('assets/erroom.js').includes('NN.checkAnswer(s.q.qid, i)') && rawRead('assets/neuro-temp.js').includes('function ntCheck(') && rawRead('assets/livecase-room.js').includes('function lcCheck('), 'clients check through the worker');
   assert.ok(ac.includes('N.checkAnswer=function(qid,pick)') && ac.includes('N.grade=function(q,pick)'), 'client grades through the worker');
 });
 

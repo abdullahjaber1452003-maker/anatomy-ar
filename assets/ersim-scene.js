@@ -30,6 +30,7 @@
 
   // which spot a step happens at — read from the step's own words (question + right answer); no content added
   function spot(st) {
+    if (st && st.spot && SPOTS[st.spot]) return st.spot;
     var q = String(st.q || ""), r = String((st.o || [])[st.a] || ""), qr = q + " " + r;
     if (/pH|HCO3|PaCO2|غازات|compensée/i.test(q)) return "lab";
     if (/ECG/.test(q)) return "mon";

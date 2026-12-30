@@ -402,12 +402,36 @@
     paused = true;
     openSheet('<div class="err-q"><p class="err-gh">' + u("qH") + "</p><p><b>" + esc(T(Q.ask)) + '</b></p><div class="err-acts">' + Q.o.map(function (o, i) { return '<button type="button" class="err-act" data-qa="' + i + '" data-qid="' + id + '">' + esc(T(o)) + "</button>"; }).join("") + "</div></div>", true);
   }
-  function qAnswer(b) {
-    var id = b.getAttribute("data-qid"), i = +b.getAttribute("data-qa"), r = answer(st, id, i); if (!r) return;
-    var s = stepOf(st.c, id);
+  function qErr(b) {
+    var qd = b.parentNode && b.parentNode.parentNode; if (!qd) return;
+    var e0 = qd.querySelector(".err-qe");
+    if (!e0) { e0 = d.createElement("p"); e0.className = "err-qe small"; qd.appendChild(e0); }
+    e0.textContent = "⚠️ ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.";
+  }
+  function qShow(b, id, i, s) {
+    var r = answer(st, id, i); if (!r) return;
     [].forEach.call(ov.querySelectorAll("[data-qa]"), function (x) { var k = +x.getAttribute("data-qa"); x.disabled = true; if (k === s.q.a) x.classList.add("ok"); else if (k === i) x.classList.add("bad"); });
+    var e0 = (b.parentNode && b.parentNode.parentNode && b.parentNode.parentNode.querySelector(".err-qe")); if (e0) e0.parentNode.removeChild(e0);
     b.parentNode.insertAdjacentHTML("afterend", '<p class="err-qr ' + (r.ok ? "ok" : "bad") + '"><b>' + (r.ok ? u("right") : u("wrongQ")) + "</b> " + esc(r.x) + '</p><button type="button" class="btn on err-go" data-go="1">' + u("cont") + "</button>");
     task();
+  }
+  function qAnswer(b) {
+    var id = b.getAttribute("data-qid"), i = +b.getAttribute("data-qa");
+    if (!st || !st.c) return;
+    var s = stepOf(st.c, id); if (!s || !s.q || st.q[id] != null) return;
+    if (s.q.a != null) return qShow(b, id, i, s);
+    if (ov && ov._qb) return;
+    var NN = w.Nursin;
+    if (!NN || typeof NN.checkAnswer !== "function") return qErr(b);
+    ov._qb = 1;
+    NN.checkAnswer(s.q.qid, i).then(function (r) {
+      ov._qb = 0;
+      if (!r || r.a == null) return qErr(b);
+      s.q.a = r.a;
+      if (r.x != null) s.q.x = r.x;
+      if (r.why != null) s.q.why = r.why;
+      qShow(b, id, i, s);
+    }, function () { ov._qb = 0; qErr(b); });
   }
   function doHint() {
     if (!st || phase !== "play") return; var h = hint(st);

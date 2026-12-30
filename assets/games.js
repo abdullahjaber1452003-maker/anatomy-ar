@@ -526,6 +526,15 @@
      end = «📋 أخطاءك» + «🎯 راجع أخطاءك». No ads in here. ---- */
   var ER = { secs: [0, 0, 40, 25], hp0: 55, up: 15, down: 20 };
   function erCases() { return w.ERSIM || []; }
+  function erCheck(st, pick, cb, err) {
+    if (!st || st.a != null) { cb(); return; }
+    var N = w.Nursin;
+    if (!N || typeof N.checkAnswer !== "function" || !st.id) { if (err) err(); return; }
+    Promise.resolve().then(function () { return N.checkAnswer(st.id, pick); }).then(function (r) {
+      if (r) { if (r.a != null) st.a = r.a; if (r.x != null) st.x = r.x; if (r.why) st.why = r.why; }
+      cb();
+    }, function () { if (err) err(); });
+  }
   function erSteps(c, l) { return (c.steps || []).filter(function (s) { return (s.lv || 1) <= (l || lv); }); }
   function fr(s) {   // escape, and keep French/medical runs left-to-right inside the Arabic line
     return String(s == null ? "" : s).split(/([A-Za-zÀ-ÿŒœ][A-Za-zÀ-ÿŒœ0-9+\-'’ .\/]*[A-Za-zÀ-ÿŒœ0-9+\-]|[A-Za-zÀ-ÿŒœ])/).map(function (p, k) { return k % 2 ? '<bdi dir="ltr" lang="fr">' + esc(p) + "</bdi>" : esc(p); }).join("");
@@ -574,7 +583,15 @@
         box.querySelector("#eopts").addEventListener("click", function (e) { var b = e.target.closest && e.target.closest("[data-eo]"); if (b) ans(+b.getAttribute("data-eo"), s0, idxs[qi]); });
       }
       function ans(k, s0, si) {
-        if (lock) return; lock = true; var good = k === s0.a, right = fr(s0.o[s0.a]), bx = box.querySelector("#eopts");
+        if (lock) return; lock = true;
+        if (s0.a == null) {
+          erCheck(s0, k, function () { lock = false; if (s0.a != null) ans(k, s0, si); }, function () {
+            lock = false; var e0 = box.querySelector(".erchkerr");
+            if (!e0) { var op0 = box.querySelector("#eopts"); if (op0) op0.insertAdjacentHTML("afterend", '<p class="small sfb erchkerr">ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.</p>'); }
+          });
+          return;
+        }
+        var good = k === s0.a, right = fr(s0.o[s0.a]), bx = box.querySelector("#eopts");
         [].forEach.call(box.querySelectorAll("[data-eo]"), function (b) { var kk = +b.getAttribute("data-eo"); b.disabled = true; if (kk === s0.a) b.classList.add("ok"); else if (kk === k) b.classList.add("bad"); });
         if (good) { okN++; bx.insertAdjacentHTML("afterend", '<div class="gfb erok" role="status"><p>✅ صح!</p><p class="small">💡 ' + fr(s0.x) + '</p><div class="sbtns"><button class="btn on gkm" type="button">كمّل ⬅️</button></div></div>'); }
         else {
@@ -651,7 +668,16 @@
     }
     function answer(k) {
       if (lock || !d.getElementById("eopts")) return; lock = true; clearInterval(timer);
-      var st = steps[si], good = k === st.a, right = fr(st.o[st.a]);
+      var st = steps[si];
+      if (st.a == null) {
+        erCheck(st, k, function () { lock = false; if (st.a != null) answer(k); }, function () {
+          lock = false; var e0 = R.querySelector(".erchkerr");
+          if (!e0) { var op0 = R.querySelector("#eopts"); if (op0) op0.insertAdjacentHTML("afterend", '<p class="small sfb erchkerr">ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.</p>'); }
+        });
+        return;
+      }
+      if (st.a == null) { lock = false; return; }
+      var good = k === st.a, right = fr(st.o[st.a]);
       [].forEach.call(R.querySelectorAll("[data-eo]"), function (b) { var kk = +b.getAttribute("data-eo"); b.disabled = true; if (kk === st.a) b.classList.add("ok"); else if (kk === k) b.classList.add("bad"); });
       var next = function () { if (!d.getElementById("eopts")) return; si++; if (si < steps.length) { if (S) S.next(); return ask(); } done(); };
       var box = R.querySelector("#eopts");

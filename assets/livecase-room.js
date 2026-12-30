@@ -2126,16 +2126,45 @@
     var L0 = B.filter(function (q0) { return (q0.dk || []).indexOf(dk === "x" ? "er" : dk) > -1; }); if (!L0.length) L0 = B;
     var q0 = L0[C.hash(dayId() + dk + x.k + T(x.p.nm)) % L0.length]; return q0; }
   function famDue(x, dk) { var q0 = famOf(x, dk); if (!q0) return null; var R0 = routLoad(), key = dayId() + dk + x.k; if (R0.fa[key] || rOf(x, dk).fa) return null; return q0; }
+  function lcWhy(q0, an) { return q0.x != null ? q0.x : (q0.why != null ? q0.why : (an && an.why != null ? an.why : null)); }
+  function lcHydrate(q0, cb) {
+    if (!q0 || q0.a != null || q0._hyd) return; var N = w.Nursin; if (!N || typeof N.checkAnswer !== "function") return;
+    q0._hyd = 1;
+    N.checkAnswer(q0.id, -1).then(function (r) {
+      q0._hyd = 0;
+      if (r && r.a != null) { q0.a = r.a; if (r.x != null) q0.x = r.x; if (r.why != null) q0.why = r.why; if (cb) cb(); }
+    }, function () { q0._hyd = 0; });
+  }
+  function lcCheck(q0, pick, cb, err) {
+    var N = w.Nursin;
+    if (!N || typeof N.checkAnswer !== "function") { if (err) err(); return; }
+    N.checkAnswer(q0.id, pick).then(function (r) {
+      if (!r || r.a == null) { if (err) err(); return; }
+      q0.a = r.a; if (r.x != null) q0.x = r.x; if (r.why != null) q0.why = r.why;
+      cb(r);
+    }, function () { if (err) err(); });
+  }
   function famHtml(k) {
     var x = X(k), dk = L.dep(), q0 = famOf(x, dk); if (!q0) return head("👨‍👩‍👦"); var R0 = routLoad(), key = dayId() + dk + k, an = R0.fa[key];
+    if (q0.a == null) lcHydrate(q0, sheetPaint);
+    var wq = lcWhy(q0, an);
     var h = head("👨‍👩‍👦 " + esc(T(q0.who) + " " + u("famOf", { n: nm(x).split(" ")[0] })), esc(depName(dk))) + '<p class="lcr-say">💬 «' + esc(T(q0.q)) + '»</p><div class="lcr-acts lcr-wl">';
     h += q0.o.map(function (op, j) { var cls = an == null ? "" : j === q0.a ? " done" : j === an.j ? " bad" : " off"; return '<button type="button" class="lcr-act' + cls + '" data-lcfam="' + k + "." + j + '"' + (an != null ? " disabled" : "") + ">" + esc(T(op)) + "</button>"; }).join("") + "</div>";
-    if (an != null) h += '<p class="small">' + (an.j === q0.a ? "✅ " : "💡 ") + esc(T(q0.why)) + "</p>";
+    if (an != null && wq != null) h += '<p class="small">' + (an.j === q0.a ? "✅ " : "💡 ") + esc(T(wq)) + "</p>";
     return h + '<p class="small lcr-src">' + (q0.gen ? "🌐 " : "📘 ") + esc(T(q0.src)) + (q0.href ? ' · <a href="' + esc(q0.href) + '">' + (FR() ? "📖 la leçon" : "📖 الدرس") + "</a>" : "") + "</p>";
   }
-  function famAns(v) { var p = v.split("."), k = p[0], j = +p[1], x = X(k), dk = L.dep(), q0 = famOf(x, dk); if (!q0) return; var R0 = routLoad(), key = dayId() + dk + k; if (R0.fa[key]) return;
-    R0.fa[key] = { j: j, t: Date.now() }; routSave(); sheetPaint();
-    if (j === q0.a) bz(k, "fa", dk, function (r) { say("good", u("famOk") + (r.k === "ok" ? bzPay(r) : ""), T(q0.why)); }); else say("neutral", u("famNo"), T(q0.why)); }
+  var famBusy = {};
+  function famAns(v) { var p = v.split("."), k = p[0], j = +p[1], x = X(k), dk = L.dep(), q0 = famOf(x, dk); if (!q0) return; var R0 = routLoad(), key = dayId() + dk + k; if (R0.fa[key] || famBusy[key]) return;
+    var done = function () {
+      delete famBusy[key];
+      var wq = lcWhy(q0, null);
+      R0.fa[key] = { j: j, t: Date.now(), a: q0.a, why: wq }; routSave(); sheetPaint();
+      if (j === q0.a) bz(k, "fa", dk, function (r) { say("good", u("famOk") + (r.k === "ok" ? bzPay(r) : ""), T(wq)); }); else say("neutral", u("famNo"), T(wq));
+    };
+    if (q0.a != null) return done();
+    famBusy[key] = 1;
+    lcCheck(q0, j, done, function () { delete famBusy[key]; say("neutral", "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة."); });
+  }
 
   // ⚠️ the incident report (fiche d'événement indésirable) after HIS harmful act on a patient — from the quality + law lessons: +30 when filled right
   var incSel = {};
@@ -2150,15 +2179,25 @@
     var h = head("⚠️ " + esc(u("incT")), esc(nm(x) + " · " + depName(dk))) + '<p class="small">' + esc(u("incWhat")) + "</p>";
     if (e0) h += '<div class="lcr-pover lost"><b>' + esc(L.actName(e0.a)) + " · " + fmtT(e0.t) + "</b><small>" + esc(u("incFact")) + "</small></div>";
     if (rOf(x, dk).inc) return h + '<div class="lcr-pover ok"><b>' + esc(u("incDone")) + "</b></div>";
-    Q.forEach(function (q0, i) { var an = s[i]; h += '<div class="lcr-fld' + (an != null ? " done" : "") + '"><div class="lcr-fl"><b>' + (i + 1) + ". " + esc(T(q0.q)) + '</b></div><div class="lcr-acts">' +
+    Q.forEach(function (q0) { if (q0.a == null) lcHydrate(q0, sheetPaint); });
+    Q.forEach(function (q0, i) { var an = s[i], wq = lcWhy(q0, null); h += '<div class="lcr-fld' + (an != null ? " done" : "") + '"><div class="lcr-fl"><b>' + (i + 1) + ". " + esc(T(q0.q)) + '</b></div><div class="lcr-acts">' +
       q0.o.map(function (op, j) { var cls = an == null ? "" : j === q0.a ? " done" : j === an ? " bad" : " off"; return '<button type="button" class="lcr-act' + cls + '" data-lcinc="' + k + "." + i + "." + j + '"' + (an != null ? " disabled" : "") + ">" + esc(T(op)) + "</button>"; }).join("") + "</div>" +
-      (an != null ? '<p class="small">' + esc(T(q0.why)) + ' <a href="' + esc(q0.href || "quality.html") + '">📖</a></p>' : "") + "</div>"; });
+      (an != null && wq != null ? '<p class="small">' + esc(T(wq)) + ' <a href="' + esc(q0.href || "quality.html") + '">📖</a></p>' : "") + "</div>"; });
     if (Q.length && Q.every(function (q0, i) { return s[i] != null; })) { var n = Q.filter(function (q0, i) { return s[i] === q0.a; }).length;
       h += '<div class="lcr-acts"><button type="button" class="lcr-btn on lcr-hit" data-lcincgo="' + k + '">' + esc(n >= 2 ? u("incSend") : u("incRetry")) + "</button></div>"; }
     return h + '<p class="small lcr-src">📘 ' + esc(u("incSrc")) + ' · <a href="quality.html">' + (FR() ? "Qualité" : "الجودة") + '</a> · <a href="law.html">' + (FR() ? "Législation" : "القانون") + "</a></p>";
   }
-  function incAns(v) { var p = v.split("."), k = p[0], s = incSel[k] || (incSel[k] = {}); if (s[+p[1]] != null) return; s[+p[1]] = +p[2]; sheetPaint(); }
-  function incGo(k) { var Q = incQs(k), s = incSel[k] || {}, n = Q.filter(function (q0, i) { return s[i] === q0.a; }).length;
+  var incBusy = {};
+  function incAns(v) { var p = v.split("."), k = p[0], i = +p[1], j = +p[2], s = incSel[k] || (incSel[k] = {}); if (s[i] != null || incBusy[k + "." + i]) return;
+    var Q = incQs(k), q0 = Q[i]; if (!q0) return;
+    var done = function () { delete incBusy[k + "." + i]; s[i] = j; sheetPaint(); };
+    if (q0.a != null) return done();
+    incBusy[k + "." + i] = 1;
+    lcCheck(q0, j, done, function () { delete incBusy[k + "." + i]; say("neutral", "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة."); });
+  }
+  function incGo(k) { var Q = incQs(k), s = incSel[k] || {}; var need = Q.filter(function (q0) { return q0.a == null; });
+    if (need.length) { need.forEach(function (q0) { lcHydrate(q0, sheetPaint); }); return; }
+    var n = Q.filter(function (q0, i) { return s[i] === q0.a; }).length;
     if (n < 2) { incSel[k] = {}; sheetPaint(); return say("neutral", u("incAgain")); }
     bz(k, "in", null, function (r) { if (r.k === "ok") say("good", u("incOk") + bzPay(r), u("incWhy")); else say("ord", u("retry")); sheetPaint(); }); }
 

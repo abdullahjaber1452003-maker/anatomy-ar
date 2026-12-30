@@ -24,6 +24,8 @@
     ans: {},
     mPick: [],
     retryQs: null,
+    busy: false,
+    err: "",
     showCase: false
   };
 
@@ -87,7 +89,17 @@
   }
 
   function isMulti(q) { return !!(q && (Array.isArray(q.a) || q.multi)); }
-  function ansArr(q) { return Array.isArray(q.a) ? q.a.slice().sort(function (a, b) { return a - b; }) : [q.a]; }
+  function ansArr(q) { return Array.isArray(q.a) ? q.a.slice().sort(function (a, b) { return a - b; }) : (q.a == null ? [] : [q.a]); }
+  function hydrateQs(qs, cb) {
+    var N = w.Nursin, todo = (qs || []).filter(function (q) { return q && q.id && q.a == null; });
+    if (!todo.length || !N || typeof N.checkAnswer !== "function") { if (cb) cb(); return; }
+    var left = todo.length;
+    todo.forEach(function (q) {
+      Promise.resolve().then(function () { return N.checkAnswer(q.id, -1); }).then(function (r) {
+        if (r) { if (r.a != null) q.a = r.a; if (r.x != null) q.x = r.x; if (r.why) q.why = r.why; }
+      }, function () {}).then(function () { if (--left === 0 && cb) cb(); });
+    });
+  }
   function isOk(q, k) {
     if (!isMulti(q)) return k === q.a;
     if (!Array.isArray(k)) return false;
@@ -155,7 +167,7 @@
     (ex.qs || []).forEach(function (q, idx) {
       var ansTxt = ansArr(q).map(function (i) { return q.o[i]; }).join(" + ");
       lines.push((idx + 1) + ") " + q.q);
-      lines.push("   ✅ الجواب الصح: " + ansTxt);
+      lines.push("   ✅ الجواب الصح: " + (ansTxt || "—"));
       if (q.x) lines.push("   💡 الشرح: " + q.x);
     });
     if (ex.caseStudy) {
@@ -169,12 +181,23 @@
     return lines.join("\n");
   }
 
-  function solveExam(root, item, forceFull) {
+  function solveExam(root, item, forceFull, triedHydrate) {
     var cache = lsGet(SOL_K) || {}, key = item.file;
     st.solId = key;
     var DOCS = w.LT_EXAMS_DOCS || {}, docObj = DOCS[key] || null;
     var examText = docObj ? (docObj.ar || docObj.full || "").slice(0, 11500) : "";
     var built = matchBuiltInQuiz(item);
+    if (!forceFull && built && !triedHydrate) {
+      var need = (built.qs || []).some(function (q) { return q && q.id && q.a == null; });
+      if (need) {
+        st.solBusy = true; render(root);
+        hydrateQs(built.qs, function () {
+          st.solBusy = false;
+          solveExam(root, item, forceFull, true);
+        });
+        return;
+      }
+    }
     if (!forceFull && built && (!examText || built.caseStudy)) {
       cache[key] = formatBuiltInSolution(built);
       lsSet(SOL_K, cache);
@@ -335,6 +358,7 @@
         (multi ? '<p style="display:inline-block;margin:0 0 6px;padding:3px 9px;border-radius:999px;background:rgba(15,118,110,.12);color:#0f766e;font-size:12px;font-weight:700">☑️ اختار كل الإجابات الصح (أكثر من خيار)</p>' : '') +
         '<p style="font-size:16px;font-weight:700;line-height:1.65;margin:4px 0 8px">' + esc(q.q) +
         ((w.speechSynthesis && w.SpeechSynthesisUtterance) ? ' <button type="button" class="btn sm" data-ltsay="q">🔊 اسمع</button>' : '') + '</p>' +
+        '<p class="small" style="color:#b91c1c;margin:6px 0"' + (st.err && picked == null ? '' : ' hidden') + '>' + esc(st.err || "") + '</p>' +
         opts + subBtn + fb;
     }
 
@@ -490,11 +514,11 @@
         st.qYear = b.getAttribute("data-ltqy");
         var ks = keysForYear(st.qYear);
         st.qKey = st.qYear === "all" ? "all_year" : (ks[0] || "all_year");
-        st.qi = 0; st.ans = {}; st.mPick = []; st.retryQs = null; st.showCase = false; render(root);
+        st.qi = 0; st.ans = {}; st.mPick = []; st.retryQs = null; st.showCase = false; st.err = ""; st.busy = false; render(root);
       };
     });
     [].forEach.call(root.querySelectorAll("[data-ltqk]"), function (b) {
-      b.onclick = function () { st.qKey = b.getAttribute("data-ltqk"); st.qi = 0; st.ans = {}; st.mPick = []; st.retryQs = null; st.showCase = false; render(root); };
+      b.onclick = function () { st.qKey = b.getAttribute("data-ltqk"); st.qi = 0; st.ans = {}; st.mPick = []; st.retryQs = null; st.showCase = false; st.err = ""; st.busy = false; render(root); };
     });
     [].forEach.call(root.querySelectorAll("[data-ltopt]"), function (b) {
       b.onclick = function () {
@@ -506,10 +530,27 @@
           var ix = st.mPick.indexOf(k);
           if (ix > -1) st.mPick.splice(ix, 1); else st.mPick.push(k);
           render(root);
-        } else {
+        } else if (q.a != null) {
           st.ans[st.qi] = k;
           ltRecordWeak(q, isOk(q, k), st.qKey);
           render(root);
+        } else {
+          var NL = w.Nursin;
+          if (!NL || typeof NL.checkAnswer !== "function" || !q.id) {
+            st.err = "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة."; render(root); return;
+          }
+          st.busy = true; st.err = "";
+          NL.checkAnswer(q.id, k).then(function (r) {
+            st.busy = false;
+            if (r) { if (r.a != null) q.a = r.a; if (r.x != null) q.x = r.x; if (r.why) q.why = r.why; }
+            st.ans[st.qi] = k;
+            ltRecordWeak(q, isOk(q, k), st.qKey);
+            render(root);
+          }, function (e) {
+            st.busy = false;
+            st.err = (e && e.ar) || "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.";
+            render(root);
+          });
         }
       };
     });
@@ -526,23 +567,39 @@
       b.onclick = function () {
         var act = b.getAttribute("data-ltact");
         if (act === "msub") {
-          if (!st.mPick.length) return;
+          if (!st.mPick.length || st.busy) return;
           var pickM = st.mPick.slice().sort(function (a, b) { return a - b; });
-          st.ans[st.qi] = pickM;
           var curQsM = (st.retryQs && st.retryQs.length) ? st.retryQs : (getExamSet(st.qKey).qs || []);
           var qM = curQsM[st.qi];
+          if (qM && qM.a == null && qM.id && w.Nursin && typeof w.Nursin.checkAnswer === "function") {
+            st.busy = true; st.err = "";
+            var pM = pickM.slice();
+            w.Nursin.checkAnswer(qM.id, pM).then(function (r) {
+              st.busy = false;
+              if (r) { if (r.a != null) qM.a = Array.isArray(r.a) ? r.a.slice().sort(function (a, b) { return a - b; }) : r.a; if (r.x != null) qM.x = r.x; if (r.why) qM.why = r.why; }
+              st.ans[st.qi] = pM;
+              ltRecordWeak(qM, isOk(qM, pM), st.qKey);
+              st.mPick = []; render(root);
+            }, function (e) {
+              st.busy = false;
+              st.err = (e && e.ar) || "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.";
+              render(root);
+            });
+            return;
+          }
+          st.ans[st.qi] = pickM;
           if (qM) ltRecordWeak(qM, isOk(qM, pickM), st.qKey);
           st.mPick = []; render(root);
         }
-        else if (act === "next") { st.qi++; st.mPick = []; render(root); }
+        else if (act === "next") { st.qi++; st.mPick = []; st.err = ""; render(root); }
         else if (act === "retry") {
           var curQs = (st.retryQs && st.retryQs.length) ? st.retryQs : (getExamSet(st.qKey).qs || []);
           var missed = [];
           curQs.forEach(function (q, idx) { if (st.ans[idx] != null && !isOk(q, st.ans[idx])) missed.push(q); });
           if (!missed.length) return;
-          st.retryQs = missed; st.qi = 0; st.ans = {}; st.mPick = []; render(root);
+          st.retryQs = missed; st.qi = 0; st.ans = {}; st.mPick = []; st.err = ""; render(root);
         }
-        else if (act === "restart") { st.qi = 0; st.ans = {}; st.mPick = []; st.retryQs = null; render(root); }
+        else if (act === "restart") { st.qi = 0; st.ans = {}; st.mPick = []; st.retryQs = null; st.err = ""; render(root); }
         else if (act === "togcase") { st.showCase = !st.showCase; render(root); }
       };
     });
