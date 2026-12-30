@@ -54,7 +54,12 @@
       ".lvl-row .lvl-b i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#14b8a6,#0f766e)}" +
       ".lvl-row .lvl-v{font-size:11px;font-weight:800;color:#115e59;width:36px;text-align:end;flex:none}" +
       ".lvl-row .lvl-a{color:#0f766e;font-weight:800;font-size:13px;flex:none}" +
-      ".lvl-note{margin-top:12px;font-size:11px;color:#64748b;line-height:1.7}";
+      ".lvl-note{margin-top:12px;font-size:11px;color:#64748b;line-height:1.7}" +
+      ".lvl-cal{margin-top:12px}" +
+      ".lvl-cal h3{margin:0 0 6px;font-size:14px}" +
+      ".lvl-cbig{display:flex;align-items:baseline;gap:8px;margin:2px 0 6px;font-size:12.5px;color:#334155}" +
+      ".lvl-cbig b{font-size:24px;color:#0f766e}" +
+      ".lvl-cal a.lvl-btn2{text-decoration:none;text-align:center}";
     (d.head || d.documentElement).appendChild(s);
   }
 
@@ -77,6 +82,30 @@
     return shuffle(out).slice(0, MAX_Q);
   }
 
+  function calCard() {
+    var R = w.NursinRec;
+    if (!R || !R.stats) return "";
+    var st = R.stats(), h = '<div class="lvl-card lvl-cal">';
+    h += '<h3>' + esc(T("🎯 دقة معايرة الثقة", "🎯 Calibration de la confiance")) + '</h3>';
+    if (st.errPct == null) {
+      h += '<p class="small" style="text-align:start;margin:0">' + esc(T("جاوب أسئلة الكويز وحدّد «متأكد / مش متأكد» تا نحسبلك دقة معايرة الثقة.", "Réponds aux questions du quiz avec « sûr / pas sûr » pour calculer ta calibration.")) + '</p>';
+    } else {
+      h += '<p class="lvl-cbig"><b>' + st.errPct + '%</b><span>' + esc(T("نسبة الأخطاء لما كنت متأكد", "d'erreurs quand tu étais sûr")) + '</span></p>';
+      h += '<p class="small" style="text-align:start;margin:0">' + esc(
+        T("من " + st.sure.n + " جواب متأكد (" + st.sure.b + " غلط)", "Sur " + st.sure.n + " réponses sûres (" + st.sure.b + " fausses)") +
+        (st.unsureErrPct != null ? " · " + T("مش متأكد: " + st.unsureErrPct + "%", "peu sûr : " + st.unsureErrPct + " %") : "") +
+        (st.avgMs != null ? " · " + T("متوسط الزمن " + Math.round(st.avgMs / 1000) + " ث", "temps moyen " + Math.round(st.avgMs / 1000) + " s") : "")
+      ) + '</p>';
+      if (st.sure.n >= 5 && st.errPct >= 15) h += '<p class="small" style="text-align:start;margin:4px 0 0;color:#b45309">' + esc(T("⚠️ وقتك متأكد كتير بتغلط — راجع السؤال قبل ما تختار.", "⚠️ Tu te dis sûr mais tu te trompes souvent — vérifie avant de choisir.")) + '</p>';
+      if (st.errIds && st.errIds.length) h += '<a class="lvl-btn2" href="quiz.html?t=conferr">' + esc(T("🎯 درّب على أخطاء الثقة (" + st.errIds.length + ")", "🎯 Entraîne-toi sur les erreurs de confiance (" + st.errIds.length + ")")) + '</a>';
+    }
+    var wk = st.week || { n: 0 };
+    h += '<h3 style="margin-top:14px">' + esc(T("🧠 أكثر سبب لأخطائك هالأسبوع", "🧠 Top raison de tes erreurs cette semaine")) + '</h3>';
+    if (!wk.n || !wk.top) h += '<p class="small" style="text-align:start;margin:0">' + esc(T("ما في أخطاء مسجّلة هالأسبوع. لما تغلط اختار سبب الغلط وشوف هالبطاقة.", "Aucune erreur cette semaine. Choisis une raison après une erreur.")) + '</p>';
+    else h += '<p class="lvl-cbig"><span>' + R.icon(wk.top) + '</span><b style="font-size:15px">' + esc(R.label(wk.top)) + '</b><span>' + wk.topN + '/' + wk.n + ' (' + wk.pct + '%)</span></p>';
+    return h + '</div>';
+  }
+
   function intro() {
     css();
     var s = saved();
@@ -87,7 +116,7 @@
       (s ? '<p class="small">' + esc(T("آخر اختبار: " + day(s.at) + " · النتيجة " + (s.overall || 0) + "%", "Dernier test : " + day(s.at) + " · Résultat " + (s.overall || 0) + " %")) + '</p>' : '') +
       '<button type="button" class="lvl-btn" id="lvstart">' + esc(s ? T("🔁 عيد الاختبار", "🔁 Refaire le test") : T("🚀 بلّش الاختبار", "🚀 Commencer le test")) + '</button>' +
       (s ? '<button type="button" class="lvl-btn2" id="lvshow">' + esc(T("شوف نتيجتي السابقة", "Voir mon dernier résultat")) + '</button>' : '') +
-      '</div></div>';
+      '</div>' + calCard() + '</div>';
     d.getElementById("lvstart").onclick = function () { set = buildSet(); idx = 0; res = {}; sel = -1; if (!set.length) { root.innerHTML = '<div class="lvl-wrap"><div class="lvl-card"><p class="small">' + esc(T("بنك الأسئلة لسا ما وصل.", "La banque de questions n'est pas encore là.")) + '</p></div></div>'; return; } question(); };
     var sh = d.getElementById("lvshow"); if (sh) sh.onclick = function () { showResults(s); };
   }
@@ -152,7 +181,7 @@
       rows +
       '<button type="button" class="lvl-btn" id="lvstart">' + esc(T("🔁 عيد الاختبار", "🔁 Refaire le test")) + '</button>' +
       '<p class="lvl-note">' + esc(T("الأسئلة عشوائية من بنك الموقع بكل المواد، وكل مرة بتعيد فيها بتطلع أسئلة غيرها. النسبة بتخبرك وين إنت قوي ووين بدك تراجع.", "Questions tirées au hasard de la banque du site. Le pourcentage montre où tu es fort et où réviser.")) + '</p>' +
-      '</div></div>';
+      '</div>' + calCard() + '</div>';
     d.getElementById("lvstart").onclick = function () { set = buildSet(); idx = 0; res = {}; sel = -1; if (set.length) question(); };
   }
 

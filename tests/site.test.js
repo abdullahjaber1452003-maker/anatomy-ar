@@ -2144,7 +2144,7 @@ test('🔁 مراجعة اليوم + ⚠️ الأخطاء الشائعة + 📝
   const h = read('index.html'), q = read('quiz.html');
   const hz = read('assets/hifz.js');
   assert.ok(read('assets/home.js').includes('k: "rev"') && read('assets/home.js').includes('"quiz.html?t=review"') && hz.includes('href="quiz.html?t=review"') && hz.includes('S.count()'), 'home «📌 الأهمّيات»: 🔁 مراجعة اليوم with the due count (Oct 29)');
-  assert.ok(q.includes('id="qrev"') && q.indexOf('assets/srs.js?v=20261230f') < q.indexOf('assets/quiz.js?v=20261230g') && h.includes('assets/srs.js?v=20261230f'), 'quiz button + srs.js loaded');
+  assert.ok(q.includes('id="qrev"') && q.indexOf('assets/whycal.js?v=20261230i') < q.indexOf('assets/srs.js?v=20261230i') && q.indexOf('assets/srs.js?v=20261230i') < q.indexOf('assets/quiz.js?v=20261230i') && h.includes('assets/srs.js?v=20261230i'), 'quiz button + srs.js loaded');
   // ⚠️ common mistakes card: high on the home page (right below the tiles), static fallback inside, no ad anywhere near it
   const hp = read('hifzi.html'), cm = hp.slice(hp.indexOf('<section id="cmist"'), hp.indexOf('</section>', hp.indexOf('<section id="cmist"')));
   assert.ok(hp.indexOf('id="rmap"') < hp.indexOf('id="weak"') && hp.indexOf('id="weak"') < hp.indexOf('id="cmist"'), 'on 🗺️ حفظي: map → weak points → common mistakes (Oct 29)');
@@ -2377,7 +2377,7 @@ test('🗺️ حفظي + 👤 أنا pages: weak points, common mistakes, retent
 test('🃏 flashcards + 📄 one-page summary on every lesson page, from the lesson\'s own content, away from ads', () => {
   const c = read('assets/cards.js');
   for (const p of ['cardio.html', 'neuro.html', 'henderson.html', 'law.html', 'mgmt.html', 'quality.html', 'pharma.html', 'rea.html']) {
-    const h = read(p); assert.ok(h.includes('assets/cards.js?v=20261230f') && h.includes('assets/srs.js?v=20261230f'), p);
+    const h = read(p); assert.ok(h.includes('assets/cards.js?v=20261230f') && h.includes('assets/srs.js?v=20261230i'), p);
   }
   assert.ok(c.includes('insertBefore') && c.includes('.lqz'), 'buttons sit before the lesson quiz link, never next to an ad');
   assert.ok(c.includes('nursin:flash') && c.includes('NursinSRS'), 'a wrong card goes to the review queue and lowers retention');
@@ -2591,7 +2591,7 @@ const quizRules = (grp, label) => {
 test('👴 geri + 🏘️ community render: own pages, 10 / 6 lessons, quiz per lesson, linked everywhere (Oct 30)', () => {
   for (const [p, data, v, n, t] of [['geri.html', 'geri-data.js', 'GERI', 10, 'geri'], ['community.html', 'comm-data.js', 'COMM', 8, 'comm']]) {
     const h = read(p);
-    for (const s of [data, 'subject.js', 'quiz-data.js', 'cards.js', 'srs.js', 'notes.js', 'hifz.js', 'lessons.js']) assert.ok(h.includes('assets/' + s + '?v=' + (['subject.js', 'quiz-data.js', 'cards.js', 'srs.js'].includes(s) ? '20261230f' : '20261221a')), p + ' loads ' + s);
+    for (const s of [data, 'subject.js', 'quiz-data.js', 'cards.js', 'srs.js', 'notes.js', 'hifz.js', 'lessons.js']) assert.ok(h.includes('assets/' + s + '?v=' + (['subject.js', 'quiz-data.js', 'cards.js', 'srs.js'].includes(s) ? (s === 'srs.js' ? '20261230i' : '20261230f') : '20261221a')), p + ' loads ' + s);
     assert.ok(h.includes('data-var="' + v + '"') && h.includes('data-t="' + t + '"'), p + ' renderer hook');
     const w = {}; new Function('window', read('assets/' + data))(w); const L = w[v].lessons;
     assert.strictEqual(L.length, n, p + ': ' + n + ' lessons'); L.forEach(x => assert.ok(x.k && x.n && x.html.length > 1500, x.k));
@@ -5378,7 +5378,7 @@ test('🔁 v2: a RIGHT answer enters too, from every place (quiz, lesson quizzes
   has('assets/quiz.js', 'S.answer(q,ok)'); has('assets/extra.js', 'SR.answer(q, ok)'); has('assets/home.js', 'w.NursinSRS.answer(q, ok)'); has('assets/cards.js', 'S.record(c.q, good)');
   has('assets/retain.js', 'SR.answer(sq, good)'); has('assets/practice.js', 'SR.answer(q, ok)'); has('assets/games.js', 'srs(it.src, good)'); has('assets/games.js', 'srs(b, good)');
   has('assets/duel.js', 'window.NursinSRS.record(q0, pick === q0.a)'); has('assets/classes.js', 'window.NursinSRS.record(q, ok)'); has('assets/classes.js', 'window.NursinSRS.record(q, p.ans[i] === q.a)');
-  for (const p of ['games.html', 'classes.html', 'index.html', 'quiz.html', 'hifzi.html', 'cardio.html']) assert.ok(read(p).includes('assets/srs.js?v=20261230f'), p + ' loads srs.js');
+  for (const p of ['games.html', 'classes.html', 'index.html', 'quiz.html', 'hifzi.html', 'cardio.html']) assert.ok(read(p).includes('assets/srs.js?v=20261230i'), p + ' loads srs.js');
   assert.ok(read('games.html').indexOf('assets/srs.js') < read('games.html').indexOf('assets/games.js'), 'before games.js');
   // review resolves every kind: bank, 🔗, ✍️ (a typed blank becomes 3 choices), 🩺 (when the cases are loaded)
   const B = [{ id: 'b01', t: 'law', s: 'A ___ B', a: 'x', o: ['x', 'y', 'z'] }, { id: 'b02', t: 'law', s: 'C ___', a: 'p', alts: ['pp'] }, { id: 'b03', t: 'law', s: 'D ___', a: 'r' }, { id: 'b04', t: 'law', s: 'E ___', a: 's' }];
@@ -5388,23 +5388,30 @@ test('🔁 v2: a RIGHT answer enters too, from every place (quiz, lesson quizzes
 });
 test('🔁 v2: «✅ كنت متأكد» = one extra step, «🤔 حزرت» = one step back / tomorrow, wrong = tomorrow, no tap = normal; re-grading the same answer', () => {
   const { S } = srsCtx({ QUIZ: [] }), x = { items: {} }, D = '2026-11-03';
-  assert.deepStrictEqual(S.grade(x, 'q001', 'sure', D, 1), { r: 'new', s: 2, days: 7 }, 'new + sure → 7 days');
+  assert.deepStrictEqual(S.grade(x, 'q001', 'sure', D, 1), { r: 'new', s: 2, days: 16 }, 'new + sure → 16 days (FSRS Easy)');
   assert.deepStrictEqual(S.grade(x, 'q002', 'ok', D, 1), { r: 'new', s: 1, days: 3 }, 'new + normal → 3 days');
   assert.deepStrictEqual(S.grade(x, 'q003', 'guess', D, 1), { r: 'new', s: 0, days: 1 }, 'new + guessed → tomorrow');
   assert.deepStrictEqual(S.grade(x, 'q004', 'wrong', D, 1), { r: 'again', s: 0, days: 1 }, 'wrong → tomorrow');
   // on a due review at step 3 (14 days): normal → 30, sure → 60, guess → 7, wrong → 1
-  for (const [g, s, days] of [['ok', 4, 30], ['sure', 5, 60], ['guess', 2, 7], ['wrong', 0, 1], ['hard', 0, 1]]) { const y = { items: { q009: { s: 3, d: D, m: 1 } } }; const r = S.grade(y, 'q009', g, D, 2); assert.strictEqual(r.s, s, g); assert.strictEqual(r.days, days, g); assert.strictEqual(y.items.q009.d, S.addDays(D, days), g); }
-  assert.strictEqual(S.grade({ items: { q9: 0, q010: { s: 6, d: D, m: 1 } } }, 'q010', 'sure', D, 2).days, 120, 'the top step stays 120 days');
+  for (const [g, s, days] of [['ok', 4, 45], ['sure', 5, 106], ['guess', 3, 21], ['wrong', 0, 1], ['hard', 0, 1]]) { const y = { items: { q009: { s: 3, d: D, m: 1 } } }; const r = S.grade(y, 'q009', g, D, 2); assert.strictEqual(r.s, s, g); assert.strictEqual(r.days, days, g); assert.strictEqual(y.items.q009.d, S.addDays(D, days), g); }
+  assert.strictEqual(S.grade({ items: { q9: 0, q010: { s: 6, d: D, m: 1 } } }, 'q010', 'sure', D, 2).days, 180, 'FSRS interval cap 180 days');
   const e = { items: { q011: { s: 4, d: '2026-11-20', m: 1 } } };
   assert.strictEqual(S.grade(e, 'q011', 'ok', D, 2).r, 'early'); assert.strictEqual(e.items.q011.d, '2026-11-20', 'early right: nothing moves');
-  assert.strictEqual(S.grade(e, 'q011', 'guess', D, 2).r, 'guess'); assert.strictEqual(e.items.q011.d, S.addDays(D, 14), 'early guessed: closer (one step back from today)');
+  assert.strictEqual(S.grade(e, 'q011', 'guess', D, 2).r, 'guess'); assert.strictEqual(e.items.q011.d, '2026-11-19', 'early guessed: shorter than planned (one day earlier)');
   // the tap after the answer re-grades THAT answer (not a second answer)
   const c = srsCtx({ QUIZ: [] }); c.S.answer({ id: 'q020' }, true); assert.strictEqual(c.S.items().q020.d, '2026-11-06');
-  assert.strictEqual(c.S.regrade({ id: 'q020' }, 'sure').days, 7); assert.strictEqual(c.S.items().q020.d, '2026-11-10', 'sure: 7 days instead of 3');
+  assert.strictEqual(c.S.regrade({ id: 'q020' }, 'sure').days, 16); assert.strictEqual(c.S.items().q020.d, '2026-11-19', 'sure: 16 days instead of 3 (FSRS Easy)');
   assert.strictEqual(c.S.regrade({ id: 'q020' }, 'guess').days, 1); assert.strictEqual(c.S.items().q020.d, '2026-11-04', 'changed mind: guessed → tomorrow');
   // never asked in timed / scored modes: the answer stays a normal right one
   const qz = read('assets/quiz.js'); assert.ok(qz.includes('RT.confOn(s)&&!s.timed') && read('assets/retain.js').includes('return !!(s && !s.exam && !s.challenge && !s.cq && !s.mid)'), 'not in exams / challenges / class quiz / midterm mock / timed weekly exam');
   assert.ok(!read('assets/games.js').includes('confRow') && !read('assets/duel.js').includes('confRow'), 'games / duels: silent');
+  // 🧠 phase 2: FSRS leech, «شو سبب الغلط؟» + confidence calibration, pretest in learn mode, progress page card
+  const lx = { items: { qL: { s: 0, d: D, m: 1 } } }; for (let i = 0; i < 3; i++) S.grade(lx, 'qL', 'wrong', D, i + 2); assert.strictEqual(S.grade(lx, 'qL', 'wrong', D, 6).leech, 1, '4 lapses → leech');
+  assert.ok(read('assets/srs.js').includes('FSRS') && read('assets/srs.js').includes('RDES = 0.9') && read('assets/srs.js').includes('LEECH = 4'), 'FSRS weights + 90% retention + leech threshold');
+  const wy = read('assets/whycal.js'); for (const s of ['nursin_wrongwhy_v1', 'nursin_cal_v1', 'ما فهمت', 'نسيت', 'خلطت بين خيارين', 'قرأت السؤال غلط', 'NursinRec']) assert.ok(wy.includes(s), 'whycal.js ' + s);
+  assert.ok(read('assets/quiz.js').includes('data-cp="sure"') && read('assets/quiz.js').includes('wrHtml()') && read('assets/quiz.js').includes('sres.leech') && read('assets/quiz.js').includes('confPick'), 'quiz: confidence, wrong-reason, leech');
+  assert.ok(read('assets/learn.js').includes('شفت جوابك الأول؟') && read('assets/learn.js').includes('data-lnp') && read('assets/learn.js').includes('ptHtml()'), 'learn pretest');
+  assert.ok(read('assets/level.js').includes('دقة معايرة الثقة') && read('assets/level.js').includes('أكثر سبب لأخطائك هالأسبوع') && read('assets/level.js').includes('quiz.html?t=conferr'), 'progress page calibration + weekly reason');
 });
 test('🔁 v2: migration v1 → v2 keeps everything (v1 left in place, newer change wins), the account copy is packed under the v22 rules (≤ 400 keys), an old v1 copy still merges', () => {
   const v1 = { items: { q001: { s: 2, d: '2026-11-05', m: 10 }, q002: { s: 0, d: '2026-11-01', m: 20 }, k03: { s: 3, d: '2026-11-10', m: 30 }, bad: { s: 1, d: 'x' } } };
@@ -5479,7 +5486,7 @@ test('🔁 v2: «مسار اليوم» ALWAYS has the «🔁 التكرار ال
     ' سؤال اليوم', '✅ خلّصت مراجعة اليوم', 'question" + (st.n > 1 ? "s" : "") + " aujourd\'hui', 'data-srswhat', 'SRx.nextLine()', 'hzrevbx']) assert.ok(js.includes(s), 'home.js ' + s);
   assert.strictEqual(js.match(/V = (\d+);/)[1], '3', 'path v3: today\'s path is rebuilt with the step');
   const sj = read('assets/srs.js');
-  for (const s of ['📅 الجاية: بكرا', 'À venir : demain', 'شو هوّي التكرار المتباعد؟', '١ ← ٣ ← ٧ ← ١٤ ← ٣٠ ← ٦٠ ← ١٢٠', '1 → 3 → 7 → 14 → 30 → 60 → 120', '[data-srswhat]']) assert.ok(sj.includes(s), 'srs.js ' + s);
+  for (const s of ['📅 الجاية: بكرا', 'À venir : demain', 'شو هوّي التكرار المتباعد؟', 'FSRS', '٩٠٪', '90 %', '[data-srswhat]']) assert.ok(sj.includes(s), 'srs.js ' + s);
   assert.strictEqual((sj.match(/<p>[123]️⃣ /g) || []).length, 3, '«شو هيدا؟» = 3 lines');
   const hz = read('assets/hifz.js'); assert.ok(hz.includes('id = "srscard"') && hz.includes('S.nextLine()') && hz.includes('data-srswhat'), 'حفظي card: N today + الجاية + شو هيدا؟');
   assert.ok(!/adx|ad-slot|adsbygoogle|bauval/.test(sj), 'no ads in srs.js');
@@ -8888,7 +8895,7 @@ const dsQ = (D, lid, key) => D.script(lid).find(q => q.key === key);
 test('#400 31c 💬 discuss.html: its own page, no ads, discuss.js + data with the cache tag, desk.css right after ui.css, reachable (home chip, ☰, desktop side nav, sitemap)', () => {
   const h = read('discuss.html');
   assert.ok(!/adsbygoogle|ca-pub-|adsterra|assets\/ads\.js/i.test(h), 'no ads on the discussion');
-  for (const f of ['quiz-data.js', 'midterm.js', 'srs.js', 'weak.js', 'study.js', 'discuss-data.js', 'discuss.js']) assert.ok(h.includes('assets/' + f + '?v=' + (['quiz-data.js', 'midterm.js', 'srs.js', 'discuss.js'].includes(f) ? '20261230f' : f === 'study.js' ? '20261230d' : '20261221a')), f);
+  for (const f of ['quiz-data.js', 'midterm.js', 'srs.js', 'weak.js', 'study.js', 'discuss-data.js', 'discuss.js']) assert.ok(h.includes('assets/' + f + '?v=' + (['quiz-data.js', 'midterm.js', 'srs.js', 'discuss.js'].includes(f) ? (f === 'srs.js' ? '20261230i' : '20261230f') : f === 'study.js' ? '20261230d' : '20261221a')), f);
   assert.ok(h.indexOf('assets/discuss-data.js') < h.indexOf('assets/discuss.js?'), 'data before the engine');
   assert.ok(h.includes('<body class="dspage ui">') && h.includes('id="ds-app"'), 'app mount');
   assert.ok(read('sitemap.xml').includes('https://nursin.store/discuss.html'), 'sitemap');
@@ -9190,7 +9197,7 @@ test('#415 31f 📖 where he stopped (nursin_learn_v1), path steps that send him
   const lp = Ln.partOf('quality.html#q2-p3'); assert.ok(lp && lp.p === 3 && lp.s === 'quality'); assert.ok(Ln.partOf('rea.html#r1-p2').p === 2); assert.ok(Ln.partOf('quality.html#q1'));
   const pg = read('learn.html');
   assert.ok(!/adsbygoogle|ca-pub-|adsterra|class="adx|ad-slot/i.test(pg), 'no ads on learn.html');
-  assert.ok(pg.includes('<section id="ln-app"') && pg.indexOf('<script src="assets/partq-data.js?v=20261221a"') < pg.indexOf('<script src="assets/learn.js?v=20261230g"') && pg.indexOf('<script src="assets/quiz-data.js') < pg.indexOf('<script src="assets/learn.js'), 'bank + part map before learn.js');
+  assert.ok(pg.includes('<section id="ln-app"') && pg.indexOf('<script src="assets/partq-data.js?v=20261221a"') < pg.indexOf('<script src="assets/learn.js?v=20261230i"') && pg.indexOf('<script src="assets/quiz-data.js') < pg.indexOf('<script src="assets/learn.js'), 'bank + part map before learn.js');
   const lj = read('assets/learn.js'); assert.ok(lj.includes('"?embed=1&learn=1"') && lj.includes('target="_top">📄 '), 'the lesson read in a hidden frame without ads; «📄 افتح الدرس كامل»');
   assert.ok(read('assets/theme.js').includes('html.nzemb .hznav,html.nzemb .dsnudge{display:none!important}'), 'inside the sheet: no floating nav over «التالي», no 💬 nudge');
   assert.ok(read('assets/discuss.js').includes('pg === "learn.html") return;'), 'no 💬 nudge on learn.html');
@@ -9275,7 +9282,7 @@ test('#421 🎯 تقدّمك (Dec 29 2026, phase 4): level.html = one progress p
   assert.ok(h.includes('role="tablist"') && (h.match(/role="tab"/g) || []).length === 3 && (h.match(/role="tabpanel"/g) || []).length === 3, '3 tabs + 3 panels');
   for (const id of ['pvtab-level', 'pvtab-hifzi', 'pvtab-weak', 'pv-level', 'pv-hifzi', 'pv-weak', 'lvapp', 'weak']) assert.ok(h.includes('id="' + id + '"'), id);
   assert.ok(h.includes('aria-controls="pv-level"') && h.includes('aria-selected="true"') && h.includes('aria-labelledby="pvtab-hifzi"'), 'aria');
-  assert.ok(h.indexOf('assets/quiz-data.js') < h.indexOf('assets/weak.js') && h.includes('assets/weak.js?v=20261221a') && h.includes('assets/link-data.js?v=20261230f') && h.includes('assets/level.js?v=20261230f') && h.includes('assets/progress.js?v=20261229b'), 'scripts order + tags');
+  assert.ok(h.indexOf('assets/quiz-data.js') < h.indexOf('assets/weak.js') && h.includes('assets/weak.js?v=20261221a') && h.includes('assets/link-data.js?v=20261230f') && h.includes('assets/level.js?v=20261230i') && h.includes('assets/progress.js?v=20261229b'), 'scripts order + tags');
   assert.ok(pj.includes('hifzi.html?embed=1') && pj.includes('"loading", "lazy"') && pj.includes('[data-pv]'), 'حفظي lazy iframe in embed mode');
   assert.ok(pj.includes('"target", "_top"') && pj.includes('m.nz === "close"'), 'links inside embedded حفظي open at the top');
   assert.ok(h.includes('href="hifzi.html"'), 'full-page حفظي link stays');

@@ -32,6 +32,41 @@
   function clampS(s) { return Math.max(0, Math.min(TOP, s | 0)); }
   function num(m) { m = +m; return isFinite(m) && m > 0 ? Math.round(m) : 0; }   // ms timestamps are past 2^31: never `| 0` them
 
+  /* ---------------- 🧠 FSRS (Dec 30 2026, phase 2): real stability/difficulty per item ----------------
+     FSRS-4.5 default weights, desired retention 0.9. Ratings: wrong/«صعبة» = Again(1), «🤔 حزرت» = Hard(2),
+     right = Good(3), «✅ كنت متأكد» = Easy(4). Old ladder items (no st/df) are converted lazily on their next grade:
+     stability = their old step (STEPS[s]) and difficulty from the step (fallback), nothing rewritten on load. */
+  var FW = [0.40255, 1.18385, 3.173, 15.69105, 7.1949, 0.5345, 1.4604, 0.0046, 1.54575, 0.1192, 1.01925, 1.9395, 0.11, 0.29605, 2.2698, 0.2315, 2.9898, 0.51655, 0.6621];
+  var DECAY = -0.5, FAC = 19 / 81, RDES = 0.9, MAXIVL = 180, LEECH = 4;
+  function r2(n) { return Math.round(n * 100) / 100; }
+  function clampD(x) { return Math.max(1, Math.min(10, x)); }
+  function initD(g) { return clampD(FW[4] - Math.exp(FW[5] * (g - 1)) + 1); }
+  function initSt(g) { return Math.max(0.1, FW[g - 1]); }
+  function retr(t, s) { return Math.pow(1 + FAC * Math.max(0, t) / Math.max(0.1, s), DECAY); }
+  function nextD(d, g) { var nd = d - FW[6] * (g - 3); return clampD(FW[7] * initD(4) + (1 - FW[7]) * nd); }
+  function nextSt(d, s, r, g) {
+    if (g === 1) { var sf = FW[11] * Math.pow(d, -FW[12]) * (Math.pow(s + 1, FW[13]) - 1) * Math.exp(FW[14] * (1 - r)); return Math.max(0.1, sf); }
+    var hard = g === 2 ? FW[15] : 1, easy = g === 4 ? FW[16] : 1;
+    var ns = s * (1 + Math.exp(FW[8]) * (11 - d) * Math.pow(s, -FW[9]) * (Math.exp(FW[10] * (1 - r)) - 1) * hard * easy);
+    return Math.max(0.1, ns);
+  }
+  function ivlOf(st) { var iv = Math.round(st / FAC * (Math.pow(RDES, 1 / DECAY) - 1)); return Math.max(1, Math.min(MAXIVL, iv || 1)); }
+  function legacySt(it) { return STEPS[clampS(it && it.s)] || 1; }
+  function legacyD(it) { return clampD(5 + (3 - clampS(it && it.s)) * 0.8); }
+  function dayOf(ms) { ms = num(ms); if (!ms) return ""; try { return new Date(ms + 2 * 36e5).toISOString().slice(0, 10); } catch (e) { return ""; } }
+  function stateOf(it) {   // FSRS state of an item (legacy fallback: step stability + derived difficulty)
+    if (!it) return { st: initSt(3), df: initD(3), l: 0, legacy: 0 };
+    var st = +it.st, df = +it.df;
+    if (isFinite(st) && st > 0) return { st: st, df: isFinite(df) ? clampD(df) : 5, l: it.l | 0, legacy: 0 };
+    return { st: legacySt(it), df: legacyD(it), l: it.l | 0, legacy: 1 };
+  }
+  function elapsedOf(it, st, day) {
+    var ld = dayOf(it && it.m), dl = ld ? dayDiff(ld, day) : -1;
+    if (dl >= 0 && dl <= 730) return dl;
+    return Math.max(1, Math.round(st));
+  }
+  function legacyIdx(days) { var idx = 0; for (var i = 0; i < STEPS.length; i++) if (STEPS[i] <= days) idx = i; return clampS(idx); }
+
   /* ---------------- store + migration v1 → v2 ---------------- */
   function blank() { return { v: 2, items: {}, plan: null }; }
   // pure (tests): copy v1 items into a v2 store; per item the newer change wins; returns true when something changed
@@ -64,22 +99,45 @@
   }
 
   /* ---------------- grading (pure; tests call NursinSRS.grade) ----------------
-     g: "wrong" | "hard" | "ok" | "sure" | "guess"  →  {r: again|new|next|guess|early, s, days} */
-  function put(x, id, s, day, now) { x.items[id] = { s: s, d: addDays(day, STEPS[s]), m: now }; return STEPS[s]; }
+     g: "wrong" | "hard" | "ok" | "sure" | "guess"  →  {r: again|new|next|guess|early, s, days} (+ leech:1, lc when lapses ≥ 4)
+     FSRS rating: wrong/hard → Again(1) · guess → Hard(2) · ok → Good(3) · sure → Easy(4); desired retention 0.9. */
+  function ratingOf(g) { return g === "sure" ? 4 : g === "ok" ? 3 : g === "guess" ? 2 : 1; }
+  function saveItem(x, id, o) { x.items[id] = o; return o; }
+  function leechOut(o, lc) { if (lc >= LEECH) { o.leech = 1; o.lc = lc; } return o; }
   function grade(x, id, g, day, now) {
-    var it = x.items[id], fresh = !it || !!it.n;
-    if (g === "wrong" || g === "hard") return { r: "again", s: 0, days: put(x, id, 0, day, now) };
-    if (fresh) { var s0 = g === "guess" ? 0 : g === "sure" ? 2 : 1; return { r: "new", s: s0, days: put(x, id, s0, day, now) }; }
-    var s = clampS(it.s);
+    var it = x.items[id], fresh = !it || !!it.n, G = ratingOf(g);
+    var st0 = fresh || !it ? initSt(G) : 0;
+    if (G === 1) {
+      var base = stateOf(it), lst = fresh ? initSt(1) : nextSt(base.df, base.st, retr(elapsedOf(it, base.st, day), base.st), 1);
+      var lc0 = (fresh ? 0 : base.l) + 1, df0 = fresh ? initD(1) : nextD(base.df, 1);
+      saveItem(x, id, { s: 0, st: r2(lst), df: r2(df0), l: lc0, d: addDays(day, 1), m: now });
+      return leechOut({ r: "again", s: 0, days: 1 }, lc0);
+    }
+    if (fresh) {
+      var s0 = g === "guess" ? 0 : g === "sure" ? 2 : 1, iv0 = ivlOf(st0);
+      saveItem(x, id, { s: legacyIdx(iv0), st: r2(st0), df: r2(initD(G)), l: 0, d: addDays(day, iv0), m: now });
+      return { r: "new", s: s0, days: iv0 };
+    }
+    var base2 = stateOf(it), s = clampS(it.s), el = elapsedOf(it, base2.st, day), R = retr(el, base2.st);
     if (it.d > day) {                                      // not due yet: a right answer changes nothing, «حزرت» may bring it closer
-      if (g === "guess") { var sg = Math.max(0, s - 1), dg = addDays(day, STEPS[sg]); if (dg < it.d) { x.items[id] = { s: sg, d: dg, m: now }; return { r: "guess", s: sg, days: STEPS[sg] }; } }
+      if (G === 2) {
+        var stg = nextSt(base2.df, base2.st, R, 2), ivg = ivlOf(stg), dg = addDays(day, ivg), dl0 = dayDiff(day, it.d);
+        if (dg >= it.d) { ivg = Math.max(1, Math.min(Math.max(1, dl0 - 1), Math.round(base2.st * 0.7) || 1)); dg = addDays(day, ivg); }
+        if (dg < it.d) {
+          saveItem(x, id, { s: legacyIdx(ivg), st: r2(stg), df: r2(nextD(base2.df, 2)), l: base2.l, d: dg, m: now });
+          return { r: "guess", s: legacyIdx(ivg), days: ivg };
+        }
+      }
       return { r: "early", s: s, days: dayDiff(day, it.d) };
     }
-    var ns = g === "sure" ? Math.min(TOP, s + 2) : g === "guess" ? Math.max(0, s - 1) : Math.min(TOP, s + 1);
-    return { r: g === "guess" ? "guess" : "next", s: ns, days: put(x, id, ns, day, now) };
+    var st1 = nextSt(base2.df, base2.st, R, G), iv1 = ivlOf(st1), df1 = nextD(base2.df, G), si = legacyIdx(iv1);
+    saveItem(x, id, { s: si, st: r2(st1), df: r2(df1), l: base2.l, d: addDays(day, iv1), m: now });
+    return { r: G === 2 ? "guess" : "next", s: si, days: iv1 };
   }
   // v1-style wrapper kept for old callers: ok/hard → the same words as before where they still apply
   function step(x, qid, ok, day, now, hard) { return grade(x, qid, hard ? "hard" : ok ? "ok" : "wrong", day, now).r; }
+  function leechOf(qid) { var it = load().items[qid]; return !!(it && (it.l | 0) >= LEECH); }
+  function leeches() { var it = load().items, out = []; Object.keys(it).forEach(function (k) { if ((it[k].l | 0) >= LEECH) out.push(k); }); return out; }
 
   /* ---------------- answering ---------------- */
   var last = null;                                          // the latest answer (so a «✅ كنت متأكد / 🤔 حزرت» tap can re-grade it)
@@ -251,7 +309,7 @@
   }
   function whatHtml() {
     return '<div class="srwhat"><p>1️⃣ ' + esc(T("كل سؤال بتحلّو، صح أو غلط، بينحطّ بالتكرار المتباعد — من الكويزات، الدروس، عثمان، الحالات والألعاب.", "Chaque question à laquelle tu réponds, juste ou fausse, entre dans la révision espacée — quiz, leçons, Osman, cas et jeux.")) + "</p>" +
-      "<p>2️⃣ " + esc(T("بيرجعلك بعد ١ ← ٣ ← ٧ ← ١٤ ← ٣٠ ← ٦٠ ← ١٢٠ يوم، لآخر السنة: الغلط بيرجع بكرا، «✅ كنت متأكد» بيطوّل، «🤔 حزرت» بيقرّب.", "Elle revient après 1 → 3 → 7 → 14 → 30 → 60 → 120 jours, jusqu'à la fin de l'année : une erreur revient demain, « ✅ J'étais sûr(e) » allonge, « 🤔 J'ai deviné » rapproche.")) + "</p>" +
+      "<p>2️⃣ " + esc(T("التكرار صار بنموذج FSRS: كل سؤال إلو «ثبات» و«صعوبة» خاصّين فيه، والمراجعة بتجي وقت ما احتمال تذكّرك يوصل ٩٠٪. الغلط بيرجع بكرا، «✅ كنت متأكد» بيطوّل الفترة، «🤔 حزرت» بيقصّرها.", "La révision suit FSRS : chaque question a sa propre stabilité et difficulté, et revient quand ta probabilité de rappel atteint 90 %. Une erreur revient demain, « ✅ J'étais sûr(e) » allonge, « 🤔 J'ai deviné » rapproche.")) + "</p>" +
       "<p>3️⃣ " + esc(T("كل يوم بالكتير " + CAP + " سؤال بخطوة «🔁 التكرار المتباعد» بمسار اليوم، ومعهن شي " + NEWD + " جداد من الدروس يلّي قريتها، لحتى يفوت كل شي بالدروس.", "Chaque jour, " + CAP + " questions au plus dans l'étape « 🔁 Révision espacée » du parcours, avec environ " + NEWD + " nouvelles des leçons que tu as lues, pour que tout y passe.")) + "</p></div>";
   }
   function what(from) {
@@ -272,21 +330,34 @@
   // ☁️ users/{uid}/srs/main copy: {z0: "id,s,d,m36[,n];…", z1: …} (≤ 400 keys allowed by rules v15+, values are free)
   function pack(items) {
     var ks = Object.keys(items || {}).filter(okId).sort(), out = {};
-    for (var i = 0; i < ks.length; i += CH) out["z" + (i / CH)] = ks.slice(i, i + CH).map(function (k) { var it = items[k]; return [k, clampS(it.s), it.d, num(it.m).toString(36)].concat(it.n ? [1] : []).join(","); }).join(";");
+    for (var i = 0; i < ks.length; i += CH) out["z" + (i / CH)] = ks.slice(i, i + CH).map(function (k) {
+      var it = items[k], row = [k, clampS(it.s), it.d, num(it.m).toString(36)].concat(it.n ? [1] : []);
+      if (it.st != null || it.df != null) row = [k, clampS(it.s), it.d, num(it.m).toString(36), it.n ? 1 : 0, Math.round((+it.st || 0) * 100), Math.round((+it.df || 0) * 100), it.l | 0];
+      return row.join(",");
+    }).join(";");
     return out;
   }
   function unpack(remote) {
     var out = {};
     Object.keys(remote || {}).forEach(function (key) {
       var v = remote[key];
-      if (/^z\d+$/.test(key) && typeof v === "string") v.split(";").forEach(function (row) { var a = row.split(","); if (okId(a[0]) && DAYRE.test(a[2] || "")) out[a[0]] = { s: clampS(+a[1]), d: a[2], m: parseInt(a[3], 36) || 0, n: a[4] === "1" ? 1 : 0 }; });
+      if (/^z\d+$/.test(key) && typeof v === "string") v.split(";").forEach(function (row) {
+        var a = row.split(","); if (!okId(a[0]) || !DAYRE.test(a[2] || "")) return;
+        if (a.length >= 8) out[a[0]] = { s: clampS(+a[1]), d: a[2], m: parseInt(a[3], 36) || 0, n: a[4] === "1" ? 1 : 0, st: (+a[5] || 0) / 100, df: (+a[6] || 0) / 100, l: +a[7] | 0 };
+        else out[a[0]] = { s: clampS(+a[1]), d: a[2], m: parseInt(a[3], 36) || 0, n: a[4] === "1" ? 1 : 0 };
+      });
       else if (okId(key) && v && typeof v.d === "string" && DAYRE.test(v.d)) out[key] = { s: Math.min(3, clampS(v.s)), d: v.d, m: num(v.m), n: 0 };   // an old v1 copy
     });
     return out;
   }
+  function itemCopy(v) {     // stored item shape (no n:0; FSRS fields only when present)
+    var o = v.n ? { s: v.s, d: v.d, m: v.m, n: 1 } : { s: v.s, d: v.d, m: v.m };
+    if (v.st != null) { o.st = v.st; o.df = v.df; o.l = v.l | 0; }
+    return o;
+  }
   function merge(remote) {                                  // per item the newer change wins
     var r = unpack(remote), x = load(), ch = false;
-    Object.keys(r).forEach(function (k) { var l = x.items[k], v = r[k]; if (!l || v.m > num(l.m)) { x.items[k] = v.n ? { s: v.s, d: v.d, m: v.m, n: 1 } : { s: v.s, d: v.d, m: v.m }; ch = true; } });
+    Object.keys(r).forEach(function (k) { var l = x.items[k], v = r[k]; if (!l || v.m > num(l.m)) { x.items[k] = itemCopy(v); ch = true; } });
     if (ch) save(x);
     return ch;
   }
@@ -297,6 +368,8 @@
 
   w.NursinSRS = {
     V: 2, STEPS: STEPS, CAP: CAP, NEWD: NEWD, key: K, key1: K1, ID: ID, step: step, grade: grade, migrate: migrate, ensure: ensure, pickNew: pickNew, forecastOf: forecastOf,
+    FSRS: { W: FW, RDES: RDES, MAXIVL: MAXIVL, LEECH: LEECH, initSt: initSt, initD: initD, retr: retr, nextSt: nextSt, nextD: nextD, ivlOf: ivlOf, stateOf: stateOf },
+    leech: leechOf, leeches: leeches,
     addDays: addDays, today: today, daysTxt: daysTxt, inTxt: inTxt, okId: okId, pack: pack, unpack: unpack, merge: merge, behind: behind, blankItem: blankItem, caseItems: caseItems,
     record: function (q, ok) { var r = rec(q, ok ? "ok" : "wrong"); return r ? r.r : "none"; },
     answer: function (q, ok) { return rec(q, ok ? "ok" : "wrong"); },        // the whole result {r, s, days}
