@@ -3,7 +3,23 @@ const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
 const SITE = path.join(__dirname, '..');
-const read = f => fs.readFileSync(path.join(SITE, f), 'utf8').replace(/\r\n/g, '\n');   // a CRLF checkout (Windows) must read like the LF sources the checks were written on
+const rawRead = f => fs.readFileSync(path.join(SITE, f), 'utf8').replace(/\r\n/g, '\n');
+// Server-side full bank (outside the repo): content/quality checks run against the full question data,
+// while rawRead keeps checking the deployed sanitized client files.
+const FULL_DIR = process.env.NURSIN_FULL_DIR || path.join(SITE, '..', 'worker-points', 'backups');
+const FULL_DATA = {
+  'assets/quiz-data.js': 'quiz-data.full.js',
+  'assets/why-data.js': 'why-data.full.js',
+  'assets/blanks-data.js': 'blanks-data.full.js',
+  'assets/cases-data.js': 'cases-data.full.js',
+  'assets/link-data.js': 'link-data.full.js',
+  'assets/reels-data.js': 'reels-data.full.js'
+};
+const read = f => {
+  const fx = FULL_DATA[f] && path.join(FULL_DIR, FULL_DATA[f]);
+  if (fx && fs.existsSync(fx)) return fs.readFileSync(fx, 'utf8').replace(/\r\n/g, '\n');
+  return rawRead(f);
+};
 const PQ_ADDED = new Set(JSON.parse(read('assets/partq-data.js').match(/added:(\[[^\]]*\])/)[1]));   // 📝 29c: questions written for «كويز هالجزء» (counted apart in the older per-lesson size checks)
 const notPQ = q => !PQ_ADDED.has(q.id);
 const pages = ['index.html','cardio.html','neuro.html','henderson.html','quiz.html','3d.html','about.html','privacy.html','credits.html','404.html','friends.html','exams.html','live.html','tutor.html','classes.html','law.html','mgmt.html','quality.html','pharma.html','games.html','rea.html','hifzi.html','me.html','notes.html','geri.html','community.html','medsurg.html','highlights.html'];
@@ -162,7 +178,7 @@ test('friends + levels: page, nav link and account script on every page, Firebas
   for (const p of pages) {
     const h = read(p);
     assert.ok(h.includes('<a href="friends.html"'), p + ' nav links friends.html');
-    assert.strictEqual((h.match(/assets\/account\.js\?v=20261230e/g) || []).length, 1, p + ' account.js once with cache tag');
+    assert.strictEqual((h.match(/assets\/account\.js\?v=20261230f/g) || []).length, 1, p + ' account.js once with cache tag');
     assert.ok(!h.includes('gstatic.com/firebasejs'), p + ' Firebase loads only through assets/fb.js, never in page HTML');
   }
   const f = read('friends.html');
@@ -770,7 +786,7 @@ test('🧭 tidy navigation + 👋 welcome card (Oct 26): five groups, every page
 test('⚖️ law lessons (Oct 26): lessons from a data list (his notes only), 4-grade table, licence conditions, «قريباً» placeholder, 10 law quiz questions, listed in nav/home/quiz/live/tutor/admin', () => {
   const h = read('law.html');
   assert.ok(h.includes('id="lawlessons"') && h.includes('data-practice="class"') && h.includes('data-practice="blanks" data-t="law"') && h.includes('quiz.html?t=law'));
-  for (const s of ['law-data.js', 'blanks-data.js', 'law.js', 'practice.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=' + (s === 'quiz-data.js' ? '20261229a' : '20261221a')), s);
+  for (const s of ['law-data.js', 'blanks-data.js', 'law.js', 'practice.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=' + (s === 'law-data.js' || s === 'law.js' ? '20261221a' : '20261230f')), s);
   assert.ok(h.indexOf('assets/law.js') < h.indexOf('assets/practice.js'), 'lessons render before practice mounts');
   assert.ok(h.indexOf('class="adx adx-box"') > h.indexOf('id="blanks"') && h.indexOf('class="adx adx-top"') > h.indexOf('id="blanks"'), 'ads only above/below, none inside lessons or quizzes');
   const w = {}; new Function('window', read('assets/law-data.js'))(w);
@@ -823,7 +839,7 @@ test('✍️ «عبّي الفراغ» + 📝 «كويز متل الصف» (Oct 
   assert.ok(js.includes('summer-forest-fd40') && js.includes('FIX_MAX'), '✨ صحّحلي uses the existing tutor worker, small daily cap');
   assert.ok(!/adsbygoogle|adx/.test(js), 'no ads inside practice');
   const q = read('quiz.html'), qs = q.indexOf('id="qsets"'), pm = q.indexOf('data-pm="blanks"');
-  assert.ok(pm > -1 && q.includes('id="pmode"') && q.includes('assets/practice.js?v=20261221a'));
+  assert.ok(pm > -1 && q.includes('id="pmode"') && q.includes('assets/practice.js?v=20261230f'));
   const qsEnd = q.indexOf('<div id="quiz"'); assert.ok(pm > qsEnd - 400 && !q.slice(qs, q.indexOf('class="chips pmodes"')).includes('data-pm'), 'mode chips are outside #qsets');
   assert.ok(read('assets/nav.js').includes('quiz.html#blanks') && js.includes('"#blanks"'));
 });
@@ -1043,7 +1059,7 @@ test('🏢 الإدارة (Oct 26, his handwritten pages): lessons from a data l
   const h = read('mgmt.html');
   assert.ok(h.includes('id="mgmtlessons"') && h.includes('data-practice="blanks" data-t="mgmt"') && h.includes('quiz.html?t=mgmt'));
   assert.ok(!h.includes('data-practice="class"') && !h.includes('كويز متل الصف'), 'class-style quiz stays law-only');
-  for (const s of ['mgmt-data.js', 'blanks-data.js', 'mgmt.js', 'practice.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=' + (s === 'quiz-data.js' ? '20261229a' : '20261221a')), s);
+  for (const s of ['mgmt-data.js', 'blanks-data.js', 'mgmt.js', 'practice.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=' + (s === 'mgmt-data.js' || s === 'mgmt.js' ? '20261221a' : '20261230f')), s);
   assert.ok(h.indexOf('assets/mgmt.js') < h.indexOf('assets/practice.js'));
   assert.ok(h.indexOf('class="adx adx-box"') > h.indexOf('id="blanks"') && h.indexOf('class="adx adx-top"') > h.indexOf('id="blanks"'), 'ads only above/below, none inside lessons or quizzes');
   const w = {}; new Function('window', read('assets/mgmt-data.js'))(w);
@@ -1090,7 +1106,7 @@ test('✅ الجودة والاعتماد + 💊 الأدوية (Oct 26, from hi
   for (const [t, page, data] of [['quality', 'quality.html', 'quality-data.js'], ['pharma', 'pharma.html', 'pharma-data.js']]) {
     const h = read(page);
     assert.ok(h.includes('data-practice="blanks" data-t="' + t + '"') && h.includes('quiz.html?t=' + t) && !h.includes('كويز متل الصف'), page);
-    for (const s of [data, 'blanks-data.js', t + '.js', 'practice.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=' + (s === 'quiz-data.js' ? '20261229a' : '20261221a')), page + ' ' + s);
+    for (const s of [data, 'blanks-data.js', t + '.js', 'practice.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=' + (s === data || s === t + '.js' ? '20261221a' : '20261230f')), page + ' ' + s);
     assert.ok(h.indexOf('class="adx adx-box"') > h.indexOf('id="blanks"') && h.indexOf('class="adx adx-top"') > h.indexOf('id="blanks"'), page + ': no ads inside lessons/quizzes');
     const q = w.QUIZ.filter(x => x.t === t).filter(notPQ); assert.strictEqual(q.length, { quality: 38 + 18, pharma: 39 + 18 }[t], t);   // Nov 1: + 🎯 امتحان الفصل questions
     const ans = [0, 1, 2].map(a => q.filter(x => x.a === a).length); assert.ok(Math.min(...ans) >= 4, t + ' answers spread ' + ans);
@@ -1197,7 +1213,7 @@ test('📝 مادة ← دروسها (Oct 26): every subject page has a whole-su
 test('🎮 games page (Oct 26, 6:04 PM): 3 games from the site\'s own quiz bank + drug cards, subject picker, points + 🔥, in nav/home/sitemap, no ads', () => {
   const g = read('games.html');
   for (const k of ['id="gpick"', 'data-g="match"', 'data-g="stage"', 'data-g="er"', 'data-live="1"', 'data-room="1"', 'data-mil="1"', 'id="garea"', 'id="wkch"']) assert.ok(g.includes(k), 'games.html ' + k);
-  for (const s of ['quiz-data.js', 'pharma-data.js', 'games.js', 'study.js', 'account.js', 'nav.js']) assert.ok(g.includes('assets/' + s + '?v=' + (s === 'nav.js' ? '20261229b' : (s === 'quiz-data.js') ? '20261229a' : s === 'account.js' ? '20261230e' : s === 'study.js' ? '20261230d' : '20261221a')), 'games.html loads ' + s);
+  for (const s of ['quiz-data.js', 'pharma-data.js', 'games.js', 'study.js', 'account.js', 'nav.js']) assert.ok(g.includes('assets/' + s + '?v=' + (s === 'nav.js' ? '20261229b' : (s === 'quiz-data.js' || s === 'games.js' || s === 'account.js') ? '20261230f' : s === 'study.js' ? '20261230d' : '20261221a')), 'games.html loads ' + s);
   assert.ok(!/bauval|ads\.js|mtag\.js|class="adx/.test(g), 'no ad units inside the games page');
   const gj = read('assets/games.js'), sj = read('assets/study.js');
   assert.ok(!/bauval|adsbygoogle|adx|nap5k/.test(gj + sj), 'no ads in games / timer / challenge code');
@@ -1281,7 +1297,7 @@ test('✅ goals: ⏱️ one pomodoro + 🎮 ONE game (not all) required, 📖 ne
   // 📖 the lesson registry: on every page before account.js, every topic and every lesson listed, documented "added" field
   const lj = read('assets/lessons.js');
   assert.ok(lj.includes('HOW TO ADD A NEW LESSON') && lj.includes("added: 'YYYY-MM-DD'"), 'how to set added is documented');
-  for (const p of pages.concat(['admin.html', 'chat.html'])) { const h = read(p); assert.ok(/<script src="assets\/lessons\.js\?v=20261221a" defer><\/script>(<script src="assets\/hifz\.js\?v=20261221a" defer><\/script>(<script src="assets\/cover\.js\?v=20261221a" defer><\/script>)?)?(<script src="assets\/notes\.js\?v=20261221a" defer><\/script>(<script src="assets\/highlight\.js\?v=20261221a" defer><\/script>(<script src="assets\/name\.js\?v=20261221a" defer><\/script>)?)?)?<script src="assets\/account\.js\?v=20261230e"/.test(h), p + ' loads lessons.js (+ hifz.js) before account.js'); }
+  for (const p of pages.concat(['admin.html', 'chat.html'])) { const h = read(p); assert.ok(/<script src="assets\/lessons\.js\?v=20261221a" defer><\/script>(<script src="assets\/hifz\.js\?v=20261221a" defer><\/script>(<script src="assets\/cover\.js\?v=20261221a" defer><\/script>)?)?(<script src="assets\/notes\.js\?v=20261221a" defer><\/script>(<script src="assets\/highlight\.js\?v=20261221a" defer><\/script>(<script src="assets\/name\.js\?v=20261221a" defer><\/script>)?)?)?<script src="assets\/account\.js\?v=20261230f"/.test(h), p + ' loads lessons.js (+ hifz.js) before account.js'); }
   const w = {}; w.window = w; vm.createContext(w);
   for (const f of ['lessons.js', 'quiz-data.js', 'account.js']) vm.runInContext(read('assets/' + f), w);
   const L = w.NursinLessons, N = w.Nursin;
@@ -1310,7 +1326,7 @@ test('✅ goals: ⏱️ one pomodoro + 🎮 ONE game (not all) required, 📖 ne
   L.list.pop();
   // 🎚️ levels + ⌨️ fill game
   const gh = read('games.html'), gj = read('assets/games.js');
-  assert.ok(gh.includes('id="glv"') && gh.includes('data-g="stage"') && gh.includes('assets/blanks-data.js?v=20261221a'), 'level picker + stage game');
+  assert.ok(gh.includes('id="glv"') && gh.includes('data-g="stage"') && gh.includes('assets/blanks-data.js?v=20261230f'), 'level picker + stage game');
   assert.ok(gj.includes('match: 5, tf: 60, mem: 6') && gj.includes('match: 7, tf: 45, mem: 8') && gj.includes('match: 9, tf: 30, mem: 10') && gj.includes('Math.max(0, ok - bad)'), 'سهل/وسط/صعب sizes + −1 on صعب');
   const gw = {}; for (const f of ['quiz-data.js', 'pharma-data.js', 'blanks-data.js', 'games.js']) new Function('window', read('assets/' + f))(gw);
   const NG = gw.NursinGames;
@@ -1322,7 +1338,7 @@ test('✅ goals: ⏱️ one pomodoro + 🎮 ONE game (not all) required, 📖 ne
 test('🪜 سلّم المراحل (Oct 26, 7:44 PM): 5 levels back to back, 4 quiz-bank questions each, 20→8 s, 3 ❤️, counts as a game, best level saved, no ads', () => {
   const gh = read('games.html'), gj = read('assets/games.js');
   assert.ok(gh.includes('data-g="stage"') && gh.includes('سلّم المراحل'), 'card on games.html');
-  assert.ok(gh.includes('assets/games.js?v=20261221a') && gh.includes('assets/quiz-data.js?v=20261229a'), 'fresh cache tag');
+  assert.ok(gh.includes('assets/games.js?v=20261230f') && gh.includes('assets/quiz-data.js?v=20261230f'), 'fresh cache tag');
   const gw = {}; for (const f of ['quiz-data.js', 'pharma-data.js', 'blanks-data.js', 'games.js']) new Function('window', read('assets/' + f))(gw);
   const NG = gw.NursinGames, S = NG.STAGE;
   assert.strictEqual(S.levels, 5, '5 levels'); assert.strictEqual(S.lives, 3, '3 lives'); assert.strictEqual(S.per, 4, '4 questions a level');
@@ -1339,7 +1355,7 @@ test('🪜 سلّم المراحل (Oct 26, 7:44 PM): 5 levels back to back, 4 q
 
 test('❌/✅ games (Oct 26, 9:05 PM): every game shows the correction right away and ends with «📋 أخطاءك» + «🎯 راجع أخطاءك» (no points)', () => {
   const gh = read('games.html'), gj = read('assets/games.js'), css = read('assets/style.css');
-  assert.ok(gh.includes('assets/games.js?v=20261221a') && gh.includes('assets/style.css?v=20261221a'), 'fresh cache tag');
+  assert.ok(gh.includes('assets/games.js?v=20261230f') && gh.includes('assets/style.css?v=20261221a'), 'fresh cache tag');
   assert.ok(gj.includes('❌ إنت اخترت: ') && gj.includes('✅ الصح: ') && gj.includes('كمّل ⬅️'), 'the correction line + «كمّل»');
   // each game's wrong branch records the mistake and shows the line
   const body = (name, nextName) => { const a = gj.indexOf('function ' + name + '('), b = gj.indexOf('function ' + nextName + '(', a + 1); assert.ok(a > 0 && b > a, name); return gj.slice(a, b); };
@@ -2119,7 +2135,7 @@ test('🔁 مراجعة اليوم + ⚠️ الأخطاء الشائعة + 📝
   const h = read('index.html'), q = read('quiz.html');
   const hz = read('assets/hifz.js');
   assert.ok(read('assets/home.js').includes('k: "rev"') && read('assets/home.js').includes('"quiz.html?t=review"') && hz.includes('href="quiz.html?t=review"') && hz.includes('S.count()'), 'home «📌 الأهمّيات»: 🔁 مراجعة اليوم with the due count (Oct 29)');
-  assert.ok(q.includes('id="qrev"') && q.indexOf('assets/srs.js?v=20261221a') < q.indexOf('assets/quiz.js?v=20261230e') && h.includes('assets/srs.js?v=20261221a'), 'quiz button + srs.js loaded');
+  assert.ok(q.includes('id="qrev"') && q.indexOf('assets/srs.js?v=20261230f') < q.indexOf('assets/quiz.js?v=20261230f') && h.includes('assets/srs.js?v=20261230f'), 'quiz button + srs.js loaded');
   // ⚠️ common mistakes card: high on the home page (right below the tiles), static fallback inside, no ad anywhere near it
   const hp = read('hifzi.html'), cm = hp.slice(hp.indexOf('<section id="cmist"'), hp.indexOf('</section>', hp.indexOf('<section id="cmist"')));
   assert.ok(hp.indexOf('id="rmap"') < hp.indexOf('id="weak"') && hp.indexOf('id="weak"') < hp.indexOf('id="cmist"'), 'on 🗺️ حفظي: map → weak points → common mistakes (Oct 29)');
@@ -2242,7 +2258,7 @@ test('🏆 weekly knockout (Oct 29, 1:06 PM «متل بطولة كرة القد�
 
 test('🚑 réa subject (Oct 29): rea.html + lesson ABG from his slides, 12-question quiz, answers spread and never the longest; new mgmt/law lessons and quizzes', () => {
   const h = read('rea.html');
-  for (const s of ['rea-data.js', 'rea.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=' + (s === 'quiz-data.js' ? '20261229a' : '20261221a')), s);
+  for (const s of ['rea-data.js', 'rea.js', 'quiz-data.js']) assert.ok(h.includes('assets/' + s + '?v=' + (s === 'quiz-data.js' ? '20261230f' : '20261221a')), s);
   assert.ok(read('index.html').includes('href="rea.html"'), 'linked from the home subject list');
   const w = {}; new Function('window', read('assets/rea-data.js'))(w);
   const r1 = w.REA.lessons[0]; assert.strictEqual(r1.k, 'r1'); assert.ok(r1.n.includes('ABG'));
@@ -2352,7 +2368,7 @@ test('🗺️ حفظي + 👤 أنا pages: weak points, common mistakes, retent
 test('🃏 flashcards + 📄 one-page summary on every lesson page, from the lesson\'s own content, away from ads', () => {
   const c = read('assets/cards.js');
   for (const p of ['cardio.html', 'neuro.html', 'henderson.html', 'law.html', 'mgmt.html', 'quality.html', 'pharma.html', 'rea.html']) {
-    const h = read(p); assert.ok(h.includes('assets/cards.js?v=20261221a') && h.includes('assets/srs.js?v=20261221a'), p);
+    const h = read(p); assert.ok(h.includes('assets/cards.js?v=20261230f') && h.includes('assets/srs.js?v=20261230f'), p);
   }
   assert.ok(c.includes('insertBefore') && c.includes('.lqz'), 'buttons sit before the lesson quiz link, never next to an ad');
   assert.ok(c.includes('nursin:flash') && c.includes('NursinSRS'), 'a wrong card goes to the review queue and lowers retention');
@@ -2566,7 +2582,7 @@ const quizRules = (grp, label) => {
 test('👴 geri + 🏘️ community render: own pages, 10 / 6 lessons, quiz per lesson, linked everywhere (Oct 30)', () => {
   for (const [p, data, v, n, t] of [['geri.html', 'geri-data.js', 'GERI', 10, 'geri'], ['community.html', 'comm-data.js', 'COMM', 8, 'comm']]) {
     const h = read(p);
-    for (const s of [data, 'subject.js', 'quiz-data.js', 'cards.js', 'srs.js', 'notes.js', 'hifz.js', 'lessons.js']) assert.ok(h.includes('assets/' + s + '?v=' + (s === 'quiz-data.js' ? '20261229a' : '20261221a')), p + ' loads ' + s);
+    for (const s of [data, 'subject.js', 'quiz-data.js', 'cards.js', 'srs.js', 'notes.js', 'hifz.js', 'lessons.js']) assert.ok(h.includes('assets/' + s + '?v=' + (['subject.js', 'quiz-data.js', 'cards.js', 'srs.js'].includes(s) ? '20261230f' : '20261221a')), p + ' loads ' + s);
     assert.ok(h.includes('data-var="' + v + '"') && h.includes('data-t="' + t + '"'), p + ' renderer hook');
     const w = {}; new Function('window', read('assets/' + data))(w); const L = w[v].lessons;
     assert.strictEqual(L.length, n, p + ': ' + n + ' lessons'); L.forEach(x => assert.ok(x.k && x.n && x.html.length > 1500, x.k));
@@ -2645,8 +2661,8 @@ function retainCtx(extra) {
 }
 const B2_LESSON_PAGES = ['cardio.html','neuro.html','henderson.html','medsurg.html','geri.html','community.html','rea.html','pharma.html','law.html','mgmt.html','quality.html'];
 test('🧠 Build 2: assets/retain.js on every lesson page (after cards.js), home, حفظي and quiz (before quiz.js), with the cache tag', () => {
-  for (const p of B2_LESSON_PAGES) { const h = read(p); assert.equal((h.match(/<script src="assets\/retain\.js\?v=20261221a" defer><\/script>/g) || []).length, 1, p); assert.ok(h.indexOf('assets/cards.js') < h.indexOf('assets/retain.js'), p + ' after cards.js'); }
-  for (const p of ['index.html', 'hifzi.html', 'quiz.html']) assert.equal((read(p).match(/assets\/retain\.js\?v=20261221a/g) || []).length, 1, p);
+  for (const p of B2_LESSON_PAGES) { const h = read(p); assert.equal((h.match(/<script src="assets\/retain\.js\?v=20261230f" defer><\/script>/g) || []).length, 1, p); assert.ok(h.indexOf('assets/cards.js') < h.indexOf('assets/retain.js'), p + ' after cards.js'); }
+  for (const p of ['index.html', 'hifzi.html', 'quiz.html']) assert.equal((read(p).match(/assets\/retain\.js\?v=20261230f/g) || []).length, 1, p);
   const q = read('quiz.html'); assert.ok(q.indexOf('assets/retain.js') < q.indexOf('assets/quiz.js'), 'retain before quiz.js');
   const r = read('assets/retain.js'); const rv = r.match(/var V = "([^"]+)"/);
   assert.ok(rv && ['quiz-data', 'cases-data', 'why-data', 'partq-data'].every(f => r.includes('loadScript("assets/' + f + '.js?v=" + V')), 'data files load with the same tag');
@@ -2777,7 +2793,7 @@ test('🏠 home «G» (Oct 31 2026): header + search + chips → «🧭 مسار
   const h = read('index.html'), js = read('assets/home.js'), css = read('assets/home.css'), uj = read('assets/ui.js'), uc = read('assets/ui.css');
   const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
   assert.ok(main.indexOf('id="hz"') > -1 && main.indexOf('id="hz"') < main.indexOf('id="duel"') && !main.includes('id="osmhome"'), '#hz first in main; the old cards are path steps now (Oct 31 2026)');
-  assert.ok(h.includes('<body class="home hz ui">') && h.includes('<link rel="stylesheet" href="assets/home.css?v=20261229a">') && h.includes('<script src="assets/home.js?v=20261230c" defer></script>'), 'home files with cache tag');
+  assert.ok(h.includes('<body class="home hz ui">') && h.includes('<link rel="stylesheet" href="assets/home.css?v=20261229a">') && h.includes('<script src="assets/home.js?v=20261230f" defer></script>'), 'home files with cache tag');
   assert.ok(h.indexOf('<script src="assets/home.js') > h.indexOf('<script src="assets/retain.js') && h.indexOf('<script src="assets/home.js') < h.indexOf('<script src="assets/ads.js'), 'home.js after the data scripts');
   assert.ok(h.includes('<noscript><style>body.hz .topbar{display:block!important}</style></noscript>'), 'no-JS keeps the old header');
   assert.ok(!/adx|bauval|adsbygoogle|ad-slot/.test(js) && !/adx|bauval|adsbygoogle|ad-slot/.test(uj) && !/\.adx|ad-slot/.test(css.replace('/*', '')) && !/\.adx|ad-slot/.test(uc), 'no ad markup in the home files or the shared shell');
@@ -3332,7 +3348,7 @@ test('🔗 «اربط» (Oct 31 2026 «بلش ب ١و٢و٣»): link questions t
   // quiz page: a «🔗 اربط» chip, the bank after quiz-data, the mode in quiz.js
   const qh = read('quiz.html');
   assert.ok(qh.includes('data-set="link">🔗 اربط'), 'quiz chip');
-  for (const p of ['quiz.html', 'index.html', 'hifzi.html']) { const h = read(p); assert.ok(h.includes('assets/link-data.js?v=20261221a') && h.indexOf('assets/quiz-data.js') < h.indexOf('assets/link-data.js'), p + ' loads the link bank after the quiz bank'); }
+  for (const p of ['quiz.html', 'index.html', 'hifzi.html']) { const h = read(p); assert.ok(h.includes('assets/link-data.js?v=20261230f') && h.indexOf('assets/quiz-data.js') < h.indexOf('assets/link-data.js'), p + ' loads the link bank after the quiz bank'); }
   const qj = read('assets/quiz.js');
   assert.ok(qj.includes("if(sel==='link')return (window.LINKQ||[]).slice();") && qj.includes("🔗 الرابط: "), 'quiz.js runs t=link and labels the link explanation');
   // counted like any answer: weak points, spaced review (k ids accepted), both lessons' memory
@@ -3377,7 +3393,7 @@ test('🧠 «حيلة حفظ» (Oct 31 2026): every lesson has 1–3 memory tric
   assert.ok(read('assets/highlight.js').includes('closest("details.topic[id]")'), 'the highlighter keys parts by details.topic, so the nested card keeps the lesson part');
   assert.ok(read('hifzi.html').includes('<section id="tricks"') && ex.includes('function trickPage()'), 'all tricks on حفظي');
   const ui = read('assets/ui.js'); assert.ok(ui.includes('["hifzi.html", "🗺️", "حفظي", "Ma mémoire"]') && ex.includes('href="quiz.html?t=link"'), 'حفظي in «الكل» + the link questions from the lessons');
-  for (const p of pages.concat('admin.html', 'chat.html')) { const h = read(p); assert.ok(h.includes('<script src="assets/extra.js?v=20261221a" defer></script>') && h.indexOf('assets/ui.js') < h.indexOf('assets/extra.js'), p + ' loads extra.js after ui.js'); }
+  for (const p of pages.concat('admin.html', 'chat.html')) { const h = read(p); assert.ok(h.includes('<script src="assets/extra.js?v=20261230f" defer></script>') && h.indexOf('assets/ui.js') < h.indexOf('assets/extra.js'), p + ' loads extra.js after ui.js'); }
   const css = read('assets/ui.css'); assert.ok(css.includes('details.xtrk') && !/xtrk[^}]*backdrop-filter/.test(css), 'card styled, no extra blur');
 });
 test('🌅 «سؤال الصبح» deep link (/?mq=<id>, worker v10): opens that one question in a sheet, answered in place, counted like a quiz answer; the site mirrors the ids the worker may pick; nothing changes while v9 runs', () => {
@@ -3630,7 +3646,7 @@ test('🎯 30j countdown to the NEXT exam (Beirut 08:00), each subject its own d
   const st = M.step('2026-11-01'); assert.ok(st && st.k === 'mid' && st.e === '🎯' && /quiz\.html\?t=mid&s=/.test(st.href) && st.left === 13 && st.xd === '2026-11-14', 'next = 14/11');
   assert.strictEqual(M.step('2026-11-15').s, 'weak'); assert.ok(M.step('2026-11-16') && M.step('2026-11-16').xd === '2026-11-16'); assert.strictEqual(M.step('2026-11-28'), null, 'gone on the last exam day'); assert.strictEqual(M.step('2026-12-01'), null);
   const h = read('midterm.html');
-  assert.ok(h.includes('id="mid-app"') && h.includes('assets/midterm.js?v=20261221a'), 'page + script');
+  assert.ok(h.includes('id="mid-app"') && h.includes('assets/midterm.js?v=20261230f'), 'page + script');
   assert.ok(!h.includes('ca-pub-2554036492962277') && !/735f5c76|f0cd90c8|9892bba2|adx/.test(h) && !h.includes('assets/ads.js'), 'no ad on the exam page');
   const js = read('assets/midterm.js'); assert.ok(js.includes('classList.add("rton")'), 'page ads hidden');
   for (const k of ["Examen complet ⏱️", "Plan des examens", "Tes leçons les plus faibles", "Examens de mi-semestre"]) assert.ok(js.includes(k), '🇫🇷 ' + k);
@@ -5353,7 +5369,7 @@ test('🔁 v2: a RIGHT answer enters too, from every place (quiz, lesson quizzes
   has('assets/quiz.js', 'S.answer(q,ok)'); has('assets/extra.js', 'SR.answer(q, ok)'); has('assets/home.js', 'w.NursinSRS.answer(q, ok)'); has('assets/cards.js', 'S.record(c.q, good)');
   has('assets/retain.js', 'SR.answer(sq, good)'); has('assets/practice.js', 'SR.answer(q, ok)'); has('assets/games.js', 'srs(it.src, good)'); has('assets/games.js', 'srs(b, good)');
   has('assets/duel.js', 'window.NursinSRS.record(q0, pick === q0.a)'); has('assets/classes.js', 'window.NursinSRS.record(q, ok)'); has('assets/classes.js', 'window.NursinSRS.record(q, p.ans[i] === q.a)');
-  for (const p of ['games.html', 'classes.html', 'index.html', 'quiz.html', 'hifzi.html', 'cardio.html']) assert.ok(read(p).includes('assets/srs.js?v=20261221a'), p + ' loads srs.js');
+  for (const p of ['games.html', 'classes.html', 'index.html', 'quiz.html', 'hifzi.html', 'cardio.html']) assert.ok(read(p).includes('assets/srs.js?v=20261230f'), p + ' loads srs.js');
   assert.ok(read('games.html').indexOf('assets/srs.js') < read('games.html').indexOf('assets/games.js'), 'before games.js');
   // review resolves every kind: bank, 🔗, ✍️ (a typed blank becomes 3 choices), 🩺 (when the cases are loaded)
   const B = [{ id: 'b01', t: 'law', s: 'A ___ B', a: 'x', o: ['x', 'y', 'z'] }, { id: 'b02', t: 'law', s: 'C ___', a: 'p', alts: ['pp'] }, { id: 'b03', t: 'law', s: 'D ___', a: 'r' }, { id: 'b04', t: 'law', s: 'E ___', a: 's' }];
@@ -6723,7 +6739,7 @@ const WX = () => { const vm = require('node:vm'); const w = { console }; w.windo
 test('#280 29u ❌ wrongx.js on every page after extra.js, wired into every quiz surface, ES2017-safe, local only, no ads', () => {
   const all = fs.readdirSync(SITE).filter(f => f.endsWith('.html') && read(f).includes('assets/extra.js'));
   assert.ok(all.length >= 30);
-  for (const p of all) { const h = read(p); assert.ok(h.includes('<script src="assets/extra.js?v=20261221a" defer></script><script src="assets/wrongx.js?v=20261221a" defer></script>'), p + ' loads wrongx right after extra'); }
+  for (const p of all) { const h = read(p); assert.ok(h.includes('<script src="assets/extra.js?v=20261230f" defer></script><script src="assets/wrongx.js?v=20261230f" defer></script>'), p + ' loads wrongx right after extra'); }
   const s = read('assets/wrongx.js');
   assert.ok(!/\?\.|\?\?|=>|\blet\b|\bconst\b|class |\(\?<[=!]|\.flat\(|\.at\(/.test(s), 'ES5 style, no lookbehind (iOS 12)');
   assert.ok(!/fetch\(|XMLHttpRequest|firestore|setDoc|addDoc|NursinFB|nursin:answer", \{|dispatchEvent/.test(s), 'no network, no Firestore, no answer event (no extra counters)');
@@ -6858,7 +6874,7 @@ test('#286 29v 📊 «جاهزيتك: N%» on every subject page header = the sa
     assert.ok(h.includes('class="rdyb"><i style="width:' + m[1] + '%"'), p + ' thin bar');
     const a = h.match(/أضعف درس: <a href="([^"#]+)(?:#([^"]+))?"/); assert.ok(a, p + ' weakest lesson link');
     assert.ok(w.NLESSONS.list.some(l => l.href === a[1] + (a[2] ? '#' + a[2] : '') && l.s + ':' + (l.l || l.t) === w.NursinMid.readiness(s).weakL), p + ' → ' + a[1] + '#' + a[2] + ' is that lesson (same anchor as the lesson lists)');
-    const html = read(p); assert.ok(html.includes('<script src="assets/wrongx.js?v=20261221a" defer></script><script src="assets/midterm.js?v=20261221a" defer></script><script src="assets/ready.js?v=20261221a" defer></script>'), p + ' loads midterm.js + ready.js');
+    const html = read(p); assert.ok(html.includes('<script src="assets/wrongx.js?v=20261230f" defer></script><script src="assets/midterm.js?v=20261230f" defer></script><script src="assets/ready.js?v=20261221a" defer></script>'), p + ' loads midterm.js + ready.js');
   }
   assert.ok(!RDY('index.html', { ret, ls }).NursinReady.subjOfPage(), 'home has no header %');
   assert.ok(!read('index.html').includes('rdcs') && !read('assets/home.js').includes('NursinReady'), 'home stays: hospital strip, then path');
@@ -7011,9 +7027,9 @@ test('#293 29x ✍️ «اشرحلي بكلامك» button at the end of every l
   assert.ok(row.indexOf('data-pq=') > -1 && row.indexOf('data-ex=') > row.indexOf('data-pq=') && row.includes('✍️ اشرحلي بكلامك') && row.includes('(اشرحلي بكلامك)'), 'row button, after the part quiz');
   for (const f of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) {
     const h = read(f);
-    if (h.includes('assets/retain.js?v=')) assert.ok(/assets\/retain\.js\?v=20261221a"( defer)?><\/script><script src="assets\/explain\.js\?v=20261221a"( defer)?><\/script>/.test(h), f + ' loads explain.js');
+    if (h.includes('assets/retain.js?v=')) assert.ok(/assets\/retain\.js\?v=20261230f"( defer)?><\/script><script src="assets\/explain\.js\?v=20261230f"( defer)?><\/script>/.test(h), f + ' loads explain.js');
   }
-  assert.ok(read('mindmap.html').includes('<script src="assets/explain.js?v=20261221a" defer></script>'), 'mindmap loads it');
+  assert.ok(read('mindmap.html').includes('<script src="assets/explain.js?v=20261230f" defer></script>'), 'mindmap loads it');
   const { M } = mmCtx(), html = M.step3('medsurg:csh'), sh = M.sheet(M.map('medsurg:csh'), 0, 1);
   assert.ok(html.includes('data-mmid="medsurg:csh"') && html.includes('class="mmsh"') && sh.includes('data-exm="0"') && sh.includes('✍️ اشرحلي بكلامك'), 'branch preview button (30a: in the leaf / branch bottom sheet, inside .mmap)');
   const x = read('assets/explain.js');
@@ -7561,7 +7577,7 @@ test('#322 30d ❓ Osman\'s mid-lesson question: one question of THAT part under
   const js = read('assets/osmanx.js');
   assert.ok(js.includes('row.parentNode.insertBefore(box, row.nextSibling)') && js.includes('box.className = "oxq"') && js.includes('"IntersectionObserver" in w'), 'right under the part\'s end row, drawn when it scrolls into view (falls back to drawing at once)');
   assert.ok(js.includes('new CustomEvent("nursin:answer", { detail: { qid: q.id, ok: ok, set: "osm" } })') && js.includes('W.why(q, k)') && js.includes('w.Osman.pick("wrong")'), 'counts like an answer; reacts with ليش from the explanation');
-  for (const p of ['cardio.html', 'neuro.html', 'medsurg.html', 'law.html', 'henderson.html', 'pharma.html']) assert.ok(read(p).includes('assets/explain.js?v=20261221a" defer></script><script src="assets/osmanx.js?v=20261221a" defer></script>'), p + ' loads osmanx.js');
+  for (const p of ['cardio.html', 'neuro.html', 'medsurg.html', 'law.html', 'henderson.html', 'pharma.html']) assert.ok(read(p).includes('assets/explain.js?v=20261230f" defer></script><script src="assets/osmanx.js?v=20261230f" defer></script>'), p + ' loads osmanx.js');
   assert.ok(!/adx|ad-slot|adsbygoogle/.test(js.replace(/\.adx,\.ad-slot/, '')), 'no ad markup next to Osman');
 });
 test('#323 30d 🧑‍🏫 «بسّطلي»: Osman online (shares the 10-a-day count); offline / signed out / busy → the part\'s own summary', async () => {
@@ -8159,7 +8175,7 @@ function seeded(s) { return () => { s = (s * 1103515245 + 12345) % 2147483648; r
 test('#357 30m 🏆 the game is on the games page (card + engine + css, cache tag), in the «الكل» menus, ES5-safe, no ads', () => {
   const g = read('games.html'), js = read('assets/mil.js'), css = read('assets/mil.css');
   assert.ok(g.includes('class="card gcard gcmil" data-mil="1"') && g.indexOf('data-mil="1"') < g.indexOf('data-g="match"'), 'card before the small games');
-  assert.ok(g.includes('<script src="assets/mil.js?v=20261221a" defer></script>') && g.indexOf('assets/quiz-data.js') < g.indexOf('assets/mil.js') && g.includes('assets/mil.css?v=20261221a'), 'engine after the bank, cache tag');
+  assert.ok(g.includes('<script src="assets/mil.js?v=20261230f" defer></script>') && g.indexOf('assets/quiz-data.js') < g.indexOf('assets/mil.js') && g.includes('assets/mil.css?v=20261221a'), 'engine after the bank, cache tag');
   assert.ok(!/=>|`|\blet\b|\bconst\b|\.\.\.|\?\.|\?\?/.test(js.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')), 'ES5-safe for iOS 12');
   assert.deepStrictEqual(oldSafariSyntax(js), [], 'old Safari parses it');
   assert.ok(!/adsbygoogle|bauval|adx|adsterra/i.test(js + css), 'no ads in the game');
@@ -8575,7 +8591,7 @@ test('#382 30s 🎬 feed: an MCQ every 5th, «🎯 امتحاني الجاي» =
 test('#383 30s 🎬 reels page: no ads, light, ES2017-safe, «ليش غلط؟» from the bank, 🔊 narration needs a tap, ❤️ 📖 ↗️', () => {
   const h = read('reels.html'), js = read('assets/reels.js'), css = read('assets/reels.css');
   assert.ok(!/ca-pub-|adsbygoogle|adsterra|highperformanceformat|effectivegate/i.test(h), 'no ads');
-  assert.ok(h.includes('assets/reels-data.js?v=20261221a') && h.includes('assets/reels.js?v=20261221a') && h.includes('assets/reels.css?v=20261221a') && h.includes('assets/midterm.js?v=20261221a') && h.includes('<div id="reels"></div>'), 'page wiring');
+  assert.ok(h.includes('assets/reels-data.js?v=20261230f') && h.includes('assets/reels.js?v=20261230f') && h.includes('assets/reels.css?v=20261221a') && h.includes('assets/midterm.js?v=20261230f') && h.includes('<div id="reels"></div>'), 'page wiring');
   assert.ok(!/\?\.|\?\?|IntersectionObserver|\bclass \w+ \{|async |await /.test(js), 'ES2017 / iOS 12 safe');
   assert.ok(/^\/\*[\s\S]*?\*\/\n\(function \(w, d\) \{/.test(js) && (js.match(/\bw\.[A-Z]\w+ = /g) || []).join() === 'w.NursinReels = ', 'one IIFE, one global');
   assert.ok(js.includes('scroll-snap') || css.includes('scroll-snap-type:y mandatory'), 'snap');
@@ -8651,7 +8667,7 @@ test('#388 30v 🎨 cartoons: hand-made inline SVG set, every subject and every 
   assert.strictEqual(T.pick({ id: 'x', s: 'quality', ti: 'إدارة المخاطر' }) === 'brain', false, '«المخاطر» is not «المخ»');
   assert.ok(!/\?\.|\?\?|\bclass \w+ \{|async |await |=>/.test(src) && /^\/\*[\s\S]*?\*\/\n\(function \(w\) \{/.test(src) && (src.match(/\bw\.[A-Z]\w+ = /g) || []).join() === 'w.NursinToons = ', 'one IIFE, one global, ES2017');
   assert.ok(src.length < 60000, 'small (' + src.length + ' bytes)');
-  assert.ok(h.indexOf('assets/reels-toons.js?v=20261221a') > -1 && h.indexOf('assets/reels-toons.js') < h.indexOf('assets/reels.js?v=20261221a"'), 'loaded before reels.js (script tag, not the earlier comment mention)');
+  assert.ok(h.indexOf('assets/reels-toons.js?v=20261221a') > -1 && h.indexOf('assets/reels-toons.js') < h.indexOf('assets/reels.js?v=20261230f"'), 'loaded before reels.js (script tag, not the earlier comment mention)');
   assert.ok(js.includes('function toonHtml(r, s) { var t = TN(); return t ?') && js.includes('esc(r.e || s[0])'), 'emoji when the cartoons file is missing');
   const css = read('assets/reels.css'), anim = css.split('@keyframes tk').slice(1).map(x => x.split('}}')[0]);
   assert.ok(anim.length >= 10 && anim.every(a => !/(width|height|top|left|margin|background|fill|stroke)\s*:/.test(a)), 'cartoon moves are transform/opacity only');
@@ -8863,12 +8879,12 @@ const dsQ = (D, lid, key) => D.script(lid).find(q => q.key === key);
 test('#400 31c 💬 discuss.html: its own page, no ads, discuss.js + data with the cache tag, desk.css right after ui.css, reachable (home chip, ☰, desktop side nav, sitemap)', () => {
   const h = read('discuss.html');
   assert.ok(!/adsbygoogle|ca-pub-|adsterra|assets\/ads\.js/i.test(h), 'no ads on the discussion');
-  for (const f of ['quiz-data.js', 'midterm.js', 'srs.js', 'weak.js', 'study.js', 'discuss-data.js', 'discuss.js']) assert.ok(h.includes('assets/' + f + '?v=' + (f === 'quiz-data.js' ? '20261229a' : f === 'study.js' ? '20261230d' : '20261221a')), f);
+  for (const f of ['quiz-data.js', 'midterm.js', 'srs.js', 'weak.js', 'study.js', 'discuss-data.js', 'discuss.js']) assert.ok(h.includes('assets/' + f + '?v=' + (['quiz-data.js', 'midterm.js', 'srs.js', 'discuss.js'].includes(f) ? '20261230f' : f === 'study.js' ? '20261230d' : '20261221a')), f);
   assert.ok(h.indexOf('assets/discuss-data.js') < h.indexOf('assets/discuss.js?'), 'data before the engine');
   assert.ok(h.includes('<body class="dspage ui">') && h.includes('id="ds-app"'), 'app mount');
   assert.ok(read('sitemap.xml').includes('https://nursin.store/discuss.html'), 'sitemap');
   const u = read('assets/ui.js'); assert.ok(u.includes('["discuss.html", "💬", "نقاش", "Discussion"]') && u.includes('"discuss.html": ["💬", "نقاش", "Discussion", 3]'), '☰ + desktop side nav (المجتمع)');
-  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) { const x = read(p); if (x.includes('assets/ui.js?v=')) assert.ok(x.includes('assets/discuss.js?v=20261221a'), p + ' carries the daily nudge'); }
+  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) { const x = read(p); if (x.includes('assets/ui.js?v=')) assert.ok(x.includes('assets/discuss.js?v=20261230f'), p + ' carries the daily nudge'); }
   const c = read('assets/desk.css'); assert.ok(c.includes('body.dspage .dsapp{left:0;right:232px'), 'desktop rules live in desk.css');
   assert.ok(!/@media/.test(read('assets/discuss.css').replace(/@media \(prefers-reduced-motion:reduce\)/g, '')), 'phone css has no desktop breakpoint');
 });
@@ -9165,7 +9181,7 @@ test('#415 31f 📖 where he stopped (nursin_learn_v1), path steps that send him
   const lp = Ln.partOf('quality.html#q2-p3'); assert.ok(lp && lp.p === 3 && lp.s === 'quality'); assert.ok(Ln.partOf('rea.html#r1-p2').p === 2); assert.ok(Ln.partOf('quality.html#q1'));
   const pg = read('learn.html');
   assert.ok(!/adsbygoogle|ca-pub-|adsterra|class="adx|ad-slot/i.test(pg), 'no ads on learn.html');
-  assert.ok(pg.includes('<section id="ln-app"') && pg.indexOf('<script src="assets/partq-data.js?v=20261221a"') < pg.indexOf('<script src="assets/learn.js?v=20261222a"') && pg.indexOf('<script src="assets/quiz-data.js') < pg.indexOf('<script src="assets/learn.js'), 'bank + part map before learn.js');
+  assert.ok(pg.includes('<section id="ln-app"') && pg.indexOf('<script src="assets/partq-data.js?v=20261221a"') < pg.indexOf('<script src="assets/learn.js?v=20261230f"') && pg.indexOf('<script src="assets/quiz-data.js') < pg.indexOf('<script src="assets/learn.js'), 'bank + part map before learn.js');
   const lj = read('assets/learn.js'); assert.ok(lj.includes('"?embed=1&learn=1"') && lj.includes('target="_top">📄 '), 'the lesson read in a hidden frame without ads; «📄 افتح الدرس كامل»');
   assert.ok(read('assets/theme.js').includes('html.nzemb .hznav,html.nzemb .dsnudge{display:none!important}'), 'inside the sheet: no floating nav over «التالي», no 💬 nudge');
   assert.ok(read('assets/discuss.js').includes('pg === "learn.html") return;'), 'no 💬 nudge on learn.html');
@@ -9250,7 +9266,7 @@ test('#421 🎯 تقدّمك (Dec 29 2026, phase 4): level.html = one progress p
   assert.ok(h.includes('role="tablist"') && (h.match(/role="tab"/g) || []).length === 3 && (h.match(/role="tabpanel"/g) || []).length === 3, '3 tabs + 3 panels');
   for (const id of ['pvtab-level', 'pvtab-hifzi', 'pvtab-weak', 'pv-level', 'pv-hifzi', 'pv-weak', 'lvapp', 'weak']) assert.ok(h.includes('id="' + id + '"'), id);
   assert.ok(h.includes('aria-controls="pv-level"') && h.includes('aria-selected="true"') && h.includes('aria-labelledby="pvtab-hifzi"'), 'aria');
-  assert.ok(h.indexOf('assets/quiz-data.js') < h.indexOf('assets/weak.js') && h.includes('assets/weak.js?v=20261221a') && h.includes('assets/link-data.js?v=20261221a') && h.includes('assets/level.js?v=20261222a') && h.includes('assets/progress.js?v=20261229b'), 'scripts order + tags');
+  assert.ok(h.indexOf('assets/quiz-data.js') < h.indexOf('assets/weak.js') && h.includes('assets/weak.js?v=20261221a') && h.includes('assets/link-data.js?v=20261230f') && h.includes('assets/level.js?v=20261230f') && h.includes('assets/progress.js?v=20261229b'), 'scripts order + tags');
   assert.ok(pj.includes('hifzi.html?embed=1') && pj.includes('"loading", "lazy"') && pj.includes('[data-pv]'), 'حفظي lazy iframe in embed mode');
   assert.ok(pj.includes('"target", "_top"') && pj.includes('m.nz === "close"'), 'links inside embedded حفظي open at the top');
   assert.ok(h.includes('href="hifzi.html"'), 'full-page حفظي link stays');
@@ -9465,9 +9481,19 @@ test('v25-SEC points anti-cheat: one-time quiz session + server-verified challen
   assert.ok(ac.includes('sid:sr.sid||null,sessErr:sr.err||null'), 'queue item carries sid / session error');
   for (const k of ["sessP:sel==='challenge'||sel==='exam'?null:sess(qs.length)", 'sessP:sess(qs.length)', 'sessP:sess(wq.length)', 'sessP:c.cq?sess(qs.length):null', 'sessP:sess(1)'])
     assert.ok(qj.includes(k), 'quiz.js session: ' + k);
-  assert.ok(qj.includes('qids:s.challenge||s.exam?qidsOf(s.qs):null,ans:s.challenge||s.exam?picksOf(s):null'), 'quiz-done carries answers for challenge/exam');
+  assert.ok(qj.includes('qids:qidsOf(s.qs),ans:picksOf(s)'), 'quiz-done carries qids + answers for server grading');
   assert.strictEqual((qj.match(/sidP:s\.sessP\|\|null/g) || []).length, 3, 'mixed / mid / solo dispatches all pass sidP');
   assert.ok(ex.includes("{ uid: A.user.uid, exam: ex.id, at: F.serverTimestamp(), qids: qids }"), 'exam start stores its qids');
+  // full question banks + answers live on the worker only: deployed client data files carry no answer/explanation keys
+  const rawQuiz = JSON.parse(rawRead('assets/quiz-data.js').match(/window\.QUIZ=(\[.*?\]);/s)[1]);
+  assert.ok(rawQuiz.length >= 100 && rawQuiz.every(q => !('a' in q) && !('x' in q) && !('why' in q) && !('alts' in q)), 'client quiz bank is sanitized');
+  const rawW = {}; new Function('window', rawRead('assets/why-data.js'))(rawW);
+  assert.ok(Object.keys(rawW.WHY).length >= 100 && Object.values(rawW.WHY).every(x => !('a' in x) && !('x' in x) && !('why' in x) && !(x.fr && ('a' in x.fr || 'x' in x.fr))), 'why follow-ups keep their answers server-side');
+  const rawB = {}; new Function('window', rawRead('assets/blanks-data.js'))(rawB);
+  assert.ok(rawB.BLANKS.length >= 50 && rawB.BLANKS.every(b => !('a' in b) && !('alts' in b)), 'typed blanks are sanitized');
+  for (const f of ['assets/quiz-data.js', 'assets/link-data.js', 'assets/cases-data.js', 'assets/blanks-data.js', 'assets/why-data.js', 'assets/reels-data.js'])
+    assert.ok(!/"(a|x|why|alts)":/.test(rawRead(f)), f + ' has no answer keys in the deployed file');
+  assert.ok(ac.includes('N.checkAnswer=function(qid,pick)') && ac.includes('N.grade=function(q,pick)'), 'client grades through the worker');
 });
 
 test('🧭 home materials entry (Dec 30 2026): two home tabs + 4-group «المزيد» are intentional — «📚 المواد» stays one clear entry in the bottom nav, the materials page, the «كل شي» sheet and the desktop side nav (no duplicate tabs, no dead links)', () => {

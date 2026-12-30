@@ -200,12 +200,14 @@ async function bonus(kind, amount) {
 }
 
 /* ---------- ✂️ 50/50 power-up: 1 free a day, extra ones cost 70 points (worker keeps powerups 0–50 on users/{uid}) ---------- */
-async function use5050() {
+async function use5050(qid) {
   if (!user || !profile) return { ok: false, msg: "سجّل دخول أول" };
   try {
-    const r = await ptsPost({ op: "5050", mode: "use" });
+    const body = { op: "5050", mode: "use" };
+    if (qid) body.qid = String(qid);
+    const r = await ptsPost(body);
     applyPoints(r);
-    return { ok: true, left: N.puAvail(profile) };
+    return { ok: true, left: N.puAvail(profile), cut: Array.isArray(r.cut) ? r.cut : null };
   } catch (e) { if (!e || !e.ar) console.warn("nursin: 50/50", e && e.code); return { ok: false, msg: e && e.ar }; }
 }
 async function buy5050() {
@@ -217,12 +219,25 @@ N.use5050 = use5050;
 N.requestQuizSession = async function(total) {
   await authReadyP;
   total = total | 0;
+  const qids = Array.isArray(arguments[1]) ? arguments[1] : null;
   if (!user || total < 1 || total > 30) return { none: true };
+  if (qids && qids.length !== total) return { none: true };
   try {
-    const r = await ptsPost({ op: "session", total });
-    return r && r.sid ? { sid: r.sid } : { err: { ar: "ما قدرنا نبدأ الكويز هلّق. جرّب كمان مرّة." } };
+    const r = await ptsPost(qids ? { op: "session", total, qids } : { op: "session", total });
+    return r && r.sid ? { sid: r.sid, qs: Array.isArray(r.qs) ? r.qs : null } : { err: { ar: "ما قدرنا نبدأ الكويز هلّق. جرّب كمان مرّة." } };
   } catch (e) {
     return { err: { ar: (e && e.ar) || "ما قدرنا نبدأ الكويز هلّق. جرّب كمان مرّة." } };
+  }
+};
+N.requestQuizCheck = async function(qid, pick) {
+  await authReadyP;
+  const txt = typeof pick === "string";
+  const pk = Number.isInteger(pick) ? pick : -1;
+  try {
+    const r = await ptsPost(txt ? { op: "check", qid: String(qid || ""), text: pick } : { op: "check", qid: String(qid || ""), pick: pk });
+    return { right: !!r.right, a: r.a, x: typeof r.x === "string" ? r.x : "", why: Array.isArray(r.why) ? r.why : null };
+  } catch (e) {
+    throw { ar: (e && e.ar) || "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.", net: true };
   }
 };
 

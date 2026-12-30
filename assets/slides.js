@@ -312,6 +312,25 @@
   function openDeck(opts) {
     injectCss();
     if (!opts || !opts.body) { openPicker(); return; }
+    var lid0 = opts.lid, needQ = [];
+    if (lid0 && w.QUIZ && w.QUIZ.length) {
+      var pts0 = String(lid0).split(":");
+      needQ = w.QUIZ.filter(function (q) {
+        return q && q.a == null && !q._slc && (pts0[1] ? (q.t === pts0[0] && q.l === pts0[1]) : q.t === pts0[0]);
+      }).slice(0, 3);
+    }
+    if (needQ.length && w.Nursin && typeof w.Nursin.checkAnswer === "function") {
+      needQ.forEach(function (q) { q._slc = 1; });
+      Promise.all(needQ.map(function (q) {
+        return w.Nursin.checkAnswer(q.id, -1).then(function (r) {
+          if (r && typeof r === "object") { if (r.a != null) q.a = r.a; if (typeof r.x === "string") q.x = r.x; if (r.why != null) q.why = r.why; }
+        }, function () {});
+      })).then(function () { openDeck2(opts); });
+      return;
+    }
+    openDeck2(opts);
+  }
+  function openDeck2(opts) {
     var title = opts.title || d.title || "ملخّص الدرس";
     var subTitle = opts.subTitle || "nursin.store";
     var slides = extractSlides(title, subTitle, opts.body, opts.lid);

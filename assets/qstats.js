@@ -85,7 +85,7 @@ function srsPush() {
 /* ---- 3 · ⚠️ home card: the 5 questions students got wrong most this week (one read) ---- */
 export function cardHtml(rows, b, last) {
   const L = "abcdef";
-  const items = rows.map(r => ({ r, q: b[r.id] })).filter(x => x.q && (x.r.wrong | 0) > 0).slice(0, 5);
+  const items = rows.map(r => ({ r, q: b[r.id] })).filter(x => x.q && (x.r.wrong | 0) > 0 && x.q.a != null).slice(0, 5);
   if (!items.length) return "";
   return '<p class="small cmsub">' + (last ? "أكتر الأسئلة يلي غلطو فيها الطلاب الأسبوع الماضي (بلا أسامي)" : "أكتر الأسئلة يلي غلطو فيها الطلاب هالأسبوع (بلا أسامي)") + '</p><ol class="cmlist">' +
     items.map(({ r, q }) => '<li class="cmi"><p class="cmq">' + q.q + '</p><p class="cma">✅ <b>' + L[q.a] + ") " + q.o[q.a] + '</b></p><p class="cmx">' + String(q.x).replace(/([.!؟?])\s[\s\S]*$/, "$1") +
@@ -99,6 +99,11 @@ async function card() {
   try {
     let rows = await top(week()), last = false;
     if (rows.filter(r => r.wrong > 0).length < 3) { const p = await top(addDays(week(), -7)); if (p.filter(r => r.wrong > 0).length > rows.filter(r => r.wrong > 0).length) { rows = p; last = true; } }
+    const NN = W.Nursin;
+    if (NN && typeof NN.checkAnswer === "function") await Promise.all(rows.filter(r => (r.wrong | 0) > 0).slice(0, 5).map(async r => {
+      const q = b[r.id]; if (!q || q.a != null) return;
+      try { const cr = await NN.checkAnswer(r.id, -1); if (cr) { if (cr.a != null) q.a = cr.a; if (typeof cr.x === "string") q.x = cr.x; if (cr.why != null) q.why = cr.why; } } catch (e) {}
+    }));
     const h = cardHtml(rows, b, last); if (!h) return;
     el.innerHTML = h; el.hidden = false; const c = D.getElementById("cmist"); if (c) { c.classList.add("live"); const st = c.querySelector("details.hmist"); if (st) st.open = false; }
     const cn = D.getElementById("cmcnt"); if (cn) cn.textContent = String((h.match(/<li class="cmi">/g) || []).length);   // the folded title's count = live questions

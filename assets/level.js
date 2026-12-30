@@ -61,7 +61,7 @@
   function bank() {
     var Q = w.QUIZ || [], G = w.QGROUPS || {}, bySub = {};
     Q.forEach(function (q) {
-      if (!q || !q.q || !q.o || q.a == null || Array.isArray(q.a)) return;
+      if (!q || !q.q || !q.o || Array.isArray(q.a)) return;
       for (var i = 0; i < q.o.length; i++) if (typeof q.o[i] !== "string") return;
       for (var k in G) if (G[k].indexOf(q.t) >= 0) { (bySub[k] = bySub[k] || []).push(q); return; }
     });
@@ -113,10 +113,15 @@
     });
     d.getElementById("lvnext").onclick = function () {
       if (sel < 0) return;
-      var e = res[it.s] = res[it.s] || { r: 0, t: 0 };
-      e.t++; if (sel === q.a) e.r++;
-      idx++;
-      if (idx < set.length) question(); else finish();
+      var btn = this; btn.disabled = true;
+      var e = res[it.s] = res[it.s] || { r: 0, t: 0 }, done = function (r) {
+        e.t++; if (r && r.right) e.r++;
+        idx++;
+        if (idx < set.length) question(); else finish();
+      };
+      var N = w.Nursin;
+      if (q.a != null || !N || typeof N.grade !== "function") return done({ right: sel === q.a });
+      N.grade(q, sel).then(done, function () { btn.disabled = false; });
     };
   }
 

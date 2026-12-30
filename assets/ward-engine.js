@@ -597,23 +597,42 @@
         if (!b || b.disabled) return;
         var pk = +b.getAttribute("data-wdro");
         var btns = box.querySelectorAll("[data-wdro]");
-        for (var i = 0; i < btns.length; i++) {
-          btns[i].disabled = true;
-          if (i === aa) btns[i].classList.add("ok");
-          else if (i === pk) btns[i].classList.add("bad");
+        for (var i = 0; i < btns.length; i++) btns[i].disabled = true;
+        function finishWard(ans, ok, errMsg) {
+          if (ans == null) {
+            for (var i = 0; i < btns.length; i++) btns[i].disabled = false;
+            var fbe = d.getElementById("wdr-fb");
+            if (fbe) fbe.innerHTML = '<div class="ward-exp">⚠️ ' + esc(errMsg || "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.") + "</div>";
+            return;
+          }
+          for (var i = 0; i < btns.length; i++) {
+            if (i === ans) btns[i].classList.add("ok");
+            else if (i === pk) btns[i].classList.add("bad");
+          }
+          ok = pk === ans;
+          if (ok) {
+            sc++;
+            if (opts.isDailyPlan && q.qid) WD.markPlanQuestionDone(q.qid);
+            if (opts.reportStaffId) WD.markReportDone(opts.reportStaffId);
+          }
+          WD.recordAnswer(ok, q.examTitle, q);
+          refreshAllUI();
+          d.getElementById("wdr-fb").innerHTML =
+            '<div class="ward-exp">' + (ok ? "✅ <b>صح! تم تثبيت الإتقان وتحديث الأخطاء.</b> " : "❌ <b>توضيح:</b> ") + esc(q.x || "") + '</div>' +
+            '<button type="button" class="ward-btn pri" id="wdr-nx" style="margin-top:10px">' + (idx + 1 < pool.length ? "السؤال التالي ←" : "عرض النتيجة 🏁") + '</button>';
+          d.getElementById("wdr-nx").onclick = function () { idx++; drawQ(); };
         }
-        var ok = pk === aa;
-        if (ok) {
-          sc++;
-          if (opts.isDailyPlan && q.qid) WD.markPlanQuestionDone(q.qid);
-          if (opts.reportStaffId) WD.markReportDone(opts.reportStaffId);
-        }
-        WD.recordAnswer(ok, q.examTitle, q);
-        refreshAllUI();
-        d.getElementById("wdr-fb").innerHTML =
-          '<div class="ward-exp">' + (ok ? "✅ <b>صح! تم تثبيت الإتقان وتحديث الأخطاء.</b> " : "❌ <b>توضيح:</b> ") + esc(q.x || "") + '</div>' +
-          '<button type="button" class="ward-btn pri" id="wdr-nx" style="margin-top:10px">' + (idx + 1 < pool.length ? "السؤال التالي ←" : "عرض النتيجة 🏁") + '</button>';
-        d.getElementById("wdr-nx").onclick = function () { idx++; drawQ(); };
+        if (q.a != null) { finishWard(aa, pk === aa, ""); return; }
+        var NW = w.Nursin;
+        if (!NW || typeof NW.checkAnswer !== "function") { finishWard(null, false, "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة."); return; }
+        NW.checkAnswer(q.qid || q.id, pk).then(function (r) {
+          if (!r || typeof r !== "object") throw 1;
+          if (r.a != null) q.a = r.a;
+          if (typeof r.x === "string") q.x = r.x;
+          if (r.why != null) q.why = r.why;
+          if (q.a == null) throw 1;
+          finishWard(Array.isArray(q.a) ? q.a[0] : q.a, !!r.right, "");
+        }).catch(function () { finishWard(null, false, "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة."); });
       };
     }
     drawQ();

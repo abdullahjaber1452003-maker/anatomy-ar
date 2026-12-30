@@ -191,6 +191,7 @@
       out.push({ key: "l" + i, kind: "l", g: "h" + r[0], q: q, kps: kps, wrong: wrong, x: "", items: items, head: head, lab: lab });
     });
     (qIndex()[id] || []).forEach(function (bq, i) {
+      if (bq.a == null) return;
       var V = w.NURSIN_QV && w.NURSIN_QV.pick ? null : null, stemTxt = bq.q, o = bq.o || [];
       var st = setOf(toks(stemTxt)), right = o[bq.a] || "";
       var negQ = NEGQ.test(stemTxt);
@@ -552,7 +553,26 @@
     for (var i = 0; i < ROUND; i++) cells += "<span" + (i < S.okIn.length ? (S.okIn[i] ? ' class="d"' : ' class="c"') : "") + "></span>";
     return '<div class="pg"><span>سؤال <em>' + Math.min(ROUND, n + 1) + "</em> من " + ROUND + (S.round > 1 ? " · جولة " + S.round : "") + '</span><div class="dsbar">' + cells + "</div></div>";
   }
+  function ensureBank(id) {
+    var qs = (qIndex()[id] || []).filter(function (q) { return q.a == null && !q._oxc; });
+    var N = w.Nursin;
+    if (!qs.length || !N || typeof N.checkAnswer !== "function") return Promise.resolve();
+    return Promise.all(qs.map(function (q) {
+      q._oxc = 1;
+      return N.checkAnswer(q.id, -1).then(function (r) {
+        if (r && typeof r === "object") { if (r.a != null) q.a = r.a; if (typeof r.x === "string") q.x = r.x; if (r.why != null) q.why = r.why; }
+      }, function () {});
+    }));
+  }
   function start(id, greet) {
+    var qs = (qIndex()[id] || []).filter(function (q) { return q.a == null && !q._oxc; });
+    if (qs.length && w.Nursin && typeof w.Nursin.checkAnswer === "function") {
+      ensureBank(id).then(function () { start2(id, greet); });
+      return;
+    }
+    start2(id, greet);
+  }
+  function start2(id, greet) {
     var st = state(); S.id = id; S.list = order(id, st, S.day); S.pos = 0; S.inRound = 0; S.okIn = []; S.round = 1; S.cur = null;
     head();
     if (!S.list.length) { pBubble("هالدرس ما فيه أسئلة للنقاش بعد 🙏 خلّينا ناخد درس تاني", null); qr([{ t: "📚 الدرس الجاي", f: function () { start(nextLesson(id), false); } }]); return; }

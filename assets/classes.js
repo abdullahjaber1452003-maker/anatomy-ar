@@ -172,6 +172,13 @@ const L = "abc";
 function topicName(t) { return (window.QTOP || {})[t] || t; }
 function lessonPage(t) { const G = window.QGROUPS || {}; return (G.neuro || []).includes(t) ? "neuro.html" : t === "henderson" ? "henderson.html" : t === "law" ? "law.html" : t === "mgmt" ? "mgmt.html" : t === "quality" ? "quality.html" : t === "pharma" ? "pharma.html" : t === "rea" ? "rea.html" : t === "geri" ? "geri.html" : t === "prev" ? "preventive.html" : t === "hemato" ? "hemato.html" : t === "endo" ? "endo.html" : t === "comm" ? "community.html" : t === "medsurg" ? "medsurg.html" : "cardio.html"; }
 function qById(id) { return (window.QUIZ || []).find(q => q.id === id); }
+async function qCheck(q, pick) {
+  try {
+    const r = await N.checkAnswer(q.id, typeof pick === "number" ? pick : -1);
+    if (r) { if (r.a != null) q.a = r.a; if (typeof r.x === "string") q.x = r.x; if (r.why != null) q.why = r.why; }
+    return r || null;
+  } catch (e) { return null; }
+}
 function params() { return new URLSearchParams(location.search); }
 function failMsg(e) { return denied(e) ? NOT_READY : "⚠️ ما زبط، تأكّد من الإنترنت وجرّب كمان مرّة."; }
 
@@ -414,8 +421,9 @@ async function dqLoad(dk) {
 async function dqAdminView(box, ro) {
   const dk = N.dayKey(), q = qById(dailyQid(C.cid, dk, window.QUIZ)); if (!q || !box) return;
   let ans; try { ans = await dqLoad(dk); } catch (e) { return; }
+  if (q.a == null) await qCheck(q, -1);
   box.innerHTML = ro + '<span class="qtopic">' + esc(topicName(q.t)) + '</span><p class="qq">' + q.q + "</p>" +
-    '<p class="small">✅ الجواب الصح: <b dir="ltr">' + L[q.a] + "</b> " + q.o[q.a] + "</p>" + dqWhoHtml(ans, { me: A.user.uid, admin: true, name: nameOf });
+    (q.a != null ? '<p class="small">✅ الجواب الصح: <b dir="ltr">' + L[q.a] + "</b> " + q.o[q.a] + "</p>" : "") + dqWhoHtml(ans, { me: A.user.uid, admin: true, name: nameOf });
 }
 async function dqCard() {
   const box = $("#cdqb"), dk = N.dayKey(), q = qById(dailyQid(C.cid, dk, window.QUIZ)), me = A.user.uid;
@@ -423,6 +431,8 @@ async function dqCard() {
   let ans;
   try { ans = await dqLoad(dk); }
   catch (e) { if (!denied(e)) console.warn("nursin: daily question", e && e.code); box.innerHTML = '<p class="small">' + (denied(e) ? DQ_NOT_READY : "⚠️ ما قدرنا نجيب سؤال اليوم هلّق.") + "</p>"; return; }
+  const mine0 = ans.find(a => a.uid === me);
+  if (mine0 && q.a == null) await qCheck(q, mine0.pick);
   dqDraw(box, q, ans, dk);
   const mine = ans.find(a => a.uid === me), sum = dqSummary(ans);
   if (mine && sum.first && sum.first.uid === me && !((A.profile && A.profile.badges) || {}).dq1 && A.logActivity) A.logActivity(0, null, ["dq1"]).then(() => { C.prof[me] = A.profile; drawMembers(); });
@@ -436,7 +446,7 @@ function dqDraw(box, q, ans, dk, note) {
   if (mine) {
     goalDone("dq");
     h += q.o.map((o, k) => '<div class="opt' + (k === q.a ? " ok" : k === mine.pick ? " bad" : "") + '"><span class="l" dir="ltr">' + L[k] + "</span><span>" + o + "</span></div>").join("") +
-      '<div class="expl' + (mine.ok ? "" : " w") + '">' + (mine.ok ? "✅ <b>صح!</b> " : "❌ <b>الجواب الصح: " + L[q.a] + "</b> — ") + q.x + "</div>" + osmLine(mine.ok) + (window.NursinAsk ? window.NursinAsk.slot(window.NursinAsk.fromQ(q, { graded: true, answered: true, pick: mine.pick, surface: "class-dq" })) : "") + (note || "") + info + '<p class="small">سؤال جديد بكرا ⏰</p>';   // 🙋 «اسأل عثمان» only once he answered (assets/ask.js)
+      '<div class="expl' + (mine.ok ? "" : " w") + '">' + (mine.ok ? "✅ <b>صح!</b> " : "❌ <b>الجواب الصح: " + L[q.a] + "</b> — ") + (q.x || "") + "</div>" + osmLine(mine.ok) + (window.NursinAsk ? window.NursinAsk.slot(window.NursinAsk.fromQ(q, { graded: true, answered: true, pick: mine.pick, surface: "class-dq" })) : "") + (note || "") + info + '<p class="small">سؤال جديد بكرا ⏰</p>';   // 🙋 «اسأل عثمان» only once he answered (assets/ask.js)
   } else {
     h += q.o.map((o, k) => '<button class="opt" type="button" data-k="' + k + '"><span class="l" dir="ltr">' + L[k] + "</span><span>" + o + "</span></button>").join("") + '<p class="small">جواب واحد بس، فكّر منيح 🤔</p><p id="dqmsg" class="small" aria-live="polite"></p>' + info;
   }
@@ -444,9 +454,12 @@ function dqDraw(box, q, ans, dk, note) {
   box.querySelectorAll("button.opt").forEach(b => b.addEventListener("click", () => dqAnswer(box, q, +b.dataset.k, dk)));
 }
 async function dqAnswer(box, q, k, dk) {
-  const me = A.user.uid, pb = profileBits(), ok = k === q.a, msg = $("#dqmsg");
+  const me = A.user.uid, pb = profileBits(), msg = $("#dqmsg");
   box.querySelectorAll("button.opt").forEach(b => { b.disabled = true; });
   if (msg) msg.textContent = "⏳ …";
+  const cr = await qCheck(q, k);
+  if (!cr) { if (msg) msg.textContent = "⚠️ ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة."; box.querySelectorAll("button.opt").forEach(b => { b.disabled = false; }); return; }
+  const ok = !!cr.right;
   try { await F.setDoc(F.doc(A.db, "classes", C.cid, "dq", dk + "_" + me), { uid: me, day: dk, qid: q.id, name: pb.name, photo: pb.photo, pick: k, ok, at: F.serverTimestamp() }); }
   catch (e) {
     let ans = null; try { ans = await dqLoad(dk); } catch (x) {}
@@ -687,15 +700,17 @@ function runExam(p) {
   draw();
 }
 async function submit(qs, p) {
-  const b = $("#cnext"); b.disabled = true; b.textContent = "⏳ …";
+  const b = $("#cnext"); if (b) { b.disabled = true; b.textContent = "⏳ …"; }
   const wrongQ = [], wrongT = []; let score = 0;
-  qs.forEach((q, i) => { if (p.ans[i] === q.a) score++; else { wrongQ.push(q.id); wrongT.push(q.t); } });
+  const rs = await Promise.all(qs.map((q, i) => qCheck(q, p.ans[i])));
+  if (rs.some(x => !x)) { if (b) { b.disabled = false; b.textContent = "سلّم الامتحان ✅"; } const m = document.createElement("p"); m.className = "small"; m.textContent = "⚠️ ما قدرنا نتحقّق من الأجوبة هلّق. جرّب كمان مرّة."; if (b && b.parentNode) b.parentNode.after(m); return; }
+  qs.forEach((q, i) => { if (rs[i].right) score++; else { wrongQ.push(q.id); wrongT.push(q.t); } });
   const pb = profileBits(), r = { uid: A.user.uid, wk: C.wk, name: pb.name, photo: pb.photo, score, total: qs.length, wrongQ, wrongT, at: F.serverTimestamp() };
   try { await F.setDoc(F.doc(A.db, "classes", C.cid, "results", C.wk + "_" + A.user.uid), r); }
   catch (e) {
     if (denied(e)) { try { const ex = await F.getDoc(F.doc(A.db, "classes", C.cid, "results", C.wk + "_" + A.user.uid)); if (ex.exists()) { progSave(null); C.mine = ex.data(); return openClass(document.getElementById("classes-app"), C.cid); } } catch (x) {} }
     if (!denied(e)) console.warn("nursin: class result", e && e.code);
-    b.disabled = false; b.textContent = "سلّم الامتحان ✅"; const m = document.createElement("p"); m.className = "small"; m.textContent = failMsg(e); b.parentNode.after(m); return;
+    if (b) { b.disabled = false; b.textContent = "سلّم الامتحان ✅"; const m = document.createElement("p"); m.className = "small"; m.textContent = failMsg(e); if (b.parentNode) b.parentNode.after(m); } return;
   }
   progSave(null);
   try { if (window.Weak) qs.forEach((q, i) => window.Weak.record(q, p.ans[i] === q.a)); } catch (e) {}

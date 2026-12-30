@@ -144,7 +144,7 @@
   function bank() { return w.QUIZ || []; }
   function subjects() { return w.QSUBJ || {}; }
   function subjOf(t) { var g = w.QGROUPS || {}; for (var k in g) if (g[k].indexOf(t) >= 0) return k; return ""; }
-  function usable(q) { return q && q.id && q.q && q.o && q.o.length >= 2 && q.o.length <= 5 && q.a >= 0 && q.a < q.o.length && !/^نفس /.test(strip(q.q)); }
+  function usable(q) { return q && q.id && q.q && q.o && q.o.length >= 2 && q.o.length <= 5 && !/^نفس /.test(strip(q.q)); }
   function qsOf(s) { return bank().filter(function (q) { return usable(q) && (s === "all" || subjOf(q.t) === s); }); }
   function exams() { var M = w.NursinMid; return M && M.EXAMS ? M.EXAMS : EXAMS; }
   function examOf(s) { var E = exams(); for (var i = 0; i < E.length; i++) if (E[i].subs.indexOf(s) > -1) return E[i].d; for (i = 0; i < E.length; i++) if (E[i].subs.indexOf("*") > -1) return E[i].d; return ""; }
@@ -181,7 +181,20 @@
   }
   function shuffled(q, rnd) {   // a copy with its options shuffled; .a follows the right one
     var ord = shuffle(q.o.map(function (_, i) { return i; }), rnd);
-    return { id: q.id, t: q.t, l: q.l, q: q.q, x: q.x, src: q, o: ord.map(function (i) { return q.o[i]; }), a: ord.indexOf(q.a) };
+    return { id: q.id, t: q.t, l: q.l, q: q.q, x: q.x, src: q, o: ord.map(function (i) { return q.o[i]; }), a: q.a == null ? null : ord.indexOf(q.a), ord: ord };
+  }
+  function applySrv(q, r) {
+    if (!q || !r) return;
+    if (q.src) { if (r.a != null) q.src.a = r.a; if (typeof r.x === "string") q.src.x = r.x; if (r.why != null) q.src.why = r.why; }
+    if (r.a != null) q.a = q.ord ? q.ord.indexOf(r.a) : r.a;
+    if (typeof r.x === "string") q.x = r.x;
+    if (r.why != null) q.why = r.why;
+  }
+  function ensureAns(q, cb) {
+    if (q.a != null) { cb(true); return; }
+    var N0 = w.Nursin;
+    if (!N0 || typeof N0.checkAnswer !== "function") { cb(false); return; }
+    N0.checkAnswer(q.id, -1).then(function (r) { applySrv(q, r); cb(q.a != null); }, function () { cb(false); });
   }
   function fifty(n, a, rnd) {   // the indexes to remove: every wrong option but one random wrong
     var wr = []; for (var i = 0; i < n; i++) if (i !== a) wr.push(i);
@@ -326,7 +339,27 @@
     [].forEach.call(B, function (b) { b.disabled = true; });
     if (k >= 0 && B[k]) B[k].classList.add("lock");
     $("#mlfb").innerHTML = k >= 0 ? '<p class="mlwait">🔒 جواب نهائي؟ …</p>' : "";
+    if (k >= 0 && q.a == null) {
+      var N0 = w.Nursin, t0 = Date.now();
+      if (!N0 || typeof N0.checkAnswer !== "function") { failAns(k, B); return; }
+      var origPick = q.ord ? q.ord[k] : k;
+      N0.checkAnswer(q.id, origPick).then(function (r) {
+        if (!st || st.qs[st.i] !== q) return;
+        applySrv(q, r);
+        setTimeout(function () { reveal(q, k, B); }, Math.max(0, LOCK_MS - (Date.now() - t0)));
+      }, function () { failAns(k, B); });
+      return;
+    }
     setTimeout(function () { reveal(q, k, B); }, k >= 0 ? LOCK_MS : 50);
+    function failAns(kk, BB) {
+      if (!st || st.qs[st.i] !== q) return;
+      st.busy = false;
+      if (kk >= 0 && BB[kk]) BB[kk].classList.remove("lock");
+      [].forEach.call(BB, function (b) { b.disabled = false; });
+      [].forEach.call(ov.querySelectorAll("[data-mlll],[data-mlwalk]"), function (b) { var lk = b.getAttribute("data-mlll"); b.disabled = lk ? !!st.used[lk] : false; });
+      var f = $("#mlfb"); if (f) f.innerHTML = '<p class="mlbad">⚠️ ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.</p>';
+      runT();
+    }
   }
   function reveal(q, k, B) {
     if (!st || st.qs[st.i] !== q) return;
@@ -354,22 +387,30 @@
     var q = st.qs[st.i]; st.used[k] = 1;
     var b = ov.querySelector('[data-mlll="' + k + '"]'); if (b) { b.classList.add("used"); b.disabled = true; }
     SND().fx("lifeline");
-    if (k === "ff") {
-      st.rm = fifty(q.o.length, q.a);
-      st.rm.forEach(function (i) { var o = ov.querySelector('[data-mlo="' + i + '"]'); if (o) { o.classList.add("gone"); o.disabled = true; } });
-      return;
-    }
-    var h;
-    if (k === "ph") {
-      var o = osman(q);
-      h = '<p class="mldt">📞 الأستاذ عثمان عالخط:</p><p>«هيدا من درس <b>' + fr(o.les) + "</b>" + (o.hint ? ". تذكّر: " + fr(o.hint) : ". ارجع لهالدرس بالذاكرة…") + '»</p><p class="small">ما بقلّك الحرف، بس هيدي الفكرة 😉</p>';
-    } else {
-      var p = audience(q.o.length, q.a, st.rm);
-      h = '<p class="mldt">👥 رأي الجمهور:</p><div class="mlaud">' + p.map(function (v, i) { return '<div class="mlab' + (st.rm.indexOf(i) > -1 ? " gone" : "") + '"><span class="mlabv">' + v + '%</span><span class="mlabb"><i style="height:' + v + '%"></i></span><b>' + AR[i] + "</b></div>"; }).join("") + "</div>";
-    }
-    pause(true);
-    var dl = d.createElement("div"); dl.className = "mldlg"; dl.innerHTML = '<div class="mldbox" role="dialog">' + h + '<button type="button" class="mlnext" data-mldc="1">رجوع للسؤال</button></div>';
-    ov.appendChild(dl);
+    ensureAns(q, function (ok) {
+      if (!st || st.qs[st.i] !== q) return;
+      if (!ok) {
+        st.used[k] = 0; if (b) { b.classList.remove("used"); b.disabled = false; }
+        var f = $("#mlfb"); if (f) f.innerHTML = '<p class="mlbad">⚠️ ما قدرنا نجهّز المساعدة هلّق. جرّب كمان مرّة.</p>';
+        return;
+      }
+      if (k === "ff") {
+        st.rm = fifty(q.o.length, q.a);
+        st.rm.forEach(function (i) { var o = ov.querySelector('[data-mlo="' + i + '"]'); if (o) { o.classList.add("gone"); o.disabled = true; } });
+        return;
+      }
+      var h;
+      if (k === "ph") {
+        var o = osman(q);
+        h = '<p class="mldt">📞 الأستاذ عثمان عالخط:</p><p>«هيدا من درس <b>' + fr(o.les) + "</b>" + (o.hint ? ". تذكّر: " + fr(o.hint) : ". ارجع لهالدرس بالذاكرة…") + '»</p><p class="small">ما بقلّك الحرف، بس هيدي الفكرة 😉</p>';
+      } else {
+        var p = audience(q.o.length, q.a, st.rm);
+        h = '<p class="mldt">👥 رأي الجمهور:</p><div class="mlaud">' + p.map(function (v, i) { return '<div class="mlab' + (st.rm.indexOf(i) > -1 ? " gone" : "") + '"><span class="mlabv">' + v + '%</span><span class="mlabb"><i style="height:' + v + '%"></i></span><b>' + AR[i] + "</b></div>"; }).join("") + "</div>";
+      }
+      pause(true);
+      var dl = d.createElement("div"); dl.className = "mldlg"; dl.innerHTML = '<div class="mldbox" role="dialog">' + h + '<button type="button" class="mlnext" data-mldc="1">رجوع للسؤال</button></div>';
+      ov.appendChild(dl);
+    });
   }
   function closeDlg() { var x = $(".mldlg"); if (x) x.parentNode.removeChild(x); pause(false); }
 

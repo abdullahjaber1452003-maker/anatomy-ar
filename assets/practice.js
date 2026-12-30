@@ -4,6 +4,8 @@
    وأزرار [data-pm="blanks"|"class"] بتفتح المود بـ #pmode (صفحة الكويز). ما في إعلانات جوّا. */
 (function (w, d) {
   var API = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev/", FIX_K = "nursin_fix_day_v1", FIX_MAX = 6;
+  function FR() { return !!(w.Lang && w.Lang.fr); }
+  function T(ar, fr) { return FR() && fr ? fr : ar; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   /* تطبيع عربي: بلا تشكيل/تطويل، أ إ آ ← ا، ة ← ه، ى ← ي، ؤ ئ ← و ي، أرقام هندية ← عادية، بلا «ال» بالأول، بلا مسافات وعلامات */
@@ -83,9 +85,22 @@
         if (sr && SR.tagHtml) { var ex = el.querySelector(".pfb .expl"); if (ex) { ex.insertAdjacentHTML("afterend", SR.tagHtml(sr)); var cr = ok && SR.confRow ? SR.confRow(q) : null, tg = el.querySelector(".pfb .srtag"); if (cr && tg) tg.parentNode.insertBefore(cr, tg.nextSibling); } }
         if (w.NursinAsk) w.NursinAsk.mount(el.querySelector(".qcard"), askC(true, given));
       }
-      el.querySelectorAll(".opt").forEach(function (b) { b.onclick = function () { var g = b.getAttribute("data-o"); done(g === q.a, g); }; });
+      var lock = false;
+      function fail(msg) { lock = false; el.querySelectorAll(".opt").forEach(function (b) { b.disabled = false; }); var ff = el.querySelector(".ptype"); if (ff) { ff.querySelector("input").disabled = false; ff.querySelector("button").disabled = false; } var pf = el.querySelector(".pfb"); if (pf) pf.innerHTML = '<div class="expl w">' + esc(msg) + "</div>"; }
+      function askCheck(pick, given, isText) {
+        if (lock) return; lock = true;
+        var N = w.Nursin, fin = function (ok, ansTxt, xx) { lock = false; q.a = ansTxt; if (xx != null) q.x = xx; done(ok, given); };
+        if (q.a != null || !N || typeof N.checkAnswer !== "function") return fin(isText ? okTyped(given, q) : given === q.a, q.a, q.x);
+        el.querySelectorAll(".opt").forEach(function (b) { b.disabled = true; });
+        var ff = el.querySelector(".ptype"); if (ff) { ff.querySelector("input").disabled = true; ff.querySelector("button").disabled = true; }
+        N.checkAnswer(q.id, pick).then(function (r) {
+          var at = isText ? r.a : (q.o && typeof r.a === "number" ? q.o[r.a] : r.a);
+          fin(!!r.right, at, typeof r.x === "string" ? r.x : "");
+        }, function () { fail(T("ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.", "Vérification impossible. Réessaie.")); });
+      }
+      el.querySelectorAll(".opt").forEach(function (b) { b.onclick = function () { if (b.disabled) return; var g = b.getAttribute("data-o"), ix = q.o ? q.o.indexOf(g) : -1; askCheck(ix, g, false); }; });
       var f = el.querySelector(".ptype");
-      if (f) f.onsubmit = function (e) { e.preventDefault(); var v = f.querySelector("input").value; if (!v.trim()) return; done(okTyped(v, q), v); };
+      if (f) f.onsubmit = function (e) { e.preventDefault(); var v = f.querySelector("input").value; if (!v.trim()) return; askCheck(v, v, true); };
     }
     draw();
   }

@@ -23,7 +23,7 @@
       inline sheet, score + «🔁 عيد» + «➡️ الجزء الجاي», «كنت متأكد / حزرت», every answer → SRS v2; ✓ done marks (nursin_partq_v1).
    Everything works offline: localStorage only (no account sync for these — the reviews they feed already sync through srs.js). */
 (function (w, d) {
-  var V = "20261123c", API = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev/";
+  var V = "20261230f", API = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev/";
   var TK = "nursin_teach_day_v1", TMAX = 10, BK = "nursin_blank_v1", WK = "nursin_wexam_v1", BLANK_SEC = 120, WN = 20, WMIN = 25;
   var CASE_IDS = ["cardio:infarctus", "cardio:angor", "cardio:pericarde", "cardio:endomyo", "cardio:pacemaker", "cardio:embolie", "cardio:choc", "cardio:ic", "cardio:arythmies", "cardio:chirurgie", "neuro:evaluation", "neuro:examens", "neuro:laminectomie", "neuro:craniotomie", "neuro:avc", "neuro:htic", "neuro:glasgow", "henderson:h1", "henderson:h2", "pharma:cardio", "pharma:coag", "pharma:atb", "pharma:pain", "pharma:resp", "pharma:dig", "pharma:cort", "pharma:diab", "pharma:other", "rea:r1", "geri:g1", "geri:g2", "geri:g3", "geri:g4", "geri:g5", "geri:g6", "geri:g7", "geri:g8", "geri:g9", "geri:g10", "comm:c3", "comm:c4", "comm:c5", "comm:c7", "comm:c8", "medsurg:iv", "rea:r2", "rea:r3", "rea:r4", "rea:r6", "prev:p5", "hemato:h1", "hemato:h3"];
   function FR() { return !!(w.Lang && w.Lang.fr); }
@@ -308,21 +308,32 @@
       h += '<div class="rcend" hidden></div>';
       bd.innerHTML = h;
       [].forEach.call(bd.querySelectorAll(".rcq"), function (el) {
-        var i = +el.getAttribute("data-i"), q = cq(c.qs[i]);
-        var askUp = function (k) { var X = w.NursinAsk; if (X) X.mount(el, { k: "case:" + id + ":" + i, q: f.pt + " — " + f.v + " — " + q.q, o: q.o, a: q.a, x: q.x, lid: id, answered: k != null, pick: k, surface: "case" }); };   // 🙋 «اسأل عثمان» (assets/ask.js), free practice
+        var i = +el.getAttribute("data-i"), q0 = c.qs[i], q = cq(q0);
+        var askUp = function (k) { var X = w.NursinAsk; if (X) { var qa = cq(q0); X.mount(el, { k: "case:" + id + ":" + i, q: f.pt + " — " + f.v + " — " + qa.q, o: qa.o, a: qa.a, x: qa.x, lid: id, answered: k != null, pick: k, surface: "case" }); } };   // 🙋 «اسأل عثمان» (assets/ask.js), free practice
         askUp();
+        var busy = false;
         el.addEventListener("click", function (e) {
-          var b = e.target.closest && e.target.closest(".opt"); if (!b || b.disabled) return;
-          var k = +b.getAttribute("data-k"), good = k === q.a; if (good) ok++; done++;
-          [].forEach.call(el.querySelectorAll(".opt"), function (o) { var kk = +o.getAttribute("data-k"); o.disabled = true; if (kk === q.a) o.classList.add("ok"); else if (kk === k) o.classList.add("bad"); });
-          el.querySelector(".rcx").innerHTML = '<div class="expl' + (good ? "" : " w") + '">' + (good ? T("✅ صح! ", "✅ Juste ! ") : T("❌ الجواب: ", "❌ Réponse : ") + L[q.a] + " — ") + esc(q.x) + "</div>" +
-            (!good && w.NursinWX ? w.NursinWX.html(q, k, { lid: id }) : "");   // ❌ «ليش غلط؟» + 📖 + 🔁 (assets/wrongx.js)
-          ret(id, good ? "ok" : "bad"); askUp(k);
-          try {                                                // 🔁 التكرار المتباعد v2: every case answer enters (same id as the midterm mock), + «كنت متأكد / حزرت» after a right one
-            var SR = w.NursinSRS, sq = { id: "cs-" + String(id).replace(":", "-") + "-" + i }, sr = SR && SR.answer ? SR.answer(sq, good) : null, rx = el.querySelector(".rcx");
-            if (sr && rx) { rx.insertAdjacentHTML("beforeend", SR.tagHtml(sr)); var cr = good && SR.confRow ? SR.confRow(sq) : null; if (cr) rx.appendChild(cr); }
-          } catch (e2) {}
-          if (done === c.qs.length) end();
+          var b = e.target.closest && e.target.closest(".opt"); if (!b || b.disabled || busy) return;
+          var k = +b.getAttribute("data-k"), qid = "cs-" + String(id).replace(":", "-") + "-" + i;
+          function show(good, ans, xx) {
+            q0.a = ans; q0.x = xx; if (q0.fr) q0.fr.x = xx; q = cq(q0); q.a = ans; q.x = xx;
+            if (good) ok++; done++;
+            [].forEach.call(el.querySelectorAll(".opt"), function (o) { var kk = +o.getAttribute("data-k"); o.disabled = true; if (kk === q.a) o.classList.add("ok"); else if (kk === k) o.classList.add("bad"); });
+            el.querySelector(".rcx").innerHTML = '<div class="expl' + (good ? "" : " w") + '">' + (good ? T("✅ صح! ", "✅ Juste ! ") : T("❌ الجواب: ", "❌ Réponse : ") + L[q.a] + " — ") + esc(q.x) + "</div>" +
+              (!good && w.NursinWX ? w.NursinWX.html(q, k, { lid: id }) : "");   // ❌ «ليش غلط؟» + 📖 + 🔁 (assets/wrongx.js)
+            ret(id, good ? "ok" : "bad"); askUp(k);
+            try {                                                // 🔁 التكرار المتباعد v2: every case answer enters (same id as the midterm mock), + «كنت متأكد / حزرت» after a right one
+              var SR = w.NursinSRS, sq = { id: qid }, sr = SR && SR.answer ? SR.answer(sq, good) : null, rx = el.querySelector(".rcx");
+              if (sr && rx) { rx.insertAdjacentHTML("beforeend", SR.tagHtml(sr)); var cr = good && SR.confRow ? SR.confRow(sq) : null; if (cr) rx.appendChild(cr); }
+            } catch (e2) {}
+            if (done === c.qs.length) end();
+          }
+          if (q0.a != null) return show(k === q0.a, q0.a, q.x);
+          var N = w.Nursin; if (!N || typeof N.checkAnswer !== "function") return show(false, -1, "");
+          busy = true; b.disabled = true;
+          N.checkAnswer(qid, k).then(function (r) { busy = false; show(!!r.right, r.a, typeof r.x === "string" ? r.x : ""); }, function () {
+            busy = false; b.disabled = false; var rx = el.querySelector(".rcx"); if (rx) rx.innerHTML = '<p class="small">' + esc(T("ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.", "Vérification impossible. Réessaie.")) + "</p>";
+          });
         });
       });
       function end() {
@@ -406,22 +417,32 @@
           '<p class="small rpqn">' + esc(T("سؤال " + (i + 1) + " من " + n, "Question " + (i + 1) + " sur " + n)) + "</p>" +
           '<div class="rcq rpqq" data-qid="' + esc(q.id) + '"><p class="rcqq">' + esc(q.q) + "</p>" + q.o.map(function (o, kk) { return '<button class="opt" type="button" data-k="' + kk + '"><span class="l" dir="ltr">' + L[kk] + "</span><span>" + esc(o) + "</span></button>"; }).join("") +
           '<div class="rcx" aria-live="polite"></div></div><div class="fcact rpqgo" hidden><button class="btn pri" type="button" data-pqnext>' + esc(i < n - 1 ? T("السؤال الجاي ←", "Question suivante →") : T("النتيجة 🏁", "Résultat 🏁")) + "</button></div>";
-        var el = bd.querySelector(".rpqq");
+        var el = bd.querySelector(".rpqq"), busyQ = false;
         el.addEventListener("click", function (e) {
-          var b = e.target.closest && e.target.closest(".opt"); if (!b || b.disabled) return;
-          var kk = +b.getAttribute("data-k"), good = kk === q.a; if (good) ok++; else miss.push(q);
-          [].forEach.call(el.querySelectorAll(".opt"), function (o) { var k2 = +o.getAttribute("data-k"); o.disabled = true; if (k2 === q.a) o.classList.add("ok"); else if (k2 === kk) o.classList.add("bad"); });
-          var rx = el.querySelector(".rcx");
-          rx.innerHTML = (!good ? '<p style="margin:0 0 6px;padding:6px 9px;border-radius:9px;background:rgba(220,38,38,.1);border:1px solid rgba(220,38,38,.35);font-size:13px;font-weight:700">🔒 ' + esc(T("قفل الإتقان: انحفظ هالغلط لتعيدو بآخر الكويز وتثبّتو.", "Verrou : cette erreur sera à refaire à la fin.")) + '</p>' : '') + '<div class="expl' + (good ? "" : " w") + '">' + (good ? T("✅ صح! ", "✅ Juste ! ") : T("❌ الجواب: ", "❌ Réponse : ") + L[q.a] + " — ") + esc(q.x) + "</div>" +
-            (!good && w.NursinWX ? w.NursinWX.html(q, kk, { skip: qs.map(function (z) { return z.id; }) }) : "");   // ❌ «ليش غلط؟» + 📖 + 🔁 (assets/wrongx.js)
-          ret(id, good ? "ok" : "bad");
-          try { var W = w.Weak; if (W && W.record) W.record(q, good); } catch (e1) {}
-          try {                                              // 🔁 every answer enters the spaced repetition (same q### id as everywhere)
-            var SR = w.NursinSRS, sr = SR && SR.answer ? SR.answer(q, good) : null;
-            if (sr) { rx.insertAdjacentHTML("beforeend", SR.tagHtml(sr)); var cr = good && SR.confRow ? SR.confRow(q) : null; if (cr) rx.appendChild(cr); }
-          } catch (e2) {}
-          var go = bd.querySelector(".rpqgo"); go.hidden = false;
-          try { go.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e3) {}
+          var b = e.target.closest && e.target.closest(".opt"); if (!b || b.disabled || busyQ) return;
+          var kk = +b.getAttribute("data-k");
+          function show(good, ans, xx) {
+            q.a = ans; q.x = xx; if (q.why == null) q.why = null;
+            if (good) ok++; else miss.push(q);
+            [].forEach.call(el.querySelectorAll(".opt"), function (o) { var k2 = +o.getAttribute("data-k"); o.disabled = true; if (k2 === q.a) o.classList.add("ok"); else if (k2 === kk) o.classList.add("bad"); });
+            var rx = el.querySelector(".rcx");
+            rx.innerHTML = (!good ? '<p style="margin:0 0 6px;padding:6px 9px;border-radius:9px;background:rgba(220,38,38,.1);border:1px solid rgba(220,38,38,.35);font-size:13px;font-weight:700">🔒 ' + esc(T("قفل الإتقان: انحفظ هالغلط لتعيدو بآخر الكويز وتثبّتو.", "Verrou : cette erreur sera à refaire à la fin.")) + '</p>' : '') + '<div class="expl' + (good ? "" : " w") + '">' + (good ? T("✅ صح! ", "✅ Juste ! ") : T("❌ الجواب: ", "❌ Réponse : ") + L[q.a] + " — ") + esc(q.x) + "</div>" +
+              (!good && w.NursinWX ? w.NursinWX.html(q, kk, { skip: qs.map(function (z) { return z.id; }) }) : "");   // ❌ «ليش غلط؟» + 📖 + 🔁 (assets/wrongx.js)
+            ret(id, good ? "ok" : "bad");
+            try { var W = w.Weak; if (W && W.record) W.record(q, good); } catch (e1) {}
+            try {                                              // 🔁 every answer enters the spaced repetition (same q### id as everywhere)
+              var SR = w.NursinSRS, sr = SR && SR.answer ? SR.answer(q, good) : null;
+              if (sr) { rx.insertAdjacentHTML("beforeend", SR.tagHtml(sr)); var cr = good && SR.confRow ? SR.confRow(q) : null; if (cr) rx.appendChild(cr); }
+            } catch (e2) {}
+            var go = bd.querySelector(".rpqgo"); go.hidden = false;
+            try { go.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e3) {}
+          }
+          if (q.a != null) return show(kk === q.a, q.a, q.x);
+          var N = w.Nursin; if (!N || typeof N.checkAnswer !== "function") return show(false, -1, "");
+          busyQ = true; b.disabled = true;
+          N.checkAnswer(q.id, kk).then(function (r) { busyQ = false; show(!!r.right, r.a, typeof r.x === "string" ? r.x : ""); }, function () {
+            busyQ = false; b.disabled = false; var rx = el.querySelector(".rcx"); if (rx) rx.innerHTML = '<p class="small">' + esc(T("ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.", "Vérification impossible. Réessaie.")) + "</p>";
+          });
         });
         bd.querySelector("[data-pqnext]").addEventListener("click", function () { i++; if (i < n) { draw(); try { box.querySelector(".fcbd").scrollTop = 0; } catch (e4) {} } else end(); });
       }
@@ -567,7 +588,7 @@
     var y = q && w.WHY && w.WHY[q.id]; if (!y || !y.o || y.o.length < 2) return null;
     if (!guessed && (rnd == null ? Math.random() : rnd) >= 1 / 3) return null;
     var f = FR() && y.fr && y.fr.o && y.fr.o.length === y.o.length ? y.fr : null;
-    return { q: f ? f.q : y.q, o: f ? f.o : y.o, a: y.a };
+    return { q: f ? f.q : y.q, o: f ? f.o : y.o, a: y.a, id: "w" + (q && q.id) };
   }
 
   w.Retain = { V: V, norm: norm, fold: fold, tokens: tokens, terms: terms, cover: cover, check: check, keyPoints: keyPoints, pointsOf: pointsOf,

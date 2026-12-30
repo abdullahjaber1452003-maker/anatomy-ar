@@ -108,7 +108,8 @@
     (c.qs || []).forEach(function (y, i) {
       if (!y || !y.o || y.o.length !== 3) return;
       var yf = fr && y.fr ? y.fr : null, pt = (fr ? fr.pt : c.pt) || "", v = (fr ? fr.v : c.v) || "";
-      out.push({ id: "cs-" + c.id.replace(":", "-") + "-" + i, t: "", q: "🩺 " + pt + (v ? " (" + v + ")" : "") + "<br>" + (yf ? yf.q : y.q), o: yf && yf.o ? yf.o : y.o, a: y.a, x: yf ? yf.x : y.x, _k: "c" });
+      if (y.a == null) out.push({ id: "cs-" + c.id.replace(":", "-") + "-" + i, t: "", q: "🩺 " + pt + (v ? " (" + v + ")" : "") + "<br>" + (yf ? yf.q : y.q), o: yf && yf.o ? yf.o.slice() : y.o.slice(), _k: "c" });
+      else out.push({ id: "cs-" + c.id.replace(":", "-") + "-" + i, t: "", q: "🩺 " + pt + (v ? " (" + v + ")" : "") + "<br>" + (yf ? yf.q : y.q), o: yf && yf.o ? yf.o : y.o, a: y.a, x: yf ? yf.x : y.x, _k: "c" });
     });
     return out;
   }
@@ -117,7 +118,9 @@
     L.forEach(function (l) { P[l.id] = []; });
     (banks.quiz || w.QUIZ || []).forEach(function (q) { var id = ofQ(q, L); if (id) P[id].push(q); });
     (banks.blanks || w.BLANKS || []).forEach(function (b) {   // «عبّي الفراغ» with 3 choices that belong to ONE lesson (cardio / neuro topics)
-      if (!b || !b.o || b.o.length !== 3 || b.alts) return; var id = ofQ({ t: b.t, l: b.l }, L), k = b.o.indexOf(b.a); if (!id || k < 0) return;
+      if (!b || !b.o || b.o.length !== 3 || b.alts) return; var id = ofQ({ t: b.t, l: b.l }, L); if (!id) return;
+      if (b.a == null) { P[id].push({ id: b.id, t: b.t, q: "✍️ " + b.s, o: b.o.slice(), _k: "b" }); return; }
+      var k = b.o.indexOf(b.a); if (k < 0) return;
       P[id].push({ id: b.id, t: b.t, q: "✍️ " + b.s, o: b.o, a: k, x: b.x || (b.s.replace("___", "«" + b.a + "»")), _k: "b" });
     });
     var C = banks.cases || w.CASES || [];

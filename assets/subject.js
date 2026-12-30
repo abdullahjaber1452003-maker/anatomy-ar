@@ -48,6 +48,16 @@
     var NL = w.NLESSONS || {}, S = (NL.subjects && NL.subjects[t]) || {}, fr = FR();
     var allQ = subjQ(t), wkMap = (w.Weak && w.Weak.items) ? w.Weak.items() : {};
     var wkQs = allQ.filter(function (q) { return !!wkMap[q.id]; });
+    var need = wkQs.slice(0, 6).filter(function (q) { return q.a == null && !q._crc; });
+    if (need.length && w.Nursin && typeof w.Nursin.checkAnswer === "function") {
+      need.forEach(function (q) { q._crc = 1; });
+      Promise.all(need.map(function (q) {
+        return w.Nursin.checkAnswer(q.id, -1).then(function (r) {
+          if (r && typeof r === "object") { if (r.a != null) q.a = r.a; if (typeof r.x === "string") q.x = r.x; if (r.why != null) q.why = r.why; }
+        }, function () {});
+      })).then(function () { cramOpen(t, from); });
+      return;
+    }
     var hls = (w.NursinHL && w.NursinHL.all) ? w.NursinHL.all().filter(function (x) { return x.sj === t || x.pg === (S.page || ""); }) : [];
     var TR = w.TRICKS || {}, tKeys = Object.keys(TR).filter(function (k) { return k.indexOf(t + ":") === 0; });
     var h = '<div class="cram">';

@@ -208,18 +208,52 @@
   var bar=document.querySelector('.topbar .bar');
   if(bar){slot=document.createElement('a');slot.href='friends.html';var mb=bar.querySelector('.menu-btn');bar.insertBefore(slot,mb||null);N.badge();}
 
-  // one-time quiz session (worker op "session") started when a signed-in quiz begins; resolves {sid} / {err} / {none}
+  // one-time quiz session (worker op "session") started when a quiz begins: server returns {sid, qs} with sanitized questions
+  // (no answers). qids = arguments[1] (the chosen questions). Signed-out visitors get a guest session too (uid "").
+  var PTSW='https://summer-forest-fd40.abdullahjaber1452003.workers.dev/points';
+  function ptsGuest(body){
+    if(typeof fetch!=='function')return Promise.reject({ar:'ما قدرنا نبدأ الكويز هلّق. جرّب كمان مرّة.'});
+    return fetch(PTSW,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){
+      return r.json().catch(function(){return null;}).then(function(j){return {r:r,j:j};});
+    }).then(function(x){
+      var j=x.j;
+      if(!x.r.ok||!j||j.ok===false)throw {ar:(j&&j.ar)||'ما قدرنا نبدأ الكويز هلّق. جرّب كمان مرّة.',code:j&&j.error};
+      return j;
+    },function(){throw {ar:'ما قدرنا نبدأ الكويز هلّق. جرّب كمان مرّة.',net:true};});
+  }
+  function guestSession(total,qids){
+    var body={op:'session',total:total};if(qids)body.qids=qids;
+    return ptsGuest(body).then(function(j){return j&&j.sid?{sid:j.sid,qs:Array.isArray(j.qs)?j.qs:null}:{none:true};},function(e){return {err:{ar:(e&&e.ar)||'ما قدرنا نبدأ الكويز هلّق. جرّب كمان مرّة.'}};});
+  }
   N.startQuizSession=function(total){
-    total=toInt(total);
-    if(!N.me||total<1||total>30)return Promise.resolve({none:true});
+    total=toInt(total);var qids=Array.isArray(arguments[1])?arguments[1]:null;
+    if(qids&&(total<1||total>30||qids.length!==total))qids=null;
+    if(total<1||total>30)return Promise.resolve({none:true});
+    if(!N.me)return qids?guestSession(total,qids):Promise.resolve({none:true});
     return new Promise(function(res){
       var n=0,t=setInterval(function(){
-        if(typeof N.requestQuizSession==='function'){clearInterval(t);N.requestQuizSession(total).then(function(r){res(r&&typeof r==='object'?r:{none:true});},function(){res({none:true});});return;}
-        if(++n>=100){clearInterval(t);res({none:true});}
+        if(typeof N.requestQuizSession==='function'){clearInterval(t);N.requestQuizSession(total,qids).then(function(r){res(r&&typeof r==='object'?r:{none:true});},function(){res({none:true});});return;}
+        if(++n>=100){clearInterval(t);res({err:{ar:'ما قدرنا نبدأ الكويز هلّق. جرّب كمان مرّة.'}});}
       },50);
     });
   };
+  // server check (worker op "check"): {right, a, x, why} — the client never gets answers before answering
+  N.checkAnswer=function(qid,pick){
+    var txt=typeof pick==='string';
+    var pk=(typeof pick==='number'&&isFinite(pick))?Math.floor(pick):-1;if(pk<-1)pk=-1;
+    if(N.me&&typeof N.requestQuizCheck==='function')return N.requestQuizCheck(qid,txt?pick:pk);
+    return ptsGuest(txt?{op:'check',qid:String(qid||''),text:pick}:{op:'check',qid:String(qid||''),pick:pk}).then(function(j){return {right:!!j.right,a:j.a,x:typeof j.x==='string'?j.x:'',why:Array.isArray(j.why)?j.why:null};},function(e){
+      if(e&&e.code==='bad request')return Promise.reject({ar:'ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.',net:true});
+      return Promise.reject({ar:(e&&e.ar)||'ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.',net:true});
+    });
+  };
 
+  N.grade=function(q,pick){
+    if(!q)return Promise.resolve({right:false,a:null,x:''});
+    if(q.a!=null)return Promise.resolve({right:typeof pick==='number'&&pick===q.a,a:q.a,x:q.x||''});
+    if(typeof N.checkAnswer!=='function')return Promise.resolve({right:false,a:null,x:''});
+    return N.checkAnswer(q.id,pick).then(function(r){if(r){if(r.a!=null)q.a=r.a;if(typeof r.x==='string')q.x=r.x;if(r.why)q.why=r.why;}return r||{right:false,a:null,x:''};});
+  };
   // quiz results → points (quiz.js fires this when a quiz ends)
   document.addEventListener('nursin:quiz-done',function(e){
     var d=e.detail||{},el=document.getElementById('qpts');

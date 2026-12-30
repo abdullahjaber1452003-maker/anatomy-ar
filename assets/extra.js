@@ -10,7 +10,7 @@
    No ads here; every sheet adds html.rton (page ads hidden while it is open). French = the items' own fr copies (Lang.fr). */
 (function (w, d) {
   "use strict";
-  var V = "20261031g", MQK = "nursin_mq_v1";
+  var V = "20261230f", MQK = "nursin_mq_v1";
   var page = ((w.location && w.location.pathname) || "/index.html").split("/").pop() || "index.html";
   function FR() { return !!(w.Lang && w.Lang.fr); }
   function T(ar, fr) { return FR() && fr ? fr : ar; }
@@ -66,10 +66,22 @@
   var cur = null;
   function U() { return w.NursinUI || null; }
   function body() { return d.querySelector(".hzsheet.xqs .hzshb"); }
+  function answerSheet(q, k) {
+    if (q.a != null) return Promise.resolve({ right: k === q.a, a: q.a, x: q.x || "", why: q.why || null });
+    var N = w.Nursin;
+    if (!N || typeof N.checkAnswer !== "function") return Promise.reject({ ar: "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة." });
+    return N.checkAnswer(q.id, k);
+  }
+  function applySheet(q, r) {
+    if (!r) return;
+    if (r.a != null) q.a = r.a;
+    if (typeof r.x === "string") q.x = r.x;
+    if (r.why != null) q.why = r.why;
+  }
   function openQs(o, from) {                                // o = {title, qs, set, intro, end(html), one(true = a single question)}
     if (o && o.qs && w.NursinVar) o.qs = w.NursinVar.varyAll(o.qs);   // 🔀 29y (assets/qvary.js)
     var u = U(); if (!u || !u.openSheet || !o.qs.length) return false;
-    cur = { o: o, i: 0, ok: 0, ans: null };
+    cur = { o: o, i: 0, ok: 0, ans: null, pend: 0, err: "" };
     d.documentElement.classList.add("rton");
     u.openSheet("xqs" + (o.cls ? " " + o.cls : ""), o.title, '<div class="xqbox"></div>', from);
     draw();
@@ -83,8 +95,9 @@
       (q.t === "link" ? linkLine(q) : "") + '<p class="qq">' + q.q + "</p>";
     q.o.forEach(function (op, k) {
       var cls = cur.ans == null ? "" : k === q.a ? " ok" : k === cur.ans ? " bad" : "";
-      h += '<button class="opt' + cls + '" type="button" data-xk="' + k + '"' + (cur.ans != null ? " disabled" : "") + '><span class="l" dir="ltr">' + "abc".charAt(k) + "</span><span>" + op + "</span></button>";
+      h += '<button class="opt' + cls + '" type="button" data-xk="' + k + '"' + (cur.ans != null || cur.pend ? " disabled" : "") + '><span class="l" dir="ltr">' + "abc".charAt(k) + "</span><span>" + op + "</span></button>";
     });
+    if (cur.err && cur.ans == null) h += '<p class="small" role="alert">⚠️ ' + esc(cur.err) + "</p>";
     var cfQ = null;
     if (cur.ans != null) {
       var ok = cur.ans === q.a, SR = w.NursinSRS;
@@ -104,14 +117,32 @@
   d.addEventListener("click", function (e) {
     var t = e.target; if (!t || !t.closest) return;
     var b = t.closest(".hzsheet.xqs [data-xk]");
-    if (b && cur && cur.ans == null) {
-      var q = cur.o.qs[cur.i], k = +b.getAttribute("data-xk"), ok = k === q.a;
-      cur.ans = k; if (ok) cur.ok++;
-      cur.rec = record(q, ok, cur.o.set); cur.sr = lastSr;
-      if (cur.o.onAnswer) try { cur.o.onAnswer(q, k, ok); } catch (x) {}
+    if (b && cur && cur.ans == null && !cur.pend) {
+      var q = cur.o.qs[cur.i], k = +b.getAttribute("data-xk");
+      if (q.a != null) {
+        var ok0 = k === q.a;
+        cur.ans = k; if (ok0) cur.ok++;
+        cur.rec = record(q, ok0, cur.o.set); cur.sr = lastSr;
+        if (cur.o.onAnswer) try { cur.o.onAnswer(q, k, ok0); } catch (x) {}
+        draw(); return;
+      }
+      cur.pend = 1; cur.err = "";
+      answerSheet(q, k).then(function (r) {
+        cur.pend = 0;
+        if (!cur || cur.o.qs[cur.i] !== q) return;
+        applySheet(q, r);
+        var ok1 = !!r.right;
+        cur.ans = k; if (ok1) cur.ok++;
+        cur.rec = record(q, ok1, cur.o.set); cur.sr = lastSr;
+        if (cur.o.onAnswer) try { cur.o.onAnswer(q, k, ok1); } catch (x) {}
+        draw();
+      }, function (x) {
+        cur.pend = 0; cur.err = (x && x.ar) || "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.";
+        if (cur.o.qs[cur.i] === q) draw();
+      });
       draw(); return;
     }
-    if (t.closest(".hzsheet.xqs [data-xnext]") && cur) { cur.i++; cur.ans = null; cur.rec = null; draw(); var bb = body(); if (bb) bb.scrollTop = 0; return; }
+    if (t.closest(".hzsheet.xqs [data-xnext]") && cur) { cur.i++; cur.ans = null; cur.rec = null; cur.pend = 0; cur.err = ""; draw(); var bb = body(); if (bb) bb.scrollTop = 0; return; }
     var lk = t.closest("[data-xlink]"); if (lk) { e.preventDefault(); openLinks(lk.getAttribute("data-xlink") || "", lk); return; }
     var tc = t.closest("[data-xtricks]"); if (tc) { e.preventDefault(); openTricks(tc.getAttribute("data-xtricks"), tc); }
   });
@@ -226,7 +257,21 @@
         intro: T("☀️ صباح الخير! سؤال سريع من الأستاذ عثمان قبل ما يبلّش نهارك:", "☀️ Bonjour ! Une question rapide du Professeur Osman avant de commencer ta journée :"),
         onAnswer: function (qq, k, good) { lsSet(MQK, { d: dk, id: qq.id, k: k, ok: good ? 1 : 0, at: Date.now() }); },
         end: function () { return '<a class="btn pri" href="index.html">' + T("🧭 كمّل مسار اليوم", "🧭 Continuer le parcours du jour") + '</a> <a class="btn" href="quiz.html?n=10">' + T("⚡ كويز ١٠ أسئلة", "⚡ Quiz de 10 questions") + "</a>"; } });
-      if (ok && again) { cur.ans = st.k; cur.ok = st.k === q.a ? 1 : 0; cur.rec = null; draw(); }
+      if (ok && again) {
+        if (q.a != null) { cur.ans = st.k; cur.ok = st.k === q.a ? 1 : 0; cur.rec = null; draw(); }
+        else {
+          cur.pend = 1;
+          answerSheet(q, st.k).then(function (r) {
+            cur.pend = 0;
+            if (!cur || cur.o.qs[cur.i] !== q) return;
+            applySheet(q, r);
+            cur.ans = st.k; cur.ok = r.right ? 1 : 0; cur.rec = null; draw();
+          }, function (x) {
+            cur.pend = 0; cur.err = (x && x.ar) || "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة."; draw();
+          });
+          draw();
+        }
+      }
       return ok;
     });
   }

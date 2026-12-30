@@ -544,17 +544,18 @@
   function push(p) {
     if (!fbA() || !p) return; clearTimeout(pushT);
     var sn = snoozeMap();
-    pushT = setTimeout(function () { var A = fbA(); if (!A) return; try { A.fs.setDoc(A.fs.doc(A.db, "users", A.user.uid), { dayPath: { d: p.d, at: p.at, v: p.v, steps: p.steps, more: (p.more || []).slice(0, 12), done: p.done || {}, ans: p.ans || {}, cls: p.cls | 0, cv: p.cv | 0, snooze: sn } }, { merge: true }).catch(function () {}); } catch (e) {} }, 2500);
+    pushT = setTimeout(function () { var A = fbA(); if (!A) return; try { A.fs.setDoc(A.fs.doc(A.db, "users", A.user.uid), { dayPath: { d: p.d, at: p.at, v: p.v, steps: p.steps, more: (p.more || []).slice(0, 12), done: p.done || {}, ans: p.ans || {}, res: p.res || {}, cls: p.cls | 0, cv: p.cv | 0, snooze: sn } }, { merge: true }).catch(function () {}); } catch (e) {} }, 2500);
   }
   function merge(p, r) {                                 // pure (tests): local plan p + the account's copy r → the day's plan
     if (!r || typeof r !== "object" || r.d !== (p && p.d) || r.v !== V || !Array.isArray(r.steps) || !r.steps.length) return { p: p, ch: false };
     var ch = false, out = p;
-    if (!p || (+r.at || 0) < (+p.at || 0)) { out = { v: V, d: r.d, at: +r.at || Date.now(), steps: r.steps.slice(0, MAXS), more: Array.isArray(r.more) ? r.more.slice(0, 12) : (p && p.more) || [], done: {}, vis: (p && p.vis) || {}, ans: {}, cls: r.cls | 0, cv: r.cv | 0 }; ch = true; var k; if (p) { for (k in p.done || {}) out.done[k] = p.done[k]; for (k in p.ans || {}) out.ans[k] = p.ans[k]; } }
+    if (!p || (+r.at || 0) < (+p.at || 0)) { out = { v: V, d: r.d, at: +r.at || Date.now(), steps: r.steps.slice(0, MAXS), more: Array.isArray(r.more) ? r.more.slice(0, 12) : (p && p.more) || [], done: {}, vis: (p && p.vis) || {}, ans: {}, res: {}, cls: r.cls | 0, cv: r.cv | 0 }; ch = true; var k; if (p) { for (k in p.done || {}) out.done[k] = p.done[k]; for (k in p.ans || {}) out.ans[k] = p.ans[k]; for (k in p.res || {}) if (p.res[k]) out.res[k] = p.res[k]; } }
     var keys = {}; out.steps.concat(out.more || []).forEach(function (s) { keys[skey(s)] = 1; });
-    var d2 = r.done || {}, a2 = r.ans || {}, j;
-    out.done = out.done || {}; out.ans = out.ans || {};
+    var d2 = r.done || {}, a2 = r.ans || {}, r3 = r.res || {}, j;
+    out.done = out.done || {}; out.ans = out.ans || {}; out.res = out.res || {};
     for (j in d2) if (keys[j] && !out.done[j]) { out.done[j] = +d2[j] || Date.now(); ch = true; }
     for (j in a2) if (out.ans[j] == null && /^(?:q\d{3}|k\d{2,3})$/.test(j)) { out.ans[j] = a2[j] | 0; ch = true; }
+    for (j in r3) if (out.res[j] == null && r3[j] && typeof r3[j] === "object" && typeof r3[j].ok === "boolean") { out.res[j] = { ok: r3[j].ok, a: typeof r3[j].a === "number" ? r3[j].a : null, x: typeof r3[j].x === "string" ? r3[j].x : "" }; ch = true; }
     if (r.cls && !out.cls) { out.cls = 1; ch = true; }
     return { p: out, ch: ch };
   }
@@ -692,6 +693,7 @@
   function askS(q, k) { var X = w.NursinAsk; return X && q ? X.slot(X.fromQ(q, { answered: k != null, pick: k != null ? k : undefined, surface: "path" })) : ""; }
   function osmHtml(p, s, st) {
     var A = p.ans || {}, qs = (s.qs || []).map(qById).filter(Boolean), m = moodNow(), C = w.NursinCoach, cp = null, nm = first();
+    qs.forEach(function (q) { var rr = p.res && p.res[q.id]; if (rr && q.a == null) { if (rr.a != null) q.a = rr.a; if (q.x == null && rr.x) q.x = rr.x; } });
     try { cp = C && C.pick && C.data ? C.pick(C.data()) : null; } catch (e) {}
     var h = '<div class="bx hzosm" data-step="' + esc(skey(s)) + '"><span class="k"><span>' + (st === "now" ? "▶ " + T("هلّق", "Maintenant") + " • " : "") + T("🧑‍🏫 الأستاذ عثمان", "🧑‍🏫 Professeur Osman") + '</span><span class="mini">' + (st === "done" ? T("✅ خلصت", "✅ Fait") : "~2" + T(" د", " min")) + "</span></span>";
     if (!m) h += '<p class="hzoq">' + T("👋 أهلا" + (nm ? " <bdi>" + esc(nm) + "</bdi>" : "") + "! كيفك اليوم؟", "👋 Salut" + (nm ? " <bdi>" + esc(nm) + "</bdi>" : "") + " ! Comment ça va aujourd'hui ?") + '</p><div class="hzmood">' +
@@ -704,6 +706,7 @@
     var nA = qs.filter(function (q) { return A[q.id] != null; }).length, nOk = qs.filter(function (q) { return A[q.id] === q.a; }).length;
     var ack = m === "good" ? T("حلو! 😊 ", "Super ! 😊 ") : m === "ok" ? T("ماشي، منمشيها خفيفة 🙂 ", "D'accord, on y va doucement 🙂 ") : m === "tired" ? "🌿 " : "";
     var fq = fbQ ? qById(fbQ) : null;
+    if (fq && p.res && p.res[fq.id] && fq.a == null) { var rf = p.res[fq.id]; if (rf.a != null) fq.a = rf.a; if (fq.x == null && rf.x) fq.x = rf.x; }
     if (fq && A[fq.id] != null) {                       // the answer just given: ✅/❌ + why
       var ok = A[fq.id] === fq.a;
       h += '<div class="hzqf ' + (ok ? "ok" : "bad") + '"><b>' + (ok ? T("✅ صح! برافو", "✅ Correct ! Bravo") : T("❌ الجواب: ", "❌ La réponse : ") + esc(fq.o[fq.a])) + "</b>" + (fq.x ? "<p>" + (fq.ls ? T("🔗 الرابط: ", "🔗 Le lien : ") : "") + esc(fq.x) + "</p>" : "") + "</div>";
@@ -1161,6 +1164,28 @@
     if (scroll !== false) setTimeout(function () { el.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" }); el.classList.add("pulse"); setTimeout(function () { el.classList.remove("pulse"); }, 1200); }, 30);
   }
   function save(p) { lsSet(PK, p); push(p); }
+  function answerOsm(p, q, k) {
+    p.pendO = p.pendO || {}; if (p.pendO[q.id]) return;
+    p.pendO[q.id] = 1; save(p);
+    var N = w.Nursin;
+    function fail() { var p2 = lsGet(PK) || p; if (p2.pendO) delete p2.pendO[q.id]; save(p2); draw(); }
+    if (!N || typeof N.checkAnswer !== "function") { fail(); return; }
+    N.checkAnswer(q.id, k).then(function (r) {
+      var p2 = lsGet(PK); if (!p2 || p2.d !== p.d) p2 = p;
+      if (p2.pendO) delete p2.pendO[q.id];
+      if (!r) { save(p2); draw(); return; }
+      p2.res = p2.res || {}; p2.res[q.id] = { ok: !!(r.right), a: r.a, x: typeof r.x === "string" ? r.x : "" };
+      if (r.a != null) { q.a = r.a; if (typeof r.x === "string") q.x = r.x; }
+      p2.ans = p2.ans || {}; if (p2.ans[q.id] == null) p2.ans[q.id] = k;
+      fbQ = q.id;
+      var ok = !!r.right;
+      try { if (w.Weak) w.Weak.record(q, ok); } catch (x) {}
+      var srr = null; try { if (w.NursinSRS) srr = w.NursinSRS.answer ? w.NursinSRS.answer(q, ok) : w.NursinSRS.record(q, ok); } catch (x) {}
+      try { var R = w.NursinRet, id = R && R.ofQ ? R.ofQ(q) : null; if (id && R.apply) R.apply(id, ok ? "ok" : "bad"); if (q.ls && R.apply) q.ls.forEach(function (y) { R.apply(y, ok ? "ok" : "bad"); }); } catch (x) {}
+      osmSr = srr && typeof srr === "object" ? { id: q.id, r: srr, ok: ok, p: "" } : null;
+      save(p2); draw();
+    }, fail);
+  }
   function stepClick(e) {
     var t = e.target.closest ? e.target : e.target.parentElement;
     var b;
@@ -1232,6 +1257,7 @@
     if ((b = t.closest("[data-hzq]"))) {                 // 🧑‍🏫 an answer to Osman's question
       var q = qById(b.getAttribute("data-hzq")), k = +b.getAttribute("data-k"); if (!q) return;
       p.ans = p.ans || {}; if (p.ans[q.id] != null) return;
+      if (q.a == null) { answerOsm(p, q, k); return; }
       p.ans[q.id] = k; fbQ = q.id; save(p);
       var ok = k === q.a;
       try { if (w.Weak) w.Weak.record(q, ok); } catch (x) {}

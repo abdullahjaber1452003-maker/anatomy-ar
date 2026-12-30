@@ -180,6 +180,29 @@
   }
   function generateEpisode(ep) {
     if (genBusy || !ep) return;
+    var Q0 = w.QUIZ || [], need = [], n0 = 0, i0, q0;
+    for (i0 = 0; i0 < Q0.length && n0 < 14; i0++) {
+      q0 = Q0[i0];
+      if (q0.t === ep.lessonT && (!ep.lessonL || q0.l === ep.lessonL)) {
+        n0++;
+        if (q0.a == null && !q0._pdc) need.push(q0);
+      }
+    }
+    var N0 = w.Nursin;
+    if (need.length && N0 && typeof N0.checkAnswer === "function") {
+      genBusy = true; genErr = "";
+      need.forEach(function (q) { q._pdc = 1; });
+      Promise.all(need.map(function (q) {
+        return N0.checkAnswer(q.id, -1).then(function (r) {
+          if (r && typeof r === "object") { if (r.a != null) q.a = r.a; if (typeof r.x === "string") q.x = r.x; if (r.why != null) q.why = r.why; }
+        }, function () {});
+      })).then(function () { genBusy = false; generateEpisode2(ep); }, function () { genBusy = false; generateEpisode2(ep); });
+      return;
+    }
+    generateEpisode2(ep);
+  }
+  function generateEpisode2(ep) {
+    if (genBusy || !ep) return;
     genBusy = true; genErr = "";
     var startCh = ep.chaptersDone | 0;
     if (startCh >= CHAPTERS.length) { genBusy = false; return; }

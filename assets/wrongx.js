@@ -15,7 +15,17 @@
   function T(ar, fr) { return FR() && fr ? fr : ar; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function page() { try { return (w.location.pathname || "").split("/").pop() || "index.html"; } catch (e) { return "index.html"; } }
-  var L = "abc", simv = {};
+  var L = "abc", simv = {}, wxAns = {};
+  function applySrv(q, r) {
+    if (!q || !r) return;
+    if (r.a != null) { q.a = r.a; wxAns[q.id] = { a: r.a, x: typeof r.x === "string" ? r.x : "", why: r.why || null }; }
+    if (typeof r.x === "string") q.x = r.x;
+    if (r.why) q.why = r.why;
+  }
+  function useCached(q) {
+    if (q && q.a == null && q.id && wxAns[q.id]) applySrv(q, wxAns[q.id]);
+    return q;
+  }
 
   /* ---------------- text tools (pure; the tests run them in node) ---------------- */
   var STOP = {};
@@ -130,7 +140,7 @@
     o = o || {}; var bank = o.bank || w.QUIZ || [], rnd = o.rnd || Math.random, skip = {}, lid = o.lid || null;
     skip[q.id] = 1; (o.skip || []).forEach(function (id) { skip[id] = 1; }); for (var s0 in seen) skip[s0] = 1;
     var x = lessonOf(q, lid), lk = x ? base(x) : null, pk = lid ? null : partKey(q), P = w.PARTQ && w.PARTQ.map;
-    var ok = function (c) { return c && c.id && !skip[c.id] && c.o && c.o.length > 1 && c.a != null && /^q\d+$/.test(c.id); };
+    var ok = function (c) { return c && c.id && !skip[c.id] && c.o && c.o.length > 1 && !Array.isArray(c.a) && /^q\d+$/.test(c.id); };
     var tiers = [], names = [];
     if (pk && P && P[pk]) { var ids = {}; P[pk].forEach(function (id) { ids[id] = 1; }); tiers.push(bank.filter(function (c) { return ids[c.id] && ok(c); })); names.push("part"); }
     if (lk) { tiers.push(bank.filter(function (c) { if (!ok(c)) return false; var y = lessonOf(c); return !!y && base(y) === lk; })); names.push("lesson"); }
@@ -153,6 +163,7 @@
     return xs.join(" ");
   }
   function html(q, k, o) {
+    useCached(q);
     if (!q || !q.o || k == null || !q.o[k]) return "";
     var isRight = (k === q.a);
     o = o || {}; var href = hrefOf(q, o.lid), id = "wx" + (++nreg);
@@ -254,21 +265,38 @@
     Promise.all([bankReady(), partP || (partP = loadScript("assets/partq-data.js", function () { return !!w.PARTQ; }))]).then(function () {
       var m = similar(r.q, r.o);
       if (!m) { box.innerHTML = '<p class="small">' + esc(T("ما في سؤال شبيه جديد هلّق 👌", "Pas d'autre question similaire pour l'instant (ما في سؤال شبيه) 👌")) + "</p>"; return; }
-      var s = m.q; if (w.NursinVar) s = w.NursinVar.vary(s); simv[s.id] = s; seen[s.id] = 1; b.setAttribute("data-wxs", s.id);   // 🔀 29y: in another shape when seen before
+      var s = m.q; if (w.NursinVar) s = w.NursinVar.vary(s); useCached(s); simv[s.id] = s; seen[s.id] = 1; b.setAttribute("data-wxs", s.id);   // 🔀 29y: in another shape when seen before
       box.innerHTML = '<div class="wxsq" data-qid="' + esc(s.id) + '"><p class="wxsqq">🔁 ' + esc(s.q) + "</p>" + s.o.map(function (o, j) {
         return '<button type="button" class="wxo" data-wxo="' + j + '"><span class="l" dir="ltr">' + L.charAt(j) + "</span> " + esc(o) + "</button>"; }).join("") + '<p class="wxsr"></p></div>';
     });
+  }
+  function judgePick(b, all, s, j) {
+    var i, ok = j === s.a;
+    for (i = 0; i < all.length; i++) { var jj = +all[i].getAttribute("data-wxo"); all[i].disabled = true; if (jj === s.a) all[i].classList.add("ok"); else if (jj === j) all[i].classList.add("bad"); }
+    var rec = record(s, ok), out = b.querySelector(".wxsr"), xs = sents(s.x), y = ok ? null : why(s, j, []);
+    if (out) out.innerHTML = ok ? "✅ <b>" + esc(T("صح! 👏", "Juste ! (صح) 👏")) + "</b>" + (xs[0] ? " " + esc(xs[0]) : "")
+      : "❌ <b>" + esc(T("الصح:", "La bonne (الصح) :")) + "</b> (" + L.charAt(s.a) + ") " + esc((y && y.r) || xs[0] || s.o[s.a]) + (rec === "added" ? ' <span class="small">🎯 ' + esc(T("انضاف لنقاط ضعفك", "Ajoutée à tes points faibles (نقاط ضعفك)")) + "</span>" : "");
   }
   function pick(btn) {
     var b = btn.closest(".wxb"), r = b && reg[b.getAttribute("data-wx")], sid = b && b.getAttribute("data-wxs"), s = null, i;
     if (!r || !sid) return; var bank = w.QUIZ || []; s = simv[sid] || null; for (i = 0; !s && i < bank.length; i++) if (bank[i].id === sid) { s = bank[i]; break; }
     if (!s) return;
-    var j = +btn.getAttribute("data-wxo"), ok = j === s.a, all = b.querySelectorAll(".wxo");
+    useCached(s);
+    var j = +btn.getAttribute("data-wxo"), all = b.querySelectorAll(".wxo");
     if (all[0] && all[0].disabled) return;
-    for (i = 0; i < all.length; i++) { var jj = +all[i].getAttribute("data-wxo"); all[i].disabled = true; if (jj === s.a) all[i].classList.add("ok"); else if (jj === j) all[i].classList.add("bad"); }
-    var rec = record(s, ok), out = b.querySelector(".wxsr"), xs = sents(s.x), y = ok ? null : why(s, j, []);
-    if (out) out.innerHTML = ok ? "✅ <b>" + esc(T("صح! 👏", "Juste ! (صح) 👏")) + "</b>" + (xs[0] ? " " + esc(xs[0]) : "")
-      : "❌ <b>" + esc(T("الصح:", "La bonne (الصح) :")) + "</b> (" + L.charAt(s.a) + ") " + esc((y && y.r) || xs[0] || s.o[s.a]) + (rec === "added" ? ' <span class="small">🎯 ' + esc(T("انضاف لنقاط ضعفك", "Ajoutée à tes points faibles (نقاط ضعفك)")) + "</span>" : "");
+    if (s.a == null) {
+      for (i = 0; i < all.length; i++) all[i].disabled = true;
+      var N = w.Nursin, outE = b.querySelector(".wxsr");
+      if (!N || typeof N.checkAnswer !== "function") { for (i = 0; i < all.length; i++) all[i].disabled = false; if (outE) outE.textContent = T("ما قدرنا نتحقّق من الجواب هلّق — جرّب كمان مرّة.", "Vérification impossible — réessaie."); return; }
+      N.checkAnswer(s.id, j).then(function (res) {
+        applySrv(s, res); judgePick(b, all, s, j);
+      }, function () {
+        for (i = 0; i < all.length; i++) all[i].disabled = false;
+        if (outE) outE.textContent = T("ما قدرنا نتحقّق من الجواب هلّق — جرّب كمان مرّة.", "Vérification impossible — réessaie.");
+      });
+      return;
+    }
+    judgePick(b, all, s, j);
   }
   function sameGo(a, e) {                    // 📖 on this very page: close the quiz sheet, open + scroll to the part
     var hf = a.getAttribute("href") || "", bits = hf.split("#"); if (bits[0] !== page() || !bits[1]) return;

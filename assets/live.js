@@ -82,7 +82,7 @@ export async function createRoom(k, friend) {
 function openRoom(el, id) {
   stop();
   const ref = F.doc(A.db, "rooms", id), uid = A.user.uid;
-  const S = { id, ref, el, r: null, role: null, offset: 0, sent: 0, lastSeen: 0, view: "", busy: {}, bothAt: {}, mine: {}, paid: null, joining: false };
+  const S = { id, ref, el, r: null, role: null, offset: 0, sent: 0, lastSeen: 0, view: "", busy: {}, bothAt: {}, mine: {}, paid: null, joining: false, ac: {}, tap: {} };
   el.innerHTML = '<div class="qcard"><p>⏳ عم نفتح الغرفة…</p></div>';
   unsub = F.onSnapshot(ref, snap => {
     if (!snap.exists()) { stop(); el.innerHTML = '<div class="qcard"><p>⚠️ ما لقينا هالغرفة. يمكن الرابط ناقص.</p><p><a class="btn pri" href="live.html">🔴 اعمل غرفة جديدة</a></p></div>'; return; }
@@ -192,11 +192,38 @@ function osmLine(ok, q) {
   const O = window.Osman; if (ok || !O || !O.on() || !q) return "";
   return osmSeen[q.id] || (osmSeen[q.id] = O.bubble(O.pick("wrong")));
 }
+function roomCheck(S, q, pick) {
+  if (!q || q.a != null) return null;
+  const id = q.id, c = S.ac[id];
+  if (c) {
+    if (c.p) return c.p;
+    if (c.err && Date.now() - c.at < 4000) return null;
+  }
+  if (!N || typeof N.checkAnswer !== "function") return null;
+  const p = N.checkAnswer(id, pick == null ? -1 : pick).then(r => {
+    if (r) {
+      if (r.a != null) q.a = r.a;
+      if (typeof r.x === "string") q.x = r.x;
+      if (r.why != null) q.why = r.why;
+    }
+    S.ac[id] = { ok: true };
+    mark(S);
+    return r;
+  }, () => { S.ac[id] = { err: true, at: Date.now() }; return null; });
+  S.ac[id] = { p: p };
+  return p;
+}
 function mark(S) {
   const r = S.r, i = r.idx, q = qById(r.qids[i]), mine = r[S.role + "Ans"] && r[S.role + "Ans"][i] != null ? +r[S.role + "Ans"][i] : S.mine[i];
   const theirs = r[other(S.role) + "Ans"] && r[other(S.role) + "Ans"][i];
   const over = theirs != null && mine != null || now(S) > deadline(S);
+  if (!q) return;
   if (mine == null && !over) return;
+  if (q.a == null) {
+    if (over || mine != null) S.el.querySelectorAll(".opt").forEach(b => { b.disabled = true; });
+    roomCheck(S, q, mine != null ? mine : -1);
+    return;
+  }
   S.el.querySelectorAll(".opt").forEach(b => {
     const k = +b.dataset.k; b.disabled = true;
     if (k === mine) b.classList.add(k === q.a ? "ok" : "bad");
@@ -215,10 +242,29 @@ function mark(S) {
 }
 async function answer(S, k) {
   const r = S.r, i = r.idx;
-  if (r.state !== "live" || S.mine[i] != null || (r[S.role + "Ans"] && r[S.role + "Ans"][i] != null)) return;
+  if (r.state !== "live" || S.mine[i] != null || S.tap[i] != null || (r[S.role + "Ans"] && r[S.role + "Ans"][i] != null)) return;
   if (now(S) < qStart(S) || now(S) > deadline(S)) return;
+  const q = qById(r.qids[i]); if (!q) return;
+  S.tap[i] = k;
+  S.el.querySelectorAll(".opt").forEach(b => { b.disabled = true; });
+  let res;
+  try { res = await N.checkAnswer(q.id, k); }
+  catch (e) {
+    if (S.mine[i] == null) { delete S.tap[i]; S.el.querySelectorAll(".opt").forEach(b => { b.disabled = false; }); }
+    const fb = $("#lfb", S.el); if (fb) fb.innerHTML = '<div class="expl w">⚠️ ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.</div>';
+    return;
+  }
+  if (!res) { if (S.mine[i] == null) delete S.tap[i]; return; }
+  if (res.a != null) q.a = res.a;
+  if (typeof res.x === "string") q.x = res.x;
+  if (res.why != null) q.why = res.why;
+  S.ac[q.id] = { ok: true };
+  if (S.mine[i] != null) return;
   S.mine[i] = k;
-  const q = qById(r.qids[i]), sc = (r[S.role + "Score"] | 0) + (k === q.a ? 1 : 0);
+  const rr = S.r;
+  if (rr.state !== "live") { mark(S); return; }
+  if (rr[S.role + "Ans"] && rr[S.role + "Ans"][i] != null) { mark(S); return; }
+  const sc = (rr[S.role + "Score"] | 0) + (res.right ? 1 : 0);
   mark(S);
   try { await F.updateDoc(S.ref, { [S.role + "Ans." + i]: k, [S.role + "Score"]: sc }); }
   catch (e) { console.warn("nursin: answer", e && e.code); }

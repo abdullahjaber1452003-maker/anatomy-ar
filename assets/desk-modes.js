@@ -32,6 +32,19 @@
     try { return (location.pathname.split("/").pop() || "index.html").toLowerCase() || "index.html"; } catch (e) { return "index.html"; }
   }
 
+  function checkQ(q, pick) {
+    if (q && q.a != null) return Promise.resolve({ right: pick === q.a, a: q.a, x: q.x || "" });
+    var N = w.Nursin;
+    if (!q || !N || typeof N.checkAnswer !== "function") return Promise.reject({ ar: "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة." });
+    return N.checkAnswer(q.id, pick).then(function (r) {
+      if (!r || typeof r !== "object") throw { ar: "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة." };
+      if (r.a != null) q.a = r.a;
+      if (typeof r.x === "string") q.x = r.x;
+      if (r.why != null) q.why = r.why;
+      return { right: r.a != null ? pick === r.a : !!r.right, a: r.a, x: r.x || "" };
+    });
+  }
+
   function injectCss() {
     if (d.getElementById("dkm-studio-css")) return;
     var lk = d.createElement("link");
@@ -88,7 +101,7 @@
   }
 
   function openSlidesSmart() {
-    ensureScript("assets/slides.js?v=20261206a", function () { return !!w.NursinSlides; }, function () {
+    ensureScript("assets/slides.js?v=20261230f", function () { return !!w.NursinSlides; }, function () {
       if (!w.NursinSlides) return;
       var firstOpen = d.querySelector("details.topic[open]") || d.querySelector("details.topic");
       if (firstOpen) {
@@ -361,13 +374,19 @@
       if (!b || !q) return;
       var pick = +b.getAttribute("data-dkwc");
       var btns = cbox.querySelectorAll("[data-dkwc]");
-      for (var i = 0; i < btns.length; i++) {
-        btns[i].disabled = true;
-        if (i === q.a) btns[i].classList.add("ok");
-        else if (i === pick) btns[i].classList.add("bad");
-      }
-      var fb = d.getElementById("dkw-cfb");
-      if (fb) fb.textContent = (pick === q.a ? "✅ صح! " : "❌ ") + (q.x || "");
+      for (var i = 0; i < btns.length; i++) btns[i].disabled = true;
+      checkQ(q, pick).then(function (r) {
+        for (var i = 0; i < btns.length; i++) {
+          if (i === r.a) btns[i].classList.add("ok");
+          else if (i === pick) btns[i].classList.add("bad");
+        }
+        var fb = d.getElementById("dkw-cfb");
+        if (fb) fb.textContent = (r.right ? "✅ صح! " : "❌ ") + (q.x || "");
+      }, function (err) {
+        for (var i = 0; i < btns.length; i++) btns[i].disabled = false;
+        var fb = d.getElementById("dkw-cfb");
+        if (fb) fb.textContent = "⚠️ " + ((err && err.ar) || "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.");
+      });
     });
     d.getElementById("dkw-nextc").addEventListener("click", function () {
       if (cKind === "live" && livePool.length) cLiveIdx = (cLiveIdx + 1) % livePool.length;
@@ -544,13 +563,19 @@
           if (ob && q) {
             var pk = +ob.getAttribute("data-dksq");
             var bs = body.querySelectorAll("[data-dksq]");
-            for (var j = 0; j < bs.length; j++) {
-              bs[j].disabled = true;
-              if (j === q.a) bs[j].classList.add("ok");
-              else if (j === pk) bs[j].classList.add("bad");
-            }
-            var fb = d.getElementById("dks-qfb");
-            if (fb) fb.textContent = (pk === q.a ? "✅ صح! " : "❌ ") + (q.x || "");
+            for (var j = 0; j < bs.length; j++) bs[j].disabled = true;
+            checkQ(q, pk).then(function (r) {
+              for (var j = 0; j < bs.length; j++) {
+                if (j === r.a) bs[j].classList.add("ok");
+                else if (j === pk) bs[j].classList.add("bad");
+              }
+              var fb = d.getElementById("dks-qfb");
+              if (fb) fb.textContent = (r.right ? "✅ صح! " : "❌ ") + (q.x || "");
+            }, function (err) {
+              for (var j = 0; j < bs.length; j++) bs[j].disabled = false;
+              var fb = d.getElementById("dks-qfb");
+              if (fb) fb.textContent = "⚠️ " + ((err && err.ar) || "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.");
+            });
             return;
           }
           if (ev.target && ev.target.id === "dks-nextq") renderStudio();

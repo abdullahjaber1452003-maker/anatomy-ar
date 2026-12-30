@@ -58,7 +58,7 @@
   // short question ↔ right answer pairs (for subjects written only in Arabic: law, management, quality)
   function qa(s) {
     var out = [];
-    quiz().forEach(function (q) { if (!inS(q, s)) return; var a = strip(q.q), b = strip((q.o || [])[q.a]); if (a.length <= 90 && b.length <= 45 && !/^نفس /.test(a)) out.push({ a: a, b: b, fr: 0, s: subjOf(q.t) }); });
+    quiz().forEach(function (q) { if (!inS(q, s) || q.a == null) return; var a = strip(q.q), b = strip((q.o || [])[q.a]); if (a.length <= 90 && b.length <= 45 && !/^نفس /.test(a)) out.push({ a: a, b: b, fr: 0, s: subjOf(q.t) }); });
     return dedupe(out);
   }
   function pairs(s) { var t = terms(s); return t.length >= 8 ? t : dedupe(t.concat(qa(s))); }
@@ -76,6 +76,11 @@
     var out = [];
     quiz().forEach(function (q) {
       if (!inS(q, s) || !q.o || q.o.length < 2) return; var qq = strip(q.q); if (/^نفس /.test(qq) || qq.length > 220) return;
+      if (q.a == null) {
+        var pk = Math.floor(Math.random() * q.o.length);
+        out.push({ q: qq, o: strip(q.o[pk]), pick: pk, ok: null, right: "", s: subjOf(q.t), src: q });
+        return;
+      }
       var ok = Math.random() < 0.5, wrong = q.o.map(function (o, i) { return i; }).filter(function (i) { return i !== q.a; });
       var pick = ok ? q.a : wrong[Math.floor(Math.random() * wrong.length)];
       out.push({ q: qq, o: strip(q.o[pick]), ok: ok, right: strip(q.o[q.a]), s: subjOf(q.t), src: q });
@@ -83,7 +88,7 @@
     return shuffle(out);
   }
   // ⌨️ fill-in items: the site's own «عبّي الفراغ» sentences (assets/blanks-data.js)
-  function blanks(s) { return shuffle((w.BLANKS || []).filter(function (b) { return b && b.s && b.a && (s === "all" || subjOf(b.t) === s); })); }
+  function blanks(s) { return shuffle((w.BLANKS || []).filter(function (b) { return b && b.s && (s === "all" || subjOf(b.t) === s); })); }
   // what counts as the right word: the answer, its accepted spellings, the answer without its (…) part, the (…) part, and «X أو Y»
   function fnorm(x) {
     return String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f\u064B-\u065F\u0670\u0640]/g, "")
@@ -97,8 +102,30 @@
   }
   function fillOk(b, typed) { var n = fnorm(typed); return !!n && !!accepts(b)[n]; }
   // 🪜 multiple-choice questions of a subject (skip «نفس …» ones that lean on the question before)
-  function mcq(s) { return quiz().filter(function (q) { return inS(q, s) && q.o && q.o.length >= 2 && q.a >= 0 && q.a < q.o.length && !/^نفس /.test(strip(q.q)); }); }
-  function enough(g, s) { return g === "er" ? erCases().length > 0 : g === "stage" ? mcq(s).length >= 8 : g === "tf" ? tf(s).length >= 6 : g === "fill" ? blanks(s).length >= 4 : (g === "mem" ? memPairs(s) : pairs(s)).length >= (g === "mem" ? 6 : 5); }
+  function mcq(s) { return quiz().filter(function (q) { return inS(q, s) && q.o && q.o.length >= 2 && (q.a == null || (q.a >= 0 && q.a < q.o.length)) && !/^نفس /.test(strip(q.q)); }); }
+  function poolN(s) { return quiz().filter(function (q) { return inS(q, s) && q.o && q.o.length >= 2 && !/^نفس /.test(strip(q.q)); }).length; }
+  function enough(g, s) {
+    if (g === "er") return erCases().length > 0;
+    if (g === "stage") return mcq(s).length >= 8;
+    if (g === "tf") return tf(s).length >= 6;
+    if (g === "fill") return blanks(s).length >= 4;
+    var pe = g === "mem" ? memPairs(s) : pairs(s), need = g === "mem" ? 6 : 5;
+    return pe.length >= need || poolN(s) >= need;
+  }
+  // 🔒 sanitized bank: reads answers from the worker for a small sample only when a subject needs question↔answer pairs
+  function ensurePairs(s, need, cb) {
+    if (pairs(s).length >= need) return cb();
+    var qs = shuffle(quiz().filter(function (q) { return inS(q, s) && q.o && q.o.length >= 2 && q.a == null && !/^نفس /.test(strip(q.q)); }));
+    var lim = Math.min(qs.length, Math.max(need * 3, 18)), N = w.Nursin;
+    if (!lim || !N || typeof N.checkAnswer !== "function") return cb();
+    var pending = lim;
+    qs.slice(0, lim).forEach(function (q) {
+      N.checkAnswer(q.id, -1).then(function (r) {
+        if (r && typeof r.a === "number") { q.a = r.a; if (typeof r.x === "string") q.x = r.x; }
+        if (--pending <= 0) cb();
+      }, function () { if (--pending <= 0) cb(); });
+    });
+  }
 
   /* ---- shared bits ---- */
   var sel = "all", area = null, timer = 0;
@@ -236,7 +263,22 @@
     show();
     area.querySelector(".tfb").addEventListener("click", function (e) {
       var b = e.target.closest && e.target.closest("[data-a]"); if (!b || lock) return;
-      var it = items[i], good = (b.getAttribute("data-a") === "1") === it.ok, box = d.getElementById("tfq");
+      var it = items[i], said = b.getAttribute("data-a") === "1";
+      if (it.ok == null) {
+        var NN = w.Nursin; if (!NN || typeof NN.checkAnswer !== "function") return;
+        lock = true; pz = Date.now();
+        NN.checkAnswer(it.src.id, it.pick).then(function (r) {
+          end += Date.now() - pz; pz = 0; lock = false;
+          if (r && typeof r.a === "number") { it.src.a = r.a; it.ok = r.a === it.pick; it.right = strip(it.src.o[r.a] || ""); if (typeof r.x === "string") it.src.x = r.x; }
+          else it.ok = false;
+          judge(b, it, said);
+        }, function () { end += Date.now() - pz; pz = 0; lock = false; });
+        return;
+      }
+      judge(b, it, said);
+    });
+    function judge(b, it, said) {
+      var good = said === it.ok, box = d.getElementById("tfq");
       if (good) { ok++; osmOk(); } else bad++;
       srs(it.src, good);
       d.getElementById("tfok").textContent = ok; d.getElementById("tfbad").textContent = bad;
@@ -246,13 +288,13 @@
       if (good) return setTimeout(nx, 350);
       // ❌ pause the clock, red on the pick, green on the right button, the line + the question's right answer + its explanation
       pz = Date.now();
-      var said = b.getAttribute("data-a") === "1", rb = area.querySelector('.tfb [data-a="' + (said ? "0" : "1") + '"]'), q0 = it.src || {};
+      var rb = area.querySelector('.tfb [data-a="' + (said ? "0" : "1") + '"]'), q0 = it.src || {};
       b.classList.add("gbad"); if (rb) rb.classList.add("gok");
       box.insertAdjacentHTML("beforeend", '<p class="small">الجواب الصح للسؤال: <b>' + esc(it.right) + "</b></p>" + fbLine(said ? "صح" : "غلط", said ? "غلط" : "صح", q0.x || "", 1));
       addMiss({ k: "t:" + (q0.id || it.q) + "|" + it.o, q: esc(it.q) + '<br><span class="small">الجواب المعروض: ' + esc(it.o) + "</span>", y: said ? "صح" : "غلط", r: (said ? "غلط" : "صح") + " — الجواب: " + esc(it.right),
         rv: q0.o ? { t: "mcq", q: q0.q, o: q0.o, a: q0.a, x: q0.x } : { t: "mcq", q: esc(it.q) + "<br>" + esc(it.o), o: ["صح", "غلط"], a: it.ok ? 0 : 1 } });
       hold(q0.x ? FB_X_MS : FB_MS, function () { end += Date.now() - pz; pz = 0; nx(); });
-    });
+    }
     timer = setInterval(function () {
       if (pz) return;   // ⏸️ paused while a correction shows
       var l = Math.max(0, Math.ceil((end - Date.now()) / 1000)), t = d.getElementById("gt"); if (t) t.textContent = l;
@@ -307,7 +349,28 @@
       var inp = box.querySelector(".finp"); if (inp) try { inp.focus({ preventScroll: true }); } catch (e) {}
     }
     function answer(typed) {
-      if (lock || !d.getElementById("fq")) return; var b = items[i], good = typed != null && fillOk(b, typed), box = d.getElementById("fq");
+      if (lock || !d.getElementById("fq")) return;
+      var b = items[i];
+      if (b.a == null) {
+        var NN = w.Nursin; if (!NN || typeof NN.checkAnswer !== "function") return;
+        lock = true; pz = Date.now();
+        var pk = typed == null ? -1 : (b.o && b.o.length ? b.o.indexOf(typed) : typed);
+        NN.checkAnswer(b.id, pk).then(function (r) {
+          end += Date.now() - pz; pz = 0; lock = false;
+          if (r) {
+            if (b.o && b.o.length && typeof r.a === "number") b.a = b.o[r.a];
+            else if (typeof r.a === "string") b.a = r.a;
+            if (typeof r.x === "string") b.x = r.x;
+          }
+          if (b.a == null) b.a = "";
+          answer2(typed, r ? !!r.right : false);
+        }, function () { end += Date.now() - pz; pz = 0; lock = false; });
+        return;
+      }
+      answer2(typed, null);
+    }
+    function answer2(typed, goodO) {
+      if (lock || !d.getElementById("fq")) return; var b = items[i], good = goodO != null ? goodO : (typed != null && fillOk(b, typed)), box = d.getElementById("fq");
       if (good) { ok++; osmOk(); } else bad++;
       srs(b, good);
       d.getElementById("tfok").textContent = ok; d.getElementById("tfbad").textContent = bad;
@@ -361,6 +424,21 @@
     }
     function answer(k) {
       if (lock || !d.getElementById("sopts")) return; lock = true; clearInterval(timer);
+      if (cur.a == null) {
+        var NN = w.Nursin;
+        if (NN && typeof NN.checkAnswer === "function") {
+          NN.checkAnswer(cur.id, k).then(function (r) {
+            if (r) { if (typeof r.a === "number") cur.a = r.a; if (typeof r.x === "string") cur.x = r.x; }
+            if (cur.a == null) cur.a = -1;
+            judge(k);
+          }, function () { if (cur.a == null) cur.a = -1; judge(k); });
+          return;
+        }
+        cur.a = -1;
+      }
+      judge(k);
+    }
+    function judge(k) {
       var good = k === cur.a;
       [].forEach.call(area.querySelectorAll("[data-so]"), function (b) { var kk = +b.getAttribute("data-so"); b.disabled = true; if (kk === cur.a) b.classList.add("ok"); else if (kk === k) b.classList.add("bad"); });
       var after = function () {
@@ -390,7 +468,19 @@
     clearInterval(timer);
     if (!enough(g, sel)) { area.hidden = false; area.innerHTML = head(g) + "<p>ما في محتوى كافي لهاللعبة بهالمادة بعد. جرّب «🎲 كل المواد» أو مادة تانية.</p>"; return; }
     miss = []; replaying = false; lastG = g;
-    area.hidden = false; (g === "match" ? match : g === "tf" ? tfGame : g === "fill" ? fillGame : g === "stage" ? stageGame : g === "er" ? erGame : mem)();
+    area.hidden = false;
+    var need = g === "match" ? LV[lv].match : g === "mem" ? LV[lv].mem : 0, have = g === "match" ? pairs(sel).length : g === "mem" ? memPairs(sel).length : 99;
+    if (need && have < need) {
+      area.innerHTML = head(g) + '<p class="small">⏳ عم نجهّز الأسئلة…</p>';
+      ensurePairs(sel, need, function () {
+        if (lastG !== g) return;
+        if ((g === "match" ? pairs(sel) : memPairs(sel)).length < 2) { area.innerHTML = head(g) + "<p>ما في محتوى كافي لهاللعبة بهالمادة بعد. جرّب «🎲 كل المواد» أو مادة تانية.</p>"; return; }
+        (g === "match" ? match : mem)();
+      });
+      area.scrollIntoView({ block: "start", behavior: "smooth" });
+      return;
+    }
+    (g === "match" ? match : g === "tf" ? tfGame : g === "fill" ? fillGame : g === "stage" ? stageGame : g === "er" ? erGame : mem)();
     area.scrollIntoView({ block: "start", behavior: "smooth" });
   }
   function init() {

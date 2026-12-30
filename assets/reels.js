@@ -362,7 +362,27 @@
   }
   function answer(b) {
     var el = b.closest(".rlv"), i = [].indexOf.call(fd.children, el), it = items[i]; if (!it || it.k !== "q" || it.done) return;
-    var q = it.q, k = +b.getAttribute("data-k"), ok = k === q.a; it.done = true;
+    var q = it.q, k = +b.getAttribute("data-k");
+    if (q.a != null) { showAnswer(el, it, q, b, k, k === q.a); return; }
+    var N = w.Nursin, pr;
+    try { pr = N && typeof N.checkAnswer === "function" ? N.checkAnswer(q.id, k) : Promise.reject({ ar: "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة." }); } catch (e1) { pr = Promise.reject(e1); }
+    it.done = true; b.disabled = true;
+    pr.then(function (r) {
+      if (!r || typeof r !== "object") throw { ar: "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة." };
+      if (r.a != null) q.a = r.a;
+      if (typeof r.x === "string") q.x = r.x;
+      if (r.why != null) q.why = r.why;
+      it.done = false;
+      if (q.a == null) throw { ar: "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة." };
+      showAnswer(el, it, q, b, k, k === q.a);
+    }).catch(function (err) {
+      it.done = false; b.disabled = false;
+      toast(T("ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.", "Vérification impossible. Réessaie."));
+      void err;
+    });
+  }
+  function showAnswer(el, it, q, b, k, ok) {
+    it.done = true;
     try { var QV = w.NURSIN_QV; if (QV && QV.mark) QV.mark(q.id, ok); } catch (e0) {}   // 🔄 30x: practised here too → next time another wording
     [].forEach.call(el.querySelectorAll(".rlopt"), function (o) { var kk = +o.getAttribute("data-k"); o.disabled = true; if (kk === q.a) { o.classList.add("good"); o.textContent = "✅ " + o.textContent; } else if (kk === k) { o.classList.add("bad"); o.textContent = "❌ " + o.textContent; } });
     var out = "";

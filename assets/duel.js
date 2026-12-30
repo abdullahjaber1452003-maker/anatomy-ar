@@ -69,7 +69,7 @@ export function replay(cid, members, docs, today) {
 }
 // the day's questions: the same for the whole class that day, from this week's pinned lessons' topics when there are enough
 export function pickQuestions(quiz, cid, dk, topics) {
-  const all = (quiz || []).filter(q => q && q.id && Array.isArray(q.o) && q.o.length >= 2 && q.a >= 0 && q.a < q.o.length);
+  const all = (quiz || []).filter(q => q && q.id && Array.isArray(q.o) && q.o.length >= 2 && (q.a == null || (q.a >= 0 && q.a < q.o.length)));
   const tset = new Set(topics || []), pinned = all.filter(q => tset.has(q.t));
   const pool = pinned.length >= NQ * 2 ? pinned : all;
   return shuffle(pool.map(q => q.id).sort(), hash("q|" + cid + "|" + dk)).slice(0, NQ).map(id => all.find(q => q.id === id));
@@ -309,12 +309,21 @@ async function play(el, cid, pair, qs, done) {
   save();
   const sh = document.createElement("div"); sh.className = "duelq"; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-label", "⚔️ بطولة الأسبوع");
   document.body.appendChild(sh); document.documentElement.classList.add("duelon");
-  let timer = 0;
+  let timer = 0, waitN = false;
   const finish = async () => {
     clearInterval(timer);
-    const score = qs.reduce((n, q, i) => n + (st.picks[i] === q.a ? 1 : 0), 0);
+    if (qs.some(q => q && q.a == null)) {
+      const NN = window.Nursin;
+      if (NN && typeof NN.checkAnswer === "function") await Promise.all(qs.map((q, i) => {
+        if (!q || q.a != null) return null;
+        const pk = st.picks[i] == null ? -1 : st.picks[i];
+        return NN.checkAnswer(q.id, pk).then(r => { if (r) { if (r.a != null) q.a = r.a; if (typeof r.x === "string") q.x = r.x; } }, () => {});
+      }));
+    }
+    const okQ = (q, i) => q && q.a != null && st.picks[i] === q.a, ansO = q => (q && q.a != null && q.o[q.a] != null) ? q.o[q.a] : "";
+    const score = qs.reduce((n, q, i) => n + (okQ(q, i) ? 1 : 0), 0);
     sh.innerHTML = '<div class="dqbox"><h2>⚔️ خلص التحدي</h2><p class="dres">علامتك <b>' + score + "/" + NQ + '</b></p><p class="small" id="dsave">⏳ عم نحفظ…</p><ol class="dfix">' +
-      qs.map((q, i) => '<li class="' + (st.picks[i] === q.a ? "ok" : "no") + '">' + esc(q.q) + "<br><b>✔ " + esc(q.o[q.a]) + "</b>" + (st.picks[i] !== q.a ? " <small>" + (st.picks[i] >= 0 ? "❌ <span>" + esc(q.o[st.picks[i]]) + "</span>" : "⏰ خلص الوقت") + "</small>" : "") +
+      qs.map((q, i) => '<li class="' + (okQ(q, i) ? "ok" : "no") + '">' + esc(q.q) + "<br><b>✔ " + esc(ansO(q)) + "</b>" + (!okQ(q, i) ? " <small>" + (st.picks[i] >= 0 ? "❌ <span>" + esc(q.o[st.picks[i]]) + "</span>" : "⏰ خلص الوقت") + "</small>" : "") +
         (window.NursinAsk ? window.NursinAsk.slot(window.NursinAsk.fromQ(q, { graded: true, answered: true, pick: st.picks[i], surface: "duel" })) : "") + "</li>").join("") +   // 🙋 «اسأل عثمان» per question, only on the result (assets/ask.js)
       '</ol><button class="btn pri" type="button" data-dclose>رجوع</button></div>';
     sh.querySelector("[data-dclose]").addEventListener("click", () => { sh.remove(); document.documentElement.classList.remove("duelon"); done(); });
@@ -332,9 +341,27 @@ async function play(el, cid, pair, qs, done) {
     clearInterval(timer);
     timer = setInterval(() => { left = Q_SEC - Math.floor((Date.now() - st.qa) / 1000); const t = sh.querySelector(".dqt"); if (t) t.textContent = Math.max(0, left) + "s"; if (left <= 0) next(-1); }, 500);
   };
-  const next = pick => { clearInterval(timer); st.picks[st.i] = pick;
-    try { const q0 = qs[st.i]; if (q0 && q0.id && window.NursinSRS) window.NursinSRS.record(q0, pick === q0.a); } catch (e) {}   // 🔁 التكرار المتباعد v2: a timed duel answer enters silently (normal right / wrong)
-    st.i++; st.qa = Date.now(); save(); showQ(); };
+  const next = pick => {
+    if (waitN) return;
+    clearInterval(timer); st.picks[st.i] = pick;
+    const q0 = qs[st.i], go = () => { waitN = false; st.i++; st.qa = Date.now(); save(); showQ(); };
+    try {
+      if (q0 && q0.id && window.NursinSRS) {
+        if (q0.a == null) {
+          const NN = window.Nursin;
+          if (NN && typeof NN.checkAnswer === "function") {
+            waitN = true; let d0 = false, tm = 0;
+            const dn = r => { if (d0) return; d0 = true; clearTimeout(tm); if (r) { if (r.a != null) q0.a = r.a; if (typeof r.x === "string") q0.x = r.x; } try { window.NursinSRS.record(q0, !!(r && r.right)); } catch (e) {} go(); };
+            tm = setTimeout(() => dn(null), 4000);
+            NN.checkAnswer(q0.id, pick).then(dn, () => dn(null));
+            return;
+          }
+        }
+        window.NursinSRS.record(q0, pick === q0.a);   // 🔁 التكرار المتباعد v2: a timed duel answer enters silently (normal right / wrong)
+      }
+    } catch (e) {}
+    go();
+  };
   showQ();
 }
 async function show(el, cid) {

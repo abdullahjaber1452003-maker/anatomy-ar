@@ -91,6 +91,7 @@
   function ptHtml(p) { var f = FR() && p.fr ? p.fr : null; return '<div class="buspt"' + (f ? " data-nofr" : "") + "><small>" + esc(lname(p.n)) + "</small><b>" + esc(f ? f.t : p.t) + "</b><p>" + esc(f ? f.m || p.m : p.m) + "</p></div>"; }
   function sheet() {
     var st = state(cur.day), A = st.ans || {}, R = cur.r, qs = R.qs.map(qById).filter(Boolean), nA = qs.filter(function (q) { return A[q.id] != null; }).length;
+    qs.forEach(function (q) { var rr = st.res && st.res[q.id]; if (rr && q.a == null) { if (rr.a != null) q.a = rr.a; if (q.x == null && rr.x) q.x = rr.x; } });
     var nOk = qs.filter(function (q) { return A[q.id] === q.a; }).length, CH = FR() ? " ›" : " ‹", rounds = R.rounds || [{ p: R.pts.map(function (p, i) { return i; }), q: R.qs }];
     var h = '<div class="buscard" role="dialog" aria-modal="true" aria-labelledby="bush"><div class="bushd"><b id="bush">' + T("🚌 مراجعة الطريق (~30 د)", "🚌 Révision du trajet (~30 min)") + '</b><button type="button" class="busx" data-busx aria-label="' + T("سكّر", "Fermer") + '">✕</button></div>' +
       '<p class="bussub">' + T("مواد اليوم: ", "Cours du jour : ") + esc(R.subs.map(subName).join(" · ")) + "</p>";
@@ -122,6 +123,7 @@
   var adS = {};                                        // 🎚️ 29v: the right-in-a-row count of the ride
   function answer(q, k) {
     var st = state(cur.day); st.ans = st.ans || {}; if (st.ans[q.id] != null) return;
+    if (q.a == null) return answerSrv(q, k);
     if (!st.plan) st.plan = cur.r;
     st.ans[q.id] = k; fb = q.id; var ok = k === q.a, was = !!st.done;
     try {                                                // 🎚️ 29v adaptive: reorder what is left of THIS round (assets/ready.js)
@@ -136,6 +138,35 @@
     try { if (w.NursinSRS) { if (w.NursinSRS.answer) w.NursinSRS.answer(q, ok); else if (w.NursinSRS.record) w.NursinSRS.record(q, ok); } } catch (x) {}
     try { var R = w.NursinRet, id = R && R.ofQ ? R.ofQ(q) : null; if (id && R.apply) R.apply(id, ok ? "ok" : "bad"); } catch (x) {}
     if (st.done && !was) try { d.dispatchEvent(new CustomEvent("nursin:bus")); } catch (x) {}
+  }
+  function answerSrv(q, k) {
+    var st = state(cur.day), N = w.Nursin, day = cur.day;
+    st.pend = st.pend || {}; if (st.pend[q.id]) return;
+    if (!st.plan) st.plan = cur.r;
+    var was = !!st.done; st.pend[q.id] = 1; lsSet(K, st);
+    function done(r) {
+      var s = state(day); s.ans = s.ans || {}; if (s.pend) delete s.pend[q.id];
+      if (r) {
+        s.res = s.res || {}; s.res[q.id] = { ok: !!(r.right), a: r.a, x: typeof r.x === "string" ? r.x : "" };
+        if (typeof r.a === "number") { q.a = r.a; if (typeof r.x === "string") q.x = r.x; }
+        s.ans[q.id] = k; fb = q.id; var ok = !!r.right;
+        try {
+          var AD = w.NursinAD, P = cur && cur.r; if (AD && P && P.qs) { var qi = P.qs.indexOf(q.id), to = (Math.floor(qi / RQ) + 1) * RQ;
+            if (qi > -1) { var tg = AD.step(adS, q, ok), rest = P.qs.slice(qi + 1, to).filter(function (id) { return s.ans[id] == null; });
+              AD.reorder(rest, 0, null, qById, tg); var j = 0; for (var i = qi + 1; i < Math.min(to, P.qs.length); i++) if (s.ans[P.qs[i]] == null) P.qs[i] = rest[j++];
+              if (s.plan && s.plan !== P && s.plan.qs) s.plan.qs = P.qs.slice(); } }
+        } catch (x) {}
+        if (!s.done && isDoneS(s)) s.done = Date.now();
+        lsSet(K, s);
+        try { if (w.Weak) w.Weak.record(q, ok); } catch (x) {}
+        try { if (w.NursinSRS) { if (w.NursinSRS.answer) w.NursinSRS.answer(q, ok); else if (w.NursinSRS.record) w.NursinSRS.record(q, ok); } } catch (x) {}
+        try { var R = w.NursinRet, id = R && R.ofQ ? R.ofQ(q) : null; if (id && R.apply) R.apply(id, ok ? "ok" : "bad"); } catch (x) {}
+        if (s.done && !was) try { d.dispatchEvent(new CustomEvent("nursin:bus")); } catch (x) {}
+      } else { lsSet(K, s); }
+      paint();
+    }
+    if (!N || typeof N.checkAnswer !== "function") { done(null); return; }
+    N.checkAnswer(q.id, k).then(function (r) { done(r || null); }, function () { done(null); });
   }
   function isDoneS(s) { var n = nAns(s), P = s.plan; return n >= TICK || !!(P && P.qs && P.qs.length && n >= P.qs.length); }
   function close() { if (ov && ov.parentNode) ov.parentNode.removeChild(ov); ov = null; try { d.body.classList.remove("busopen"); } catch (e) {} try { d.dispatchEvent(new CustomEvent("nursin:bus")); } catch (x) {} }

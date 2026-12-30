@@ -17,6 +17,33 @@
       .replace(/[^a-z0-9\u0621-\u064A]+/g, " ").trim();
   }
 
+  var qCache = {}, qTried = {};
+  function qidOfCase(c, ci) { return "cs-" + String(c && c.id || "").replace(":", "-") + "-" + ci; }
+  function srvCheck(id, pick) {
+    var N = w.Nursin;
+    if (!id || !N || typeof N.checkAnswer !== "function") return Promise.reject({});
+    return N.checkAnswer(id, pick).then(function (r) {
+      if (r && r.a != null) qCache[id] = { a: r.a, x: typeof r.x === "string" ? r.x : "", why: r.why || null };
+      return r || {};
+    });
+  }
+  function applyAns(q, r) {
+    if (!q || !r) return;
+    if (r.a != null) q.a = r.a;
+    if (typeof r.x === "string") q.x = r.x;
+    if (r.why) q.why = r.why;
+  }
+  function hydrateQ(q, id) {
+    if (!q) return Promise.resolve(false);
+    if (q.a != null && q.x != null) return Promise.resolve(true);
+    if (!id) id = q.id;
+    if (!id) return Promise.resolve(false);
+    if (qCache[id]) { applyAns(q, qCache[id]); return Promise.resolve(true); }
+    if (qTried[id]) return Promise.resolve(false);
+    qTried[id] = 1;
+    return srvCheck(id, -1).then(function (r) { applyAns(q, r); return r.a != null; }, function () { return false; });
+  }
+
   function css() {
     if (d.getElementById("epcss")) return;
     var s = d.createElement("style"); s.id = "epcss";
@@ -230,7 +257,7 @@
   }
 
   /* ---------------- ⚡ خلاصة ليلة الامتحان التلقائية (تتجهّز فوراً أول ما تحدّد المواد والدروس) ---------------- */
-  var cheatBusy = false, cheatAutoTried = {};
+  var cheatBusy = false, cheatHydrBusy = false, cheatAutoTried = {};
   function cheatStore() { return lsGet(CK) || {}; }
   function buildLocalCheat(pl, SB) {
     var Q = w.QUIZ || [], C = w.CASES || [], secs = [];
@@ -266,19 +293,51 @@
     return secs;
   }
 
+  function cheatTargets(pl) {
+    var out = [], seen = {};
+    (pl.selMeta || []).forEach(function (sm) {
+      sm.lessons.forEach(function (les) {
+        var matched = (w.QUIZ || []).filter(function (q) {
+          if (!q) return false;
+          return (les.l && q.l) ? (q.t === les.t && q.l === les.l) : (q.t === les.t);
+        }).slice(0, 3);
+        matched.forEach(function (q) {
+          if (!q.id || seen[q.id]) return;
+          if (q.a != null && q.x != null) return;
+          seen[q.id] = 1; out.push({ q: q, id: q.id });
+        });
+      });
+      var cMatch = (w.CASES || []).filter(function (c) {
+        var cid = String(c.id || ""), sp = cid.split(":");
+        return sp[0] === sm.sk && sm.lessons.some(function (l) { return !sp[1] || l.id === sp[1]; });
+      })[0];
+      if (cMatch && cMatch.qs && cMatch.qs.length && cMatch.qs[0]) {
+        var cq = cMatch.qs[0], cid2 = qidOfCase(cMatch, 0);
+        if ((cq.a == null || cq.x == null) && !seen[cid2]) { seen[cid2] = 1; out.push({ q: cq, id: cid2 }); }
+      }
+    });
+    return out;
+  }
+  function hydrateCheatTargets(pl) {
+    return cheatTargets(pl).map(function (t) { return hydrateQ(t.q, t.id); });
+  }
+
   function fetchOsmanCheat(root, pl, SB, force) {
     var store = cheatStore(), rec = store[pl.sig];
     if (!force && rec && rec.ai) return;
     if (cheatBusy) return;
     if (!force && cheatAutoTried[pl.sig]) return;
     cheatAutoTried[pl.sig] = 1;
+    cheatBusy = true;
+    render(root);
+    Promise.all(hydrateCheatTargets(pl)).then(function () { sendOsmanCheat(root, pl, SB); }, function () { sendOsmanCheat(root, pl, SB); });
+  }
+  function sendOsmanCheat(root, pl, SB) {
     var secs = buildLocalCheat(pl, SB);
     var seedTxt = secs.map(function (sc) {
       return sc.title + " (" + sc.lessons.slice(0, 6).join("، ") + "):\n- " + sc.pts.slice(0, 5).join("\n- ");
     }).join("\n\n").slice(0, 4200);
-    if (!seedTxt) return;
-    cheatBusy = true;
-    render(root);
+    if (!seedTxt) { cheatBusy = false; render(root); return; }
     var prompt =
       "إنت الأستاذ عثمان (مدرّس تمريض LT بلبنان). الطالب حدّد المواد والدروس الداخلة بامتحانه الجاي، وبدّه «⚡ خلاصة ليلة الامتحان (5 دقايق)» جاهزة ومرتّبة لهالدروس تحديداً فقط.\n" +
       "اكتبها بالعربي اللبناني الواضح مع إبقاء المصطلحات الفرنسية كما هي، بلا نجوم (**) وبلا مقدمات، مقسّمة هيك:\n" +
@@ -343,7 +402,7 @@
     (pl.selMeta || []).forEach(function (sm) {
       sm.lessons.forEach(function (les) {
         Q.forEach(function (q) {
-          if (!q || !q.o || q.a == null || Array.isArray(q.a)) return;
+          if (!q || !q.o || Array.isArray(q.a)) return;
           var ok = (les.l && q.l) ? (q.t === les.t && q.l === les.l) : (q.t === les.t);
           if (ok && !seen[q.id]) { seen[q.id] = 1; cnt++; }
         });
@@ -376,11 +435,11 @@
         var lid = sm.sk + ":" + les.id;
         if (!byLes[lid]) { byLes[lid] = { n: les.n, href: hrefByLes[lid] || "", qs: [] }; lesOrder.push(lid); }
         Q.forEach(function (q) {
-          if (!q || !q.o || q.a == null || Array.isArray(q.a) || seen[q.id]) return;
+          if (!q || !q.o || Array.isArray(q.a) || seen[q.id]) return;
           var ok = (les.l && q.l) ? (q.t === les.t && q.l === les.l) : (q.t === les.t);
           if (ok) {
             seen[q.id] = 1;
-            byLes[lid].qs.push({ id: q.id, q: q.q, o: q.o.slice(), a: q.a, x: q.x || "", _lid: lid, _ln: les.n, _href: byLes[lid].href, _raw: q });
+            byLes[lid].qs.push({ id: q.id, _qid: q.id, q: q.q, o: q.o.slice(), a: q.a, x: q.x || "", _lid: lid, _ln: les.n, _href: byLes[lid].href, _raw: q });
           }
         });
         C.forEach(function (c) {
@@ -393,7 +452,7 @@
             if (!cq || !cq.o || cq.o.length < 2 || seen[cid]) return;
             seen[cid] = 1;
             byLes[lid].qs.push({
-              id: cid, _caseQ: 1,
+              id: cid, _qid: qidOfCase(c, ci), _caseQ: 1,
               q: "🩺 حالة: " + c.pt + (c.v ? " (" + c.v + ")" : "") + "\n❓ " + cq.q,
               o: cq.o.slice(), a: cq.a, x: cq.x || "", _lid: lid, _ln: les.n, _href: byLes[lid].href
             });
@@ -422,7 +481,7 @@
   function startMockTimer(root, pl) {
     stopMockTimer();
     mockTmr = setInterval(function () {
-      if (!mock || mock.done) { stopMockTimer(); return; }
+      if (!mock || mock.done || mock._fin || mock.err) { stopMockTimer(); return; }
       var left = mock.endAt - Date.now();
       var el = d.getElementById("epm-clk");
       if (el) {
@@ -436,11 +495,45 @@
     }, 1000);
   }
   function finishMock(root, pl, timeUp) {
+    if (!mock || mock.done || mock._fin) return;
+    stopMockTimer();
+    var ta = d.getElementById("epm-wta");
+    if (ta) mock.wText = ta.value;
+    var cur = mock;
+    cur._fin = true; cur.err = "";
+    var jobs = [];
+    cur.qs.forEach(function (q, idx) {
+      var pick = cur.ans[idx];
+      if (q.a != null) return;
+      jobs.push(srvCheck(q._qid || q.id, pick == null ? -1 : pick).then(function (r) {
+        applyAns(q, r);
+      }));
+    });
+    if (cur.wCase && cur.wCase.qs) {
+      cur.wCase.qs.forEach(function (cq, ci) {
+        if (cq.a != null && cq.x != null) return;
+        jobs.push(srvCheck(qidOfCase(cur.wCase, ci), -1).then(function (r) {
+          applyAns(cq, r);
+        }));
+      });
+    }
+    if (!jobs.length) { finalizeMock(root, pl, timeUp); return; }
+    Promise.all(jobs).then(function () {
+      if (mock !== cur) return;
+      finalizeMock(root, pl, timeUp);
+    }, function () {
+      if (mock !== cur) return;
+      cur._fin = false;
+      cur.err = "ما قدرنا نصحّح الامتحان هلّق — جرّب تسليم الورقة مرّة تانية.";
+      render(root);
+    });
+  }
+  function finalizeMock(root, pl, timeUp) {
     if (!mock || mock.done) return;
     stopMockTimer();
     var ta = d.getElementById("epm-wta");
     if (ta) mock.wText = ta.value;
-    mock.done = true;
+    mock.done = true; mock._fin = false;
     var okN = 0, wrong = [], byL = {};
     mock.qs.forEach(function (q, idx) {
       var pick = mock.ans[idx];
@@ -564,6 +657,7 @@
       return "<div class='epcard epmock' id='ep-mock-card'>" +
         "<div class='epm-top'><span>📝 امتحان تجريبي · " + (mock.i < mock.qs.length ? ("سؤال " + (mock.i + 1) + " / " + mock.qs.length) : "✍️ السؤال الكتابي") + " (جاوبت " + ansCnt + "/" + totSteps + ")</span>" +
         "<span class='epm-clk" + (leftMs <= 60000 ? " low" : "") + "' id='epm-clk'>⏱️ " + mockFmt(leftMs) + "</span></div>" +
+        (mock.err ? "<p class='small' style='color:#dc2626;font-weight:700;margin:4px 0'>" + esc(mock.err) + "</p>" : "") +
         "<div class='epm-dots'>" + dots + "</div>" +
         bodyH +
         "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px'>" +
@@ -727,6 +821,17 @@
       cheatHtml +
       "<div class='epcard'><h2 class='ephd'>✍️ مصحّح الامتحان الكتابي الرسمي (من 20)</h2>" + cHtml + (hist.length ? "<p class='small' style='margin-top:8px'>آخر علامة محفوظة: <b>" + esc(hist[0].sc) + "</b></p>" : "") + "</div>";
 
+    var chJobs = hydrateCheatTargets(pl);
+    if (chJobs.length && !cheatHydrBusy) {
+      cheatHydrBusy = true;
+      Promise.all(chJobs).then(function (res) {
+        cheatHydrBusy = false;
+        var got = false;
+        for (var ci = 0; ci < res.length; ci++) if (res[ci]) got = true;
+        if (got && root && root.parentNode) render(root);
+      }, function () { cheatHydrBusy = false; });
+    }
+
     var auBtn = d.getElementById("epauto");
     if (auBtn) auBtn.addEventListener("click", function () {
       delete cfg.manualSig; delete cfg.plan; lsSet(PK, cfg); render(root);
@@ -883,6 +988,22 @@
       var ta = d.getElementById("epta"), said = (ta ? ta.value : "").trim(), out = d.getElementById("epout");
       if (said.length < 10) { out.innerHTML = "<p class='small'>✍️ اكتب جوابك أوّل.</p>"; return; }
       gr.disabled = true; out.innerHTML = "<p class='small'>⏳ الأستاذ عثمان عم يصحّح ورقتك من 20…</p>";
+      var cqJobs = (cs.qs || []).map(function (q, i) { return hydrateQ(q, qidOfCase(cs, i)); });
+      Promise.all(cqJobs).then(function (res) {
+        var okAll = true;
+        for (var i0 = 0; i0 < res.length; i0++) if (!res[i0] && cs.qs[i0] && cs.qs[i0].a == null) okAll = false;
+        if (!okAll) {
+          gr.disabled = false;
+          out.innerHTML = "<p class='small' style='color:#dc2626;font-weight:700'>ما قدرنا نجيب الأجوبة النموذجية هلّق — جرّب مرّة تانية.</p>";
+          return;
+        }
+        gradeCaseWrite(cs, said, out, gr);
+      });
+    });
+  }
+
+  function gradeCaseWrite(cs, said, out, gr) {
+      var hist = lsGet(WK) || [];
       var ansTxt = cs.qs.map(function (q, i) { return (i + 1) + ") " + q.o[q.a] + " - " + q.x; }).join("\n");
       var hit = 0, ns = norm(said);
       cs.qs.forEach(function (q) { var ws = norm(q.o[q.a]).split(" ").filter(function (z) { return z.length > 3; }); if (ws.some(function (z) { return ns.indexOf(z) > -1; })) hit++; });
@@ -902,7 +1023,6 @@
           hist.unshift({ sc: loc20 + "/20", t: Date.now() }); lsSet(WK, hist.slice(0, 10));
           out.innerHTML = "<div class='epres'><p><b>📊 العلامة (تقييم تلقائي): " + loc20 + "/20</b></p>" + model + "</div>";
         });
-    });
   }
 
   function boot() {

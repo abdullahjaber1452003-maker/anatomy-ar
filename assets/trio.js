@@ -292,6 +292,7 @@
               return '<button type="button" class="tc-qopt' + cls + '" data-tcqo="' + idx + ":" + oi + '"' + (item.picked != null ? " disabled" : "") + ">" + esc(opt) + "</button>";
             }).join("") +
             (item.picked != null ? '<p class="small" style="margin:6px 0 0;font-weight:700">' + (item.picked === q.a ? "✅ صح! " : "❌ ") + esc(q.x || "") + "</p>" : "") +
+            (item.err ? '<p class="small" style="margin:6px 0 0;font-weight:700">⚠️ ' + esc(item.err) + "</p>" : "") +
           "</div>";
         } else if (item.role === "me") {
           html += '<div class="tc-msg me">' + esc(item.text) + "</div>";
@@ -384,7 +385,25 @@
       if (qo) {
         var ps = qo.getAttribute("data-tcqo").split(":");
         var qi = +ps[0], oi = +ps[1];
-        if (thread[qi] && thread[qi].picked == null) { thread[qi].picked = oi; render(); }
+        if (thread[qi] && thread[qi].picked == null) {
+          var tq = thread[qi].q;
+          if (tq && tq.a != null) { thread[qi].err = ""; thread[qi].picked = oi; render(); return; }
+          var NQ = w.Nursin;
+          if (!tq || !NQ || typeof NQ.checkAnswer !== "function") { thread[qi].err = "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة."; render(); return; }
+          NQ.checkAnswer(tq.id, oi).then(function (r) {
+            if (!r || typeof r !== "object") throw 1;
+            if (r.a != null) tq.a = r.a;
+            if (typeof r.x === "string") tq.x = r.x;
+            if (r.why != null) tq.why = r.why;
+            if (tq.a == null) throw 1;
+            thread[qi].err = "";
+            thread[qi].picked = oi;
+            render();
+          }).catch(function () {
+            thread[qi].err = "ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.";
+            render();
+          });
+        }
         return;
       }
       var sb = e.target.closest && e.target.closest(".tc-send");

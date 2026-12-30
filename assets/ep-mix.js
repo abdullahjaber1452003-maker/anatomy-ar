@@ -96,7 +96,7 @@
           if (b.qs[r]) {
             var q0 = b.qs[r];
             picked.push({
-              q: q0.q, o: q0.o, a: q0.a, x: q0.x || "",
+              id: q0.id, q: q0.q, o: q0.o, a: q0.a, x: q0.x || "",
               _les: b.name, _bk: order[i]
             });
             added = true;
@@ -111,7 +111,7 @@
     var fb = BANK.filter(function (q) { return subjs.indexOf(q.s) > -1; });
     if (!fb.length) fb = BANK.slice();
     var sh = shuffle(fb).map(function (q) {
-      return { q: q.q, o: q.o, a: q.a, x: q.x || "", _les: lessonLabel(q.s, q.l), _bk: q.s + ":" + q.l };
+      return { id: q.id, q: q.q, o: q.o, a: q.a, x: q.x || "", _les: lessonLabel(q.s, q.l), _bk: q.s + ":" + q.l };
     });
     return { qs: sh, covered: sh.length, expected: sh.length };
   }
@@ -225,6 +225,46 @@
         fb.style.marginTop = "6px";
         fb.hidden = true;
         var okIdx = Array.isArray(it.a) ? it.a : [it.a];
+        var btns = [];
+        function showPick(oi, okList, xx) {
+          var isRight = okList.indexOf(oi) > -1;
+          if (isRight) {
+            btns[oi].style.background = "#16a34a";
+            btns[oi].style.color = "#fff";
+            fb.textContent = "✅ صح! " + (xx || "");
+          } else {
+            btns[oi].style.background = "#dc2626";
+            btns[oi].style.color = "#fff";
+            var rightTxt = okList.map(function (k) { return it.o[k]; }).join(" + ");
+            fb.textContent = "❌ الصح: " + rightTxt + (xx ? " — " + xx : "");
+          }
+          incEp();
+        }
+        function onPick(oi) {
+          if (fb.dataset.dn) return;
+          fb.dataset.dn = "1";
+          fb.hidden = false;
+          if (it.a != null) { showPick(oi, okIdx, it.x); return; }
+          var N = w.Nursin;
+          if (!N || typeof N.checkAnswer !== "function" || !it.id) {
+            fb.dataset.dn = ""; fb.hidden = true;
+            fb.textContent = "⚠️ ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.";
+            return;
+          }
+          btns.forEach(function (bb) { bb.disabled = true; });
+          N.checkAnswer(it.id, oi).then(function (r) {
+            if (!r) throw 0;
+            if (r.a != null) it.a = r.a;
+            if (typeof r.x === "string") it.x = r.x;
+            if (r.why != null) it.why = r.why;
+            okIdx = Array.isArray(r.a) ? r.a : [r.a];
+            showPick(oi, okIdx, it.x);
+          }, function () {
+            fb.dataset.dn = ""; fb.hidden = true;
+            btns.forEach(function (bb) { bb.disabled = false; });
+            fb.textContent = "⚠️ ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.";
+          });
+        }
         for (var j = 0; j < it.o.length; j++) {
           (function (oj, oi) {
             var b = d.createElement("button");
@@ -235,23 +275,8 @@
             b.style.textAlign = "right";
             b.style.marginBottom = "5px";
             b.textContent = oj;
-            b.addEventListener("click", function () {
-              if (fb.dataset.dn) return;
-              fb.dataset.dn = "1";
-              fb.hidden = false;
-              var isRight = okIdx.indexOf(oi) > -1;
-              if (isRight) {
-                b.style.background = "#16a34a";
-                b.style.color = "#fff";
-                fb.textContent = "✅ صح! " + it.x;
-              } else {
-                b.style.background = "#dc2626";
-                b.style.color = "#fff";
-                var rightTxt = okIdx.map(function (k) { return it.o[k]; }).join(" + ");
-                fb.textContent = "❌ الصح: " + rightTxt + (it.x ? " — " + it.x : "");
-              }
-              incEp();
-            });
+            b.addEventListener("click", function () { onPick(oi); });
+            btns.push(b);
             bx.appendChild(b);
           })(it.o[j], j);
         }

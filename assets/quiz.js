@@ -1,7 +1,7 @@
 (function(){
   var root=document.getElementById('quiz');if(!root||!window.QUIZ)return;
   var qcount=document.getElementById('qcount');if(qcount)qcount.textContent=String(QUIZ.length);
-  var L='abc',state=null,W=window.Weak,S=window.NursinSRS,panel=document.getElementById('weak');
+  var L='abc',state=null,lastQ=null,W=window.Weak,S=window.NursinSRS,panel=document.getElementById('weak');
   /* 🧠 Build 2 (Oct 30 2026, assets/retain.js): 📝 «الامتحان الأسبوعي المختلط» (sel 'mixed', quiz.html?t=mixed), 🎯 confidence
      (Nov 3 2026, SRS v2: AFTER a right answer «✅ كنت متأكد» (longer interval) / «🤔 حزرت» (shorter + نقاط ضعفك); no tap = a normal right answer;
      never in timed / scored modes: exams / challenges / tournament / class quiz / midterm mock — recorded silently), ❓ «ليش؟»
@@ -91,15 +91,37 @@
   function ansArr(q){return Array.isArray(q.a)?q.a.slice().sort(function(a,b){return a-b;}):[q.a];}
   function isOkPick(q,k){if(!isMulti(q))return k===q.a;if(!Array.isArray(k))return false;var a=ansArr(q);if(k.length!==a.length)return false;var ks=k.slice().sort(function(x,y){return x-y;});for(var i=0;i<a.length;i++)if(ks[i]!==a[i])return false;return true;}
   function ansLetters(q){return ansArr(q).map(function(i){return L[i];}).join(' + ');}
-  function sess(n){var N=window.Nursin;n=+n||0;return N&&N.me&&N.startQuizSession&&n>=1&&n<=30?N.startQuizSession(n):null;}
+  function sess(n){var N=window.Nursin,qids=lastQ;n=+n||0;return N&&N.startQuizSession&&n>=1&&n<=30&&Array.isArray(qids)&&qids.length===n?N.startQuizSession(n,qids):null;}
   function qidsOf(qs){return qs.map(function(q){return q.id;});}
   function picksOf(s){return s.qs.map(function(q){var p=s.picks?s.picks[q.id]:null;return typeof p==='number'?p:-1;});}
+  function applyCards(s,cards){
+    if(!s||!Array.isArray(cards)||!cards.length)return false;
+    var by={},changed=false;cards.forEach(function(c){if(c&&c.id)by[c.id]=c;});
+    s.qs.forEach(function(q){
+      var c=by[q.id];if(!c||!c.q||!c.o)return;
+      if(q._busy||q.a!=null)return;
+      if(!q.q&&c.q){q.q=c.q;changed=true;}
+      if((!q.o||!q.o.length)&&c.o){q.o=c.o.slice();changed=true;}
+      if(c.t&&!q.t)q.t=c.t;if(c.l!=null&&q.l==null)q.l=c.l;if(c.ls&&!q.ls)q.ls=c.ls;if(c.fr&&!q.fr)q.fr=c.fr;if(c._k&&!q._k)q._k=c._k;
+    });
+    return changed;
+  }
+  function bindSess(s){
+    var p=s&&s.sessP;if(!p||typeof p.then!=='function')return;
+    p.then(function(r){
+      if(!r||typeof r!=='object')return;
+      s.sessP=Promise.resolve(r);
+      if(state!==s||!Array.isArray(r.qs))return;
+      if(applyCards(s,r.qs))render();
+    },function(){});
+  }
   function ansFull(q){return ansArr(q).map(function(i){return L[i]+') '+(q.o[i]||'');}).join(' · ');}
   function msCss(){if(document.getElementById('qmscss'))return;var s=document.createElement('style');s.id='qmscss';s.textContent='.opt.msel{border-color:#0f766e!important;background:rgba(15,118,110,.14)!important;box-shadow:0 0 0 2px rgba(15,118,110,.22)}.msbadge{display:inline-block;margin:0 0 8px;padding:4px 10px;border-radius:999px;background:rgba(15,118,110,.12);color:#0f766e;font-size:12.5px;font-weight:700}.mscheck{margin-top:10px}';(document.head||document.documentElement).appendChild(s);}
   function upgradeMulti(qs){
     var out=[],byT={},allBank=(window.QUIZ||[]);
     qs.forEach(function(q){
-      if(!q||!q.o||q.a==null)return;
+      if(!q||!q.o)return;
+      if(q.a==null){out.push(q);return;}
       var ans=Array.isArray(q.a)?'':String(q.o[q.a]||'');
       if(!Array.isArray(q.a)&&/^(كل|جميع)\s+ما\s+سبق|كلها\s+صحيحة|جميعها/i.test(ans.trim())&&q.o.length>=3){
         var real=q.o.filter(function(_,idx){return idx!==q.a;});
@@ -156,8 +178,10 @@
     if(sel!=='mixed')qs=shuffle(qs.slice());if(n&&n<qs.length)qs=qs.slice(0,n);
     if(window.NursinVar)qs=NursinVar.varyAll(qs);
     if(sel!=='challenge'&&sel!=='exam')qs=upgradeMulti(qs);   // 🔀 29y: a question seen before comes back in another shape (assets/qvary.js)
+    lastQ=qidsOf(qs);
     state={sel:sel,les:les||'',qs:qs,i:0,score:0,wrong:[],grad:0,sessP:sel==='challenge'||sel==='exam'?null:sess(qs.length)};
     if(sel==='mixed'){state.by={};state.timed=force&&force.timed?Date.now()+RT.WMIN*60000:0;}
+    bindSess(state);
     chips(les?'':sel);
     render();
     if(scroll)root.scrollIntoView({block:'start'});
@@ -183,7 +207,7 @@
           if(sb)sb.disabled=!picked.length;
         });
       });
-      if(sb)sb.addEventListener('click',function(){if(!picked.length)return;sb.remove();answer(picked.slice().sort(function(a,b){return a-b;}));});
+      if(sb)sb.addEventListener('click',function(){if(!picked.length)return;sb.disabled=true;answer(picked.slice().sort(function(a,b){return a-b;}));});
     }else{
       root.querySelectorAll('.opt').forEach(function(b){b.addEventListener('click',function(){answer(+b.dataset.k);});});
     }
@@ -204,21 +228,53 @@
   function use50(){
     var s=state,N=window.Nursin,b=$('#p50');if(!s||s.used50||!b||!N||!N.use5050)return;
     if(!N.puAvail(N.me)&&!confirm('بدّك تشتري حذف جواب بـ '+N.PU_PRICE+' نقطة؟'))return;
-    b.disabled=true;var i0=s.i;s.busy50=true;
-    N.use5050().then(function(r){
+    b.disabled=true;var i0=s.i;s.busy50=true;var q0=s.qs[i0];
+    N.use5050(q0&&q0.id).then(function(r){
       s.busy50=false;
       if(state!==s||s.i!==i0)return;
       var row=root.querySelector('.p50row');
       if(!r||!r.ok){if(row)row.innerHTML='<small>⚠️ '+esc(String((r&&r.msg)||'ما زبط، جرّب كمان مرّة'))+'</small>';return;}
-      s.used50=true;var q=s.qs[s.i],wr=[];var aa=ansArr(q);q.o.forEach(function(o,k){if(aa.indexOf(k)<0)wr.push(k);});
+      s.used50=true;var q=s.qs[s.i],wr=Array.isArray(r.cut)?r.cut.slice():[];
+      if(!wr.length){var aa=ansArr(q);q.o.forEach(function(o,k){if(aa.indexOf(k)<0)wr.push(k);});}
       shuffle(wr);wr.slice(0,q.o.length>=4?2:1).forEach(function(k){var o=root.querySelector('.opt[data-k="'+k+'"]');if(o){o.disabled=true;o.classList.add('gone');}});
       if(row)row.innerHTML='<small>✂️ انحذف '+(q.o.length>=4?'جوابين غلط':'جواب غلط')+(r.left!=null?' · باقيلك '+r.left:'')+'</small>';
     });
   }
   function answer(k){
-    var s=state,q=s.qs[s.i],multi=isMulti(q),aa=ansArr(q),ka=Array.isArray(k)?k:[k],ok=isOkPick(q,k);
+    var s=state;if(!s)return;
+    var q=s.qs[s.i],multi=isMulti(q),ka=Array.isArray(k)?k:[k];
+    if(!q||q._busy)return;
     if(root.querySelector('.opt[disabled]:not(.gone)'))return;
+    q._busy=true;
+    root.querySelectorAll('.opt').forEach(function(b){b.disabled=true;});
+    var pk=multi?-1:(typeof k==='number'&&isFinite(k)?Math.floor(k):-1);
+    var N=window.Nursin;
+    var chk=(N&&N.checkAnswer)?N.checkAnswer(q.id,pk):Promise.reject({ar:'ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.'});
+    chk.then(function(r){
+      q._busy=false;
+      if(state!==s||s.qs[s.i]!==q)return;
+      if(!r||typeof r!=='object'){failCheck({});return;}
+      if(r.a!=null&&(!multi||Array.isArray(r.a)))q.a=r.a;
+      if(typeof r.x==='string')q.x=r.x;
+      if(r.why!=null)q.why=r.why;
+      var ok=multi?isOkPick(q,k):!!r.right;
+      finishAnswer(s,q,k,ok,multi,ka);
+    },function(err){
+      q._busy=false;
+      if(state!==s||s.qs[s.i]!==q)return;
+      failCheck(err);
+    });
+    function failCheck(err){
+      var fb=$('#fb');
+      if(fb)fb.innerHTML='<p style="margin:0;padding:6px 9px;border-radius:9px;background:rgba(220,38,38,.1);border:1px solid rgba(220,38,38,.35);font-size:13px;font-weight:700">⚠️ '+esc(String((err&&err.ar)||'ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.'))+'</p>';
+      root.querySelectorAll('.opt[disabled]:not(.gone)').forEach(function(b){b.disabled=false;});
+      var sb=$('#qmsub');if(sb)sb.disabled=false;
+    }
+  }
+  function finishAnswer(s,q,k,ok,multi,ka){
+    var aa=ansArr(q);
     var pr=root.querySelector('.p50row');if(pr)pr.remove();
+    var sb=$('#qmsub');if(sb)sb.remove();
     root.querySelectorAll('.opt').forEach(function(b){var kk=+b.dataset.k;b.disabled=true;b.classList.remove('msel');if(aa.indexOf(kk)>-1)b.classList.add('ok');else if(ka.indexOf(kk)>-1)b.classList.add('bad');});
     if(ok){s.score++;if(s.sel==='weeklywrong')weeklyWrongDone(q.id);}else s.wrong.push(q);(s.picks||(s.picks={}))[q.id]=k;
     if(window.NursinAD&&!s.exam&&!s.mid&&!s.timed&&!s.challenge&&!s.cq){try{var adT=NursinAD.step(s.ad||(s.ad={}),q,ok);NursinAD.reorder(s.qs,s.i+1,null,null,adT);}catch(e){}}   // 🎚️ 29v adaptive: 2 right → harder next, wrong → easier / same lesson (assets/ready.js)
@@ -240,7 +296,7 @@
       if(whyOn)return;var y=ok&&RT&&RT.confOn(s)&&!s.timed?RT.whyFor(q,guessed):null;if(!y)return;whyOn=true;
       var wb=document.createElement('div');wb.className='whyq';wb.innerHTML='<p class="whyqq">❓ '+y.q+'</p>'+y.o.map(function(o,j){return '<button class="opt" type="button" data-w="'+j+'"><span class="l" dir="ltr">'+L[j]+'</span><span>'+o+'</span></button>';}).join('')+'<p class="small whyr" aria-live="polite"></p>';
       var at=$('#fb .askslot')||null;if(at)$('#fb').insertBefore(wb,at);else $('#fb').appendChild(wb);
-      wb.addEventListener('click',function(e){var b=e.target.closest('.opt');if(!b||b.disabled)return;var j=+b.dataset.w,good=j===y.a;wb.querySelectorAll('.opt').forEach(function(o){var jj=+o.dataset.w;o.disabled=true;if(jj===y.a)o.classList.add('ok');else if(jj===j)o.classList.add('bad');});wb.querySelector('.whyr').textContent=good?T2('✅ بالظبط، هيدا السبب.','✅ Exactement, c\'est la raison.'):T2('❌ السبب الصح هوّي ('+L[y.a]+'). رجاع اقرا الشرح فوق.','❌ La bonne raison est ('+L[y.a]+'). Relis l\'explication au-dessus.');});
+      wb.addEventListener('click',function(e){var b=e.target.closest('.opt');if(!b||b.disabled)return;var j=+b.dataset.w;if(y.a!=null)return apply(j,y.a);var N=window.Nursin;if(!N||typeof N.checkAnswer!=='function')return;b.disabled=true;var yid=y.id||('w'+(q&&q.id));N.checkAnswer(yid,j).then(function(r){if(!r)throw 0;apply(j,r.a);},function(){b.disabled=false;var wr=wb.querySelector('.whyr');if(wr)wr.textContent=T2('ما قدرنا نتحقّق هلّق. جرّب كمان مرّة.','Vérification impossible. Réessaie.');});function apply(j,ans){var good=j===ans;wb.querySelectorAll('.opt').forEach(function(o){var jj=+o.dataset.w;o.disabled=true;if(jj===ans)o.classList.add('ok');else if(jj===j)o.classList.add('bad');});wb.querySelector('.whyr').textContent=good?T2('✅ بالظبط، هيدا السبب.','✅ Exactement, c\'est la raison.'):T2('❌ السبب الصح هوّي ('+L[ans]+'). رجاع اقرا الشرح فوق.','❌ La bonne raison est ('+L[ans]+'). Relis l\'explication au-dessus.');}});
     }
     if(cf){var cr=S.confRow(q,{onPick:function(kind){if(kind!=='guess')return;if(W)W.record(q,false);var n=document.createElement('p');n.className='small wtag cfnote';n.textContent=T2('🤔 حزّرتها؟ انضافت كمان لنقاط ضعفك لحتى تثبت.','🤔 Devinée ? Elle va aussi dans tes points faibles pour bien la fixer.');var c2=$('#fb .srcfok');if(c2&&c2.parentNode)c2.parentNode.insertBefore(n,c2.nextSibling);showWhy(true);}});
       if(cr){var ex=$('#fb .srtag')||$('#fb .expl');ex.parentNode.insertBefore(cr,ex.nextSibling);}}
@@ -260,7 +316,7 @@
       '<p><a class="btn pri" href="hifzi.html">🗺️ '+T2('حفظي','Ma mémoire')+'</a> <a class="btn" href="quiz.html?t=review">🔁 '+T2('مراجعة اليوم','Révision du jour')+'</a></p></div>';
     if(s.wrong.length){h+='<h2>'+T2('راجع هودي:','Revois celles-ci :')+'</h2>';s.wrong.forEach(function(q){var page=W?W.page(q.t):'cardio.html';h+='<div class="qcard" data-qid="'+q.id+'"><span class="qtopic">'+(QTOP[q.t]||q.t)+'</span><p class="qq">'+q.q+'</p><div class="expl">✅ <b>'+ansFull(q)+'</b><br>'+q.x+'</div><p><a href="'+(q.ls&&window.NursinX?NursinX.hrefOf(q):page+'#'+q.t)+'">اقرا الدرس ←</a></p>'+askSlot(s,q)+'</div>';});}
     root.innerHTML=h;adsOff(true);root.scrollIntoView({block:'start'});
-    try{document.dispatchEvent(new CustomEvent('nursin:quiz-done',{detail:{score:s.score,total:s.qs.length,wrong:s.qs.length-s.score,set:s.sel,les:null,challenge:null,exam:null,cq:null,ecg:null,sidP:s.sessP||null}}));}catch(e){}
+    try{document.dispatchEvent(new CustomEvent('nursin:quiz-done',{detail:{score:s.score,total:s.qs.length,wrong:s.qs.length-s.score,set:s.sel,les:null,challenge:null,exam:null,cq:null,ecg:null,sidP:s.sessP||null,qids:qidsOf(s.qs),ans:picksOf(s)}}));}catch(e){}
   }
 
   /* 🎯 «امتحان الفصل 16/11» (Oct 31 2026, assets/midterm.js): quiz.html?t=mid&s=<subject> — an intro card, then a timed exam (1 min per
@@ -283,7 +339,9 @@
       root.innerHTML=h;
       $('#midgo').addEventListener('click',function(){
         clearInterval(tmr);adsOff(true);
+        lastQ=qidsOf(qs);
         state={sel:'mid',subj:subj,les:'',qs:qs,i:0,score:0,wrong:[],grad:0,mid:true,byL:{},timed:Date.now()+qs.length*60000,sessP:sess(qs.length)};
+        bindSess(state);
         render();root.scrollIntoView({block:'start'});
       });
       if(scroll)root.scrollIntoView({block:'start'});
@@ -305,7 +363,7 @@
       '<p><a class="btn pri" href="midterm.html">🎯 '+T2('امتحان الفصل','Examen de mi-semestre')+'</a> <a class="btn" href="quiz.html?t=mid&amp;s='+esc(s.subj)+'">'+T2('جرّب مرّة تانية','Réessayer')+'</a></p></div>';
     if(s.wrong.length){h+='<h2>'+T2('راجع هودي:','Revois celles-ci :')+'</h2>';s.wrong.forEach(function(q){var l=M&&q._l?M.lessonInfo(q._l):null;h+='<div class="qcard"'+(q._k==='q'?' data-qid="'+q.id+'"':'')+'><span class="qtopic">'+esc(l?l.n:'')+'</span><p class="qq">'+q.q+'</p><div class="expl">✅ <b>'+ansFull(q)+'</b><br>'+q.x+'</div>'+(l?'<p><a href="'+esc(l.href)+'">'+T2('اقرا الدرس ←','Lire la leçon →')+'</a></p>':'')+askSlot(s,q)+'</div>';});}
     root.innerHTML=h;adsOff(true);root.scrollIntoView({block:'start'});
-    try{document.dispatchEvent(new CustomEvent('nursin:quiz-done',{detail:{score:s.score,total:s.qs.length,wrong:s.qs.length-s.score,set:'mid',les:null,challenge:null,exam:null,cq:null,ecg:null,sidP:s.sessP||null}}));}catch(e){}
+    try{document.dispatchEvent(new CustomEvent('nursin:quiz-done',{detail:{score:s.score,total:s.qs.length,wrong:s.qs.length-s.score,set:'mid',les:null,challenge:null,exam:null,cq:null,ecg:null,sidP:s.sessP||null,qids:qidsOf(s.qs),ans:picksOf(s)}}));}catch(e){}
   }
   function done(){
     clearInterval(tmr);
@@ -324,8 +382,8 @@
     if(s.wrong.length){h+='<h2>راجع هودي:</h2>';s.wrong.forEach(function(q){var page=W?W.page(q.t):(QGROUPS.neuro.indexOf(q.t)>=0?'neuro.html':q.t==='henderson'?'henderson.html':q.t==='law'?'law.html':q.t==='mgmt'?'mgmt.html':q.t==='quality'?'quality.html':q.t==='pharma'?'pharma.html':q.t==='rea'?'rea.html':q.t==='geri'?'geri.html':q.t==='comm'?'community.html':q.t==='prev'?'preventive.html':q.t==='hemato'?'hemato.html':q.t==='medsurg'?'medsurg.html':'cardio.html');h+='<div class="qcard" data-qid="'+q.id+'"><span class="qtopic">'+(QTOP[q.t]||q.t)+'</span><p class="qq">'+q.q+'</p><div class="expl">✅ <b>'+ansFull(q)+'</b><br>'+q.x+'</div><p><a href="'+(q.ls&&window.NursinX?NursinX.hrefOf(q):page+'#'+q.t)+'">اقرا الدرس ←</a></p>'+askSlot(s,q)+'</div>';});}
     root.innerHTML=h;
     try{if(s.sel==='weak'&&W&&W.ran)W.ran();}catch(e){}
-    try{document.dispatchEvent(new CustomEvent('nursin:quiz-done',{detail:{score:s.score,total:s.qs.length,wrong:s.qs.length-s.score,set:s.sel,les:s.les||null,challenge:s.challenge||null,exam:s.exam||null,cq:s.cq||null,ecg:s.eN?[s.eOk|0,s.eN]:null,sidP:s.sessP||null,qids:s.challenge||s.exam?qidsOf(s.qs):null,ans:s.challenge||s.exam?picksOf(s):null}}));}catch(e){}
-    var qr=$('#qretry');if(qr)qr.addEventListener('click',function(){var wq=shuffle(s.wrong.slice());state={sel:s.sel,les:s.les||'',qs:wq,i:0,score:0,wrong:[],grad:0,sessP:sess(wq.length)};render();root.scrollIntoView({block:'start'});});
+    try{document.dispatchEvent(new CustomEvent('nursin:quiz-done',{detail:{score:s.score,total:s.qs.length,wrong:s.qs.length-s.score,set:s.sel,les:s.les||null,challenge:s.challenge||null,exam:s.exam||null,cq:s.cq||null,ecg:s.eN?[s.eOk|0,s.eN]:null,sidP:s.sessP||null,qids:qidsOf(s.qs),ans:picksOf(s)}}));}catch(e){}
+    var qr=$('#qretry');if(qr)qr.addEventListener('click',function(){var wq=shuffle(s.wrong.slice());lastQ=qidsOf(wq);state={sel:s.sel,les:s.les||'',qs:wq,i:0,score:0,wrong:[],grad:0,sessP:sess(wq.length)};bindSess(state);render();root.scrollIntoView({block:'start'});});
     var ag=$('#again');if(ag)ag.addEventListener('click',function(){start(s.sel,s.sel==='weak'?0:s.qs.length,true,s.les,true);});
     var tw=$('#toweak');if(tw)tw.addEventListener('click',function(){start('weak',0,true);});
   }
@@ -336,7 +394,7 @@
     startChallenge:function(c){
       var qs=(c.qids||[]).map(function(id){for(var i=0;i<QUIZ.length;i++)if(QUIZ[i].id===id)return QUIZ[i];return null;}).filter(Boolean);
       if(!qs.length)return this.message('⚠️ ما قدرنا نحمّل أسئلة التحدّي.');
-      clearTimeout(chWait);state={sel:c.cq?'cq':c.exam?'exam':'challenge',qs:qs,i:0,score:0,wrong:[],grad:0,challenge:c.exam||c.cq?null:c.id,exam:c.exam||null,cq:c.cq||null,clabel:c.label,sessP:c.cq?sess(qs.length):null};chips('');render();root.scrollIntoView({block:'start'});
+      clearTimeout(chWait);lastQ=c.cq?qidsOf(qs):null;state={sel:c.cq?'cq':c.exam?'exam':'challenge',qs:qs,i:0,score:0,wrong:[],grad:0,challenge:c.exam||c.cq?null:c.id,exam:c.exam||null,cq:c.cq||null,clabel:c.label,sessP:c.cq?sess(qs.length):null};bindSess(state);chips('');render();root.scrollIntoView({block:'start'});
     },
     refresh50:function(){if(state&&!state.exam&&!state.challenge&&!state.cq&&!state.busy50&&!state.used50&&!root.querySelector('.opt[disabled]')){var r=root.querySelector('.p50row'),h=p50(state);if(r)r.outerHTML=h||'';else if(h){var f=root.querySelector('#fb');if(f){f.insertAdjacentHTML('beforebegin',h);}}var pb=$('#p50');if(pb)pb.addEventListener('click',use50);}},
     message:function(html){clearTimeout(chWait);state=null;chips('');root.innerHTML='<div class="qcard chmsg">'+html+'</div>';root.scrollIntoView({block:'start'});}
@@ -361,7 +419,7 @@
     else{root.innerHTML='<div class="qcard"><p>⏳ عم نحمّل التحدّي…</p></div>';chWait=setTimeout(function(){window.NursinQuiz.message('⚠️ ما قدرنا نحمّل التحدّي هلّق. تأكّد من الإنترنت وجرّب كمان مرّة، أو <a href="friends.html">روح لأصحابي</a>.');},20000);}
   }
   else if(p.qid&&QUIZ.concat(window.LINKQ||[]).some(function(q){return q.id===p.qid;})){   // 📒 back from «ملاحظاتي»: that one question
-    state={sel:'note',les:'',qs:QUIZ.concat(window.LINKQ||[]).filter(function(q){return q.id===p.qid;}),i:0,score:0,wrong:[],grad:0,sessP:sess(1)};chips('');render();root.scrollIntoView({block:'start'});
+    lastQ=[p.qid];state={sel:'note',les:'',qs:QUIZ.concat(window.LINKQ||[]).filter(function(q){return q.id===p.qid;}),i:0,score:0,wrong:[],grad:0,sessP:sess(1)};bindSess(state);chips('');render();root.scrollIntoView({block:'start'});
   }
   else if(p.t==='mid')midIntro(p.s||'',true);   // 🎯 امتحان الفصل (assets/midterm.js)
   else start(p.t||'all',p.n?+p.n:(p.t?0:20),!!p.t||location.hash==='#quiz',p.l||'');

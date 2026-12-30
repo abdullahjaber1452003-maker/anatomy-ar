@@ -102,7 +102,8 @@
 
   /* ---------------- the question bank (quiz + 🔗 + ✍️ + 🩺 when loaded) ---------------- */
   function blankItem(b, all) {
-    if (!b || !b.id || !b.s || !b.a) return null;
+    if (!b || !b.id || !b.s) return null;
+    if (b.a == null) { if (!b.o || b.o.length < 2) return null; return { id: b.id, t: b.t, l: b.l, q: "✍️ " + b.s, o: b.o.slice(), _k: "b" }; }
     var x = b.x || String(b.s).replace("___", "«" + b.a + "»");
     if (b.o && b.o.length >= 2) { var k = b.o.indexOf(b.a); if (k < 0) return null; return { id: b.id, t: b.t, l: b.l, q: "✍️ " + b.s, o: b.o.slice(), a: k, x: x, _k: "b" }; }
     var pool = all.filter(function (o) { return o && o.id !== b.id && o.a && o.a !== b.a && o.t === b.t; });   // a typed blank → 3 choices (answers of the same topic)
@@ -118,7 +119,8 @@
     (c.qs || []).forEach(function (y, i) {
       if (!y || !y.o || y.o.length < 2) return;
       var yf = fr && fr.qs && fr.qs[i] ? fr.qs[i] : (fr && y.fr ? y.fr : null), pt = (fr ? fr.pt : c.pt) || "", v = (fr ? fr.v : c.v) || "";
-      out.push({ id: "cs-" + String(c.id).replace(":", "-") + "-" + i, t: "", q: "🩺 " + pt + (v ? " (" + v + ")" : "") + "<br>" + (yf && yf.q ? yf.q : y.q), o: yf && yf.o ? yf.o : y.o, a: y.a, x: yf && yf.x ? yf.x : y.x, _k: "c", _l: c.id });
+      if (y.a == null) out.push({ id: "cs-" + String(c.id).replace(":", "-") + "-" + i, t: "", q: "🩺 " + pt + (v ? " (" + v + ")" : "") + "<br>" + (yf && yf.q ? yf.q : y.q), o: yf && yf.o ? yf.o.slice() : y.o.slice(), _k: "c", _l: c.id });
+      else out.push({ id: "cs-" + String(c.id).replace(":", "-") + "-" + i, t: "", q: "🩺 " + pt + (v ? " (" + v + ")" : "") + "<br>" + (yf && yf.q ? yf.q : y.q), o: yf && yf.o ? yf.o : y.o, a: y.a, x: yf && yf.x ? yf.x : y.x, _k: "c", _l: c.id });
     });
     return out;
   }

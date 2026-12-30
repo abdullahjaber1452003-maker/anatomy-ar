@@ -80,7 +80,8 @@
   function build(l) {
     var id = lid(l), RR = R(), qs = (w.QUIZ || []).filter(function (q) { return RR ? RR.ofQ(q) === id : (q.t === l.t && (!l.l || q.l === l.l)); });
     var hc = headCards(l), nq = Math.min(qs.length, hc.length >= 3 ? 7 : 10), cards = shuffle(qs).slice(0, nq).map(function (q) {
-      return { k: "q", q: q, front: q.q, back: "<p><b>✅ " + esc(q.o[q.a]) + "</b></p>" + (q.x ? "<p>" + esc(q.x) + "</p>" : "") };
+      var bk = q.a != null ? "<p><b>✅ " + esc(q.o[q.a]) + "</b></p>" + (q.x ? "<p>" + esc(q.x) + "</p>" : "") : '<p class="small">👆 اكشف الجواب</p>';
+      return { k: "q", q: q, front: q.q, back: bk };
     });
     hc = hc.slice(0, Math.max(0, 10 - cards.length));
     var all = []; while (cards.length || hc.length) { if (cards.length) all.push(cards.shift()); if (cards.length) all.push(cards.shift()); if (hc.length) all.push(hc.shift()); }
@@ -107,7 +108,17 @@
           '<button class="fc' + (dir ? " fcin" : "") + '" type="button" aria-label="' + esc(T("اقلب البطاقة", "Retourner la carte")) + '"><span class="fci"><span class="fcf fcfront"><small>' + esc(T("سؤال", "Question")) + '</small><span class="fct">' + esc(c.front) + '</span><em>' + esc(T("👆 كبوس لتقلبها", "👆 Touche pour retourner")) + '</em></span><span class="fcf fcback"><small>' + esc(T("الجواب", "Réponse")) + '</small><span class="fct">' + c.back + "</span></span></span></button>" +
           '<div class="fcact" hidden><button class="btn fcno" type="button">' + esc(T("ما عرفتها ❌", "Je ne savais pas ❌")) + '</button><button class="btn pri fcok" type="button">' + esc(T("عرفتها ✅", "Je savais ✅")) + "</button></div>";
         var card = bd.querySelector(".fc"), act = bd.querySelector(".fcact");
-        card.addEventListener("click", function () { card.classList.toggle("flip"); act.hidden = false; });
+        var gotBack = !!(c.k === "q" && c.q.a != null);
+        card.addEventListener("click", function () {
+          card.classList.toggle("flip"); act.hidden = false;
+          if (gotBack || c.k !== "q" || !card.classList.contains("flip")) return;
+          var N = w.Nursin, boxx = card.querySelector(".fcback .fct"); if (!N || typeof N.grade !== "function" || !boxx) return;
+          gotBack = true; boxx.innerHTML = '<p class="small">⏳ …</p>';
+          N.grade(c.q, -1).then(function () {
+            if (c.q.a != null) c.back = "<p><b>✅ " + esc(c.q.o[c.q.a]) + "</b></p>" + (c.q.x ? "<p>" + esc(c.q.x) + "</p>" : "");
+            if (cur && cur.card === c) boxx.innerHTML = c.back;
+          }, function () { gotBack = false; boxx.innerHTML = '<p class="small">ما قدرنا نجيب الجواب. جرّب كمان مرّة.</p>'; });
+        });
         act.addEventListener("click", function (e) {
           var b = e.target.closest("button"); if (!b) return; var good = b.classList.contains("fcok");
           answer(c, good, id, l); if (good) ok++; else wrong.push(c);

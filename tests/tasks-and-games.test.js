@@ -5,7 +5,20 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const SITE = path.join(__dirname, '..');
-const read = f => fs.readFileSync(path.join(SITE, f), 'utf8');
+const FULL_DIR = process.env.NURSIN_FULL_DIR || path.join(SITE, '..', 'worker-points', 'backups');
+const FULL_DATA = {
+  'assets/quiz-data.js': 'quiz-data.full.js',
+  'assets/why-data.js': 'why-data.full.js',
+  'assets/blanks-data.js': 'blanks-data.full.js',
+  'assets/cases-data.js': 'cases-data.full.js',
+  'assets/link-data.js': 'link-data.full.js',
+  'assets/reels-data.js': 'reels-data.full.js'
+};
+const read = f => {
+  const fx = FULL_DATA[f] && path.join(FULL_DIR, FULL_DATA[f]);
+  if (fx && fs.existsSync(fx)) return fs.readFileSync(fx, 'utf8');
+  return fs.readFileSync(path.join(SITE, f), 'utf8');
+};
 
 function homeCtx(store = {}) {
   const ls = {
@@ -108,7 +121,7 @@ test('pro-games.js & link-game.js: Escape, swipe in triage, finish shortcuts, ES
 
   const idxHtml = read('index.html');
   const gmsHtml = read('games.html');
-  assert.ok(idxHtml.includes('assets/home.js?v=20261230c') && idxHtml.includes('assets/home.css?v=20261229a'));
+  assert.ok(idxHtml.includes('assets/home.js?v=20261230f') && idxHtml.includes('assets/home.css?v=20261229a'));
   assert.ok(gmsHtml.includes('assets/link-game.js?v=20261221a') && gmsHtml.includes('assets/pro-games.js?v=20261221a'));
 });
 

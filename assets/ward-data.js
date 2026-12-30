@@ -1020,7 +1020,7 @@
     if (out.length < maxN && w.QUIZ && w.QUIZ.length) {
       var q = w.QUIZ;
       for (i = 0; i < q.length && out.length < maxN; i++) {
-        if (q[i] && q[i].q && q[i].o && q[i].a != null) {
+        if (q[i] && q[i].q && q[i].o && !Array.isArray(q[i].a)) {
           var qk = q[i].id || qHash(q[i].q);
           if (seen[qk]) continue;
           if (sh.topics && sh.topics.indexOf(q[i].t) < 0 && out.length >= 3) continue;
@@ -1037,7 +1037,7 @@
         }
       }
       for (i = 0; i < q.length && out.length < maxN; i++) {
-        if (q[i] && q[i].q && q[i].o && q[i].a != null) {
+        if (q[i] && q[i].q && q[i].o && !Array.isArray(q[i].a)) {
           var qk2 = q[i].id || qHash(q[i].q);
           if (seen[qk2]) continue;
           seen[qk2] = true;
