@@ -55,12 +55,12 @@ export async function page(api) {
   board(el, mk, pk);
 }
 async function board(el, mk, pk) {
-  const ol = $("#exboard", el), me = A.user.uid, f = N.monthField(mk), pf = N.monthField(pk);
+  const ol = $("#exboard", el), me = A.user.uid;
   try {
-    const s = await F.getDocs(F.query(F.collection(A.db, "users"), F.orderBy(f, "desc"), F.limit(50)));
-    const list = s.docs.map(d => ({ uid: d.id, ...d.data() })).filter(p => (p[f] | 0) > 0);
+    const s = await F.getDocs(F.query(F.collection(A.db, "monthBoard", mk, "users"), F.orderBy("points", "desc"), F.limit(50)));
+    const list = s.docs.map(d => ({ uid: d.id, ...d.data() })).filter(p => (p.points | 0) > 0);
     const row = (p, i) => '<li class="lbr' + (p.uid === me ? " me" : "") + '"><span class="rk">' + (["🥇", "🥈", "🥉"][i] || i + 1) + "</span>" + N.avatar(p.photo, p.name, "av") +
-      '<span class="nm"><b><bdi>' + N.esc(N.cleanName(p.name)) + "</bdi>" + (p.uid === me ? " <small>(إنت)</small>" : "") + '</b><small><span class="lvc">Lv ' + N.level(p.points) + "</span> " + (p[f] | 0) + " نقطة هالشهر</small></span></li>";
+      '<span class="nm"><b><bdi>' + N.esc(N.cleanName(p.name)) + "</bdi>" + (p.uid === me ? " <small>(إنت)</small>" : "") + '</b><small><span class="lvc">Lv ' + (p.level || N.level(p.points)) + "</span> " + (p.points | 0) + " نقطة هالشهر</small></span></li>";
     let h = list.map(row).join("");
     if (!list.some(p => p.uid === me)) {
       const mine = A.profile && A.profile.monthKey === mk ? A.profile.monthPoints | 0 : 0;
@@ -69,10 +69,10 @@ async function board(el, mk, pk) {
     ol.innerHTML = h || '<li class="small fempty">لسّا ما حدا جمّع نقاط هالشهر. كون إنت الأوّل!</li>';
   } catch (e) { console.warn("nursin: month board", e && e.code); ol.innerHTML = '<li class="small">⚠️ ما قدرنا نجيب الترتيب هلّق. جرّب بعد شوي.</li>'; }
   try {
-    const s = await F.getDocs(F.query(F.collection(A.db, "users"), F.orderBy(pf, "desc"), F.limit(3)));
-    const top = s.docs.map(d => ({ uid: d.id, ...d.data() })).filter(p => (p[pf] | 0) > 0);
+    const s = await F.getDocs(F.query(F.collection(A.db, "monthBoard", pk, "users"), F.orderBy("points", "desc"), F.limit(3)));
+    const top = s.docs.map(d => ({ uid: d.id, ...d.data() })).filter(p => (p.points | 0) > 0);
     if (top.length) {
-      $("#expod", el).innerHTML = top.map((p, i) => '<div class="pod p' + (i + 1) + '"><span class="md">' + ["🥇", "🥈", "🥉"][i] + "</span>" + N.avatar(p.photo, p.name, "av avl") + "<b><bdi>" + N.esc(N.cleanName(p.name)) + "</bdi></b><small>" + (p[pf] | 0) + " نقطة</small></div>").join("");
+      $("#expod", el).innerHTML = top.map((p, i) => '<div class="pod p' + (i + 1) + '"><span class="md">' + ["🥇", "🥈", "🥉"][i] + "</span>" + N.avatar(p.photo, p.name, "av avl") + "<b><bdi>" + N.esc(N.cleanName(p.name)) + "</bdi></b><small>" + (p.points | 0) + " نقطة</small></div>").join("");
       $("#exprev", el).hidden = false;
     }
   } catch (e) { console.warn("nursin: last month", e && e.code); }

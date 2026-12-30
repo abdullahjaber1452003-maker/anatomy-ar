@@ -273,17 +273,7 @@ function tick(S) {
 
 /* ---------- result ---------- */
 async function pay(S) {
-  const uref = F.doc(A.db, "users", A.user.uid), role = S.role;
-  return F.runTransaction(A.db, async tx => {
-    const rs = await tx.get(S.ref), us = await tx.get(uref);
-    const r = rs.data(), d = us.exists() ? us.data() : {};
-    const tally = N.roomTally(r.qids, r[role + "Ans"], bank()), won = r.winner === role;
-    if (r[role + "Paid"]) return { tally, won, already: true };
-    const before = N.addPoints(d.points || 0, 0, 0), points = N.roomPoints(before, tally, won);
-    tx.update(S.ref, { [role + "Paid"]: true });
-    tx.set(uref, A.profileWrite(d, points, before), A.MERGE);
-    return { tally, won, before, points };
-  });
+  return A.livePay(S.id);
 }
 function drawDone(S) {
   const r = S.r, o = other(S.role), el = S.el;

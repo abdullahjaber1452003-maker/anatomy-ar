@@ -173,12 +173,16 @@ async function openDM(fid) {
   try {
     const s = await getDoc(doc(API.db, "chats", cid));
     if (!s.exists()) {
-      const f = (await friends()).find(x => x.uid === fid) || (await getDoc(doc(API.db, "users", fid)).then(d => d.data()).catch(() => null));
-      if (f && f.mate && !f.fr) await setDoc(doc(API.db, "users", me, "friends", fid), { since: serverTimestamp() });   // 🏫 classmate: the DM rule wants a friend link → made here, once
+      const f = (await friends()).find(x => x.uid === fid) || (await getDoc(doc(API.db, "users", fid)).then(d => d.exists() ? d.data() : null).catch(() => null));
       await setDoc(doc(API.db, "chats", cid), { type: "dm", members, names: { [me]: myName(), [fid]: API.N.cleanName(f && f.name) }, updatedAt: serverTimestamp() });
     }
-  } catch (e) {                                // rules up but refused = not friends (either one adding the other's code is enough)
-    if (e && e.code === "permission-denied" && await rulesUp()) { el.innerHTML = '<div class="qcard"><p>💬 فيك تحكي بس مع أصحابك. زيدو بالكود بصفحة <a href="friends.html">أصحابي</a>.</p></div>'; return; }
+  } catch (e) {                                // rules v25: a DM needs both friend links (mutual friendship)
+    if (e && e.code === "permission-denied" && await rulesUp()) {
+      let sent = "";
+      try { const r = API.requestFriend ? await API.requestFriend(fid) : null; if (r && r.status === "requested") sent = " 📨 بعتنالك طلب صداقة — بس يقبلو بيقدر يتفتح الحكي."; } catch (x) {}
+      el.innerHTML = '<div class="qcard"><p>💬 فيك تحكي بس مع أصحابك.' + sent + ' زيدو بالكود بصفحة <a href="friends.html">أصحابي</a>.</p></div>';
+      return;
+    }
     return soon(e);
   }
   history.replaceState(null, "", "chat.html?c=" + encodeURIComponent(cid));

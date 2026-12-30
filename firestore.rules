@@ -1,5 +1,16 @@
 rules_version = '2';
-// nursin.store — Firestore rules v24 (2026-12-30).
+// nursin.store — Firestore rules v25 (2026-12-30).
+// v25 = v24
+//   + [v25-SEC] points + friends hardening:
+//       * users/{uid}: no client may write points/level/monthPoints/monthKey/weekPoints/weekKey/powerups/puDay
+//         or friendCode — every point change now goes through the Cloudflare worker
+//         (/points: award, bonus, 5050, challenge, live) with its service account, which bypasses rules.
+//       * users/{uid}: friendCode moved out of the profile doc (private userCodes/{uid} + lookup friendCodes/{code}),
+//         get is owner/admin only for a legacy doc that still carries friendCode, and list is admin-only.
+//       * friends/{fid}: friendship is mutual — a friend doc is only created while a friend request exists between the two
+//         (users/{uid}/friendReqs/{fid}); both friend docs are needed to open a 1:1 chat.
+//       * monthBoard/{mk}/users/{uid} (monthly leaderboard) + studyHall/{uid} (study buddy presence) replace open users list reads.
+//       * challenges: scores + winner bonus are written only by the worker (/points challenge); client update denied.
 // v24 = v23
 //   + [v24-SEC] proCodes (Pro activation codes, $4/month): created and redeemed ONLY by the Cloudflare
 //       worker's service account (POST /pro/newcode, /pro/redeem), which bypasses rules.
@@ -43,67 +54,48 @@ service cloud.firestore {
     function optInt(d, k, mx) { return !(k in d) || (d[k] is int && d[k] >= 0 && d[k] <= mx); }
 
     match /users/{uid} {
-      // [v22-TIGHTEN] get stays open to signed-in (profile cards, friends, classes); list needs a bounded query
-      // (exams leaderboards limit 50/3, admin limit 2000, study-buddy/presence limit 20).
-      // NOTE: friendCode is still inside users/{uid} — any signed-in reader can see it; move it to a private doc later.
-      allow get: if signedIn();
-      allow list: if signedIn() && request.query.limit <= 2000;
+      // [v25-SEC] profiles are read by id only (friends/classes/ranking). list is admin-only: leaderboards moved to
+      // monthBoard/{mk}/users and study-buddy presence moved to studyHall/{uid}. A legacy profile that still carries
+      // friendCode is readable only by its owner/admin (the worker migrates it to userCodes and removes the field).
+      allow get: if signedIn() && (request.auth.uid == uid || isAnnOwner() || !('friendCode' in resource.data));
+      allow list: if isAnnOwner();
       allow create: if signedIn() && request.auth.uid == uid
-        && !('proExp' in request.resource.data)   // [v23-SEC] Pro entitlement (proExp) is owner/console-set only, never self-granted
-        && request.resource.data.points is int
-        && request.resource.data.points >= 0
-        && request.resource.data.points < 1000000
+        && !request.resource.data.keys().hasAny(['proExp', 'points', 'level', 'monthPoints', 'monthKey', 'weekPoints', 'weekKey', 'powerups', 'puDay', 'friendCode'])   // [v25-SEC] worker-only fields (+ v23 proExp)
         && request.resource.data.name is string
-        && request.resource.data.name.size() < 40
-        && optInt(request.resource.data, 'monthPoints', 999999)
-        && optInt(request.resource.data, 'powerups', 50)
-        && (!('friendCode' in request.resource.data) || (request.resource.data.friendCode is string
-            && request.resource.data.friendCode.matches('^[A-Z0-9]{6}$')))
-        // monthKey 'YYYY-MM'; the month's ranking field m<YYYYMM> always equals monthPoints
-        && (!('monthKey' in request.resource.data) || (request.resource.data.monthKey is string
-            && request.resource.data.monthKey.matches('^[0-9]{4}-[0-9]{2}$')
-            && request.resource.data['m' + request.resource.data.monthKey.replace('-', '')] == request.resource.data.monthPoints));
+        && request.resource.data.name.size() < 40;
       allow update: if signedIn() && request.auth.uid == uid
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['proExp'])   // [v23-SEC] a student can never add/change/remove proExp on his own doc
-        && request.resource.data.points is int
-        && request.resource.data.points >= 0
-        && request.resource.data.points < 1000000
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['proExp', 'points', 'level', 'monthPoints', 'monthKey', 'weekPoints', 'weekKey', 'powerups', 'puDay', 'friendCode'])   // [v25-SEC] a student can never touch points/level/powerups/friendCode (nor proExp, v23-SEC) on his own doc
         && request.resource.data.name is string
-        && request.resource.data.name.size() < 40
-        && optInt(request.resource.data, 'monthPoints', 999999)
-        && optInt(request.resource.data, 'powerups', 50)
-        // [v22-TIGHTEN] one write may move points/this-month/this-week by at most +/-100
-        // (legit single award: quiz <= +60, bonus <= +50, duel winner +10, 50/50 -70, exam <= -100)
-        && (!('points' in resource.data) || (request.resource.data.points <= resource.data.points + 100
-            && request.resource.data.points >= resource.data.points - 100))
-        && (!('monthPoints' in resource.data) || !('monthPoints' in request.resource.data)
-            || (request.resource.data.monthPoints <= resource.data.monthPoints + 100
-            && request.resource.data.monthPoints >= resource.data.monthPoints - 100))
-        && (!('weekPoints' in request.resource.data) || (request.resource.data.weekPoints is int
-            && request.resource.data.weekPoints >= 0 && request.resource.data.weekPoints <= 999999))
-        && (!('weekKey' in request.resource.data) || (request.resource.data.weekKey is string
-            && request.resource.data.weekKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')))
-        && (!('weekPoints' in resource.data) || !('weekKey' in resource.data) || !('weekKey' in request.resource.data)
-            || request.resource.data.weekKey != resource.data.weekKey || !('weekPoints' in request.resource.data)
-            || (request.resource.data.weekPoints <= resource.data.weekPoints + 100
-            && request.resource.data.weekPoints >= resource.data.weekPoints - 100))
-        && (!('friendCode' in request.resource.data) || (request.resource.data.friendCode is string
-            && request.resource.data.friendCode.matches('^[A-Z0-9]{6}$')))
-        // monthKey 'YYYY-MM'; the month's ranking field m<YYYYMM> always equals monthPoints
-        && (!('monthKey' in request.resource.data) || (request.resource.data.monthKey is string
-            && request.resource.data.monthKey.matches('^[0-9]{4}-[0-9]{2}$')
-            && request.resource.data['m' + request.resource.data.monthKey.replace('-', '')] == request.resource.data.monthPoints));
+        && request.resource.data.name.size() < 40;
       allow delete: if signedIn() && request.auth.uid == uid;
       // [v23-SEC] 👑 the site owner grants/extends Pro after a Whish payment: proExp = expiry ms since epoch.
       // Narrowly scoped to proExp only; every other field still follows the rules above.
       allow update: if isAnnOwner()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['proExp'])
         && request.resource.data.proExp is int && request.resource.data.proExp >= 0;
+      // [v25-SEC] friendship is mutual: a friend doc exists only once a request exists between the two users;
+      // both sides create/accept together in one batch, and either side may remove the link.
       match /friends/{fid} {
-        // [v22-TIGHTEN] own list only (nobody reads someone else's friends);
         allow read: if signedIn() && (request.auth.uid == uid || isAnnOwner());
-        allow write: if signedIn() && request.auth.uid == uid && fid != uid
-          && exists(/databases/$(database)/documents/users/$(fid));
+        allow create, update: if signedIn() && (request.auth.uid == uid || request.auth.uid == fid) && fid != uid
+          && exists(/databases/$(database)/documents/users/$(fid))
+          && exists(/databases/$(database)/documents/users/$(uid))
+          && (exists(/databases/$(database)/documents/users/$(uid)/friendReqs/$(fid))
+              || exists(/databases/$(database)/documents/users/$(fid)/friendReqs/$(uid)))
+          && request.resource.data.keys().hasOnly(['since']);
+        allow delete: if signedIn() && (request.auth.uid == uid || request.auth.uid == fid || isAnnOwner());
+      }
+      // [v25-SEC] 📨 friend requests: users/{uid}/friendReqs/{fid} = «fid wants to be friends with uid» (written by fid only).
+      match /friendReqs/{fid} {
+        allow get: if signedIn() && (request.auth.uid == uid || request.auth.uid == fid || isAnnOwner());
+        allow list: if signedIn() && request.auth.uid == uid && request.query.limit <= 100;
+        allow create: if signedIn() && request.auth.uid == fid && fid != uid
+          && exists(/databases/$(database)/documents/users/$(fid))
+          && request.resource.data.keys().hasOnly(['from', 'at'])
+          && request.resource.data.from == request.auth.uid
+          && request.resource.data.at == request.time;
+        allow update: if false;
+        allow delete: if signedIn() && (request.auth.uid == uid || request.auth.uid == fid || isAnnOwner());
       }
       // v4: the student's own list of classes (index only; the class itself decides who is a member)
       match /myClasses/{cid} {
@@ -231,13 +223,56 @@ service cloud.firestore {
         allow delete: if false;
       }
     }
+    // [v25-SEC] friend code lookup: get by exact code only (no listing).
     match /friendCodes/{code} {
-      allow read: if signedIn();
+      allow get: if signedIn();
+      allow list: if false;
       allow create: if signedIn()
         && code.matches('^[A-Z0-9]{6}$')
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid;
       allow update, delete: if false;
+    }
+    // [v25-SEC] my own friend code, private to me (replaces users/{uid}.friendCode): points at a friendCodes doc I own.
+    match /userCodes/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if false;
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['code'])
+        && request.resource.data.code is string && request.resource.data.code.matches('^[A-Z0-9]{6}$')
+        && get(/databases/$(database)/documents/friendCodes/$(request.resource.data.code)).data.uid == uid;
+      allow update: if false;
+      allow delete: if false;
+    }
+    // [v25-SEC] 🏆 monthly leaderboard (written by the worker only): monthBoard/<YYYY-MM>/users/<uid> = {name, photo, points, level, at}
+    match /monthBoard/{mk} {
+      allow read, write: if false;
+      match /users/{uid} {
+        allow get: if signedIn();
+        allow list: if signedIn() && request.query.limit <= 50;
+        allow write: if false;
+      }
+    }
+    // [v25-SEC] 📚 study buddy hall presence (assets/study-buddy.js, assets/presence.js), owner-written, replace users sbMode fields
+    match /studyHall/{uid} {
+      allow get: if signedIn();
+      allow list: if signedIn() && request.query.limit <= 40;
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['n', 'ph', 'subj', 'at', 'start', 'nudge'])
+        && request.resource.data.n is string && request.resource.data.n.size() <= 39
+        && request.resource.data.ph is string && request.resource.data.ph.size() <= 500
+        && request.resource.data.subj is string && request.resource.data.subj.size() <= 40
+        && request.resource.data.at is int && request.resource.data.at >= 0
+        && (!('start' in request.resource.data) || (request.resource.data.start is int && request.resource.data.start >= 0))
+        && (!('nudge' in request.resource.data) || (request.resource.data.nudge is map
+            && request.resource.data.nudge.keys().hasOnly(['t', 'msg'])
+            && request.resource.data.nudge.t is int && request.resource.data.nudge.t >= 0
+            && request.resource.data.nudge.msg is int && request.resource.data.nudge.msg >= 0 && request.resource.data.nudge.msg <= 3));
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+    // [v25-SEC] worker-only points bookkeeping (daily caps / cooldowns)
+    match /pointsMeta/{uid} {
+      allow read, write: if false;
     }
     match /challenges/{cid} {
       // written as two == checks (not `in [from, to]`) so the list queries where("to","==",uid) / where("from","==",uid) pass
@@ -255,22 +290,8 @@ service cloud.firestore {
         && (!('fromBonus' in request.resource.data) || request.resource.data.fromBonus == false)
         && (!('toBonus' in request.resource.data) || request.resource.data.toBonus == false)
         && request.resource.data.createdAt == request.time;
-      // v11: after creating it, each player may only write HIS score + winner bonus (never the questions, names or the other's score)
-      // [v22-TIGHTEN] the score is write-once (a second write must keep the same value) — settleChallenge writes it once
-      allow update: if signedIn() && (request.auth.uid == resource.data.from || request.auth.uid == resource.data.to)
-        && (request.auth.uid == resource.data.from
-          ? request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fromScore', 'fromBonus'])
-            && request.resource.data.fromScore is int && request.resource.data.fromScore >= 0
-            && request.resource.data.fromScore <= resource.data.qids.size()
-            && (!('fromScore' in resource.data) || resource.data.fromScore == null
-                || request.resource.data.fromScore == resource.data.fromScore)
-            && (!('fromBonus' in resource.data) || resource.data.fromBonus != true || request.resource.data.fromBonus == true)
-          : request.resource.data.diff(resource.data).affectedKeys().hasOnly(['toScore', 'toBonus'])
-            && request.resource.data.toScore is int && request.resource.data.toScore >= 0
-            && request.resource.data.toScore <= resource.data.qids.size()
-            && (!('toScore' in resource.data) || resource.data.toScore == null
-                || request.resource.data.toScore == resource.data.toScore)
-            && (!('toBonus' in resource.data) || resource.data.toBonus != true || request.resource.data.toBonus == true));
+      // [v25-SEC] scores + winner bonus are written only by the worker (/points challenge, write-once, with the points)
+      allow update: if false;
     }
     // 🔑 login codes (device-to-device sign-in): written and used ONLY by the Cloudflare worker's service account,
     // which bypasses rules. No client may ever read or write them.
@@ -545,7 +566,8 @@ service cloud.firestore {
     }
     // v7 💬 chats: 1:1 between friends + groups (≤ 15 members). Members only. Text ≤ 500. The author (or the site owner) deletes a message.
     function chatPath(cid) { return /databases/$(database)/documents/chats/$(cid); }
-    function friends(a, b) { return exists(/databases/$(database)/documents/users/$(a)/friends/$(b)) || exists(/databases/$(database)/documents/users/$(b)/friends/$(a)); }
+    // [v25-SEC] 1:1 chats need a mutual friendship (both friend docs)
+    function friends(a, b) { return exists(/databases/$(database)/documents/users/$(a)/friends/$(b)) && exists(/databases/$(database)/documents/users/$(b)/friends/$(a)); }
     // 💬 Global «تعالوا نتناقش» room for everyone signed in on nursin.store
     // v11: the room doc itself is no longer freely writable by anyone signed in: an update may only touch the preview
     // (last + updatedAt) and must be a real message preview of the sender (same checks as the 1:1 chats below).

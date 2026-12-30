@@ -140,14 +140,14 @@ async function pollGroupHall() {
   if (!A || !A.user) return;
   try {
     const now = Date.now();
-    const gq = F.query(F.collection(A.db, "users"), F.where("sbMode", "==", "group"), F.limit(20));
+    const gq = F.query(F.collection(A.db, "studyHall"), F.limit(20));
     const snap = await F.getDocs(gq);
     const gl = [];
     snap.forEach(d => {
       const r = d.data() || {};
-      if (!r.sbAt || now - r.sbAt > 25 * 60000) return;
+      if (!r.at || now - r.at > 25 * 60000) return;
       if (d.id === A.user.uid) return;
-      gl.push({ uid: d.id, name: r.name || "طالب تمريض", photo: r.photo || "", subj: r.sbSubj || "مراجعة", at: r.sbAt });
+      gl.push({ uid: d.id, name: r.n || "طالب تمريض", photo: r.ph || "", subj: r.subj || "مراجعة", at: r.at });
     });
     gl.sort((a, b) => b.at - a.at);
     livePeers.group = gl;

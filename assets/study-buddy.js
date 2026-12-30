@@ -146,29 +146,25 @@
       render();
     }).catch(function () {});
 
-    // 2. Active Group Study Hall students (users with sbMode == 'group' & fresh sbAt)
-    var gq = fs.query(
-      fs.collection(state.fb.db, 'users'),
-      fs.where('sbMode', '==', 'group'),
-      fs.limit(40)
-    );
+    // 2. Active Group Study Hall students (studyHall/{uid} — rules v25; owner-written, readable by signed-in students)
+    var gq = fs.query(fs.collection(state.fb.db, 'studyHall'), fs.limit(40));
     fs.getDocs(gq).then(function (snap) {
       var glist = [];
       var latestNudge = null;
       snap.forEach(function (d) {
         var data = d.data() || {};
-        if (!data.sbAt || now - data.sbAt > GROUP_ACTIVE_MS) return;
+        if (!data.at || now - data.at > GROUP_ACTIVE_MS) return;
         glist.push({
           uid: d.id,
-          name: data.name || 'طالب تمريض',
-          photo: data.photo || '',
-          subj: data.sbSubj || 'مراجعة شاملة',
-          start: data.sbStart || data.sbAt,
-          at: data.sbAt
+          name: data.n || 'طالب تمريض',
+          photo: data.ph || '',
+          subj: data.subj || 'مراجعة شاملة',
+          start: data.start || data.at,
+          at: data.at
         });
-        if (data.sbNudge && data.sbNudge.t && d.id !== state.user.uid && data.sbNudge.t > state.lastNudgeTs) {
-          if (!latestNudge || data.sbNudge.t > latestNudge.t) {
-            latestNudge = { t: data.sbNudge.t, msg: data.sbNudge.msg, by: data.name || 'زميلك' };
+        if (data.nudge && data.nudge.t && d.id !== state.user.uid && data.nudge.t > state.lastNudgeTs) {
+          if (!latestNudge || data.nudge.t > latestNudge.t) {
+            latestNudge = { t: data.nudge.t, msg: data.nudge.msg, by: data.n || 'زميلك' };
           }
         }
       });
@@ -215,14 +211,19 @@
   function updateGroupPresence(modeStr, extra) {
     if (!state.fb || !state.user) return Promise.resolve();
     var fs = state.fb.fs;
+    var ref = fs.doc(state.fb.db, 'studyHall', state.user.uid);
+    if (modeStr !== 'group') return fs.deleteDoc(ref).catch(function () {});
+    var name = shortName((state.profile && state.profile.name) || state.user.displayName);
+    var photo = (state.profile && state.profile.photo) || state.user.photoURL || '';
     var payload = {
-      sbMode: modeStr,
-      sbSubj: state.subj,
-      sbAt: Date.now()
+      n: String(name).slice(0, 39),
+      ph: String(photo).slice(0, 500),
+      subj: String(state.subj || 'مراجعة عامة').slice(0, 40),
+      at: Date.now()
     };
-    if (modeStr === 'group' && state.groupStart) payload.sbStart = state.groupStart;
-    if (extra && extra.sbNudge) payload.sbNudge = extra.sbNudge;
-    return fs.setDoc(fs.doc(state.fb.db, 'users', state.user.uid), payload, { merge: true }).catch(function () {});
+    if (state.groupStart) payload.start = state.groupStart;
+    if (extra && extra.sbNudge) payload.nudge = { t: extra.sbNudge.t | 0, msg: Math.max(0, Math.min(3, extra.sbNudge.msg | 0)) };
+    return fs.setDoc(ref, payload, { merge: true }).catch(function () {});
   }
 
   function joinGroupHall() {
@@ -464,8 +465,7 @@
           state.groupDone = true;
           if (!state.groupPaid && state.fb && state.user) {
             state.groupPaid = true;
-            var fs = state.fb.fs;
-            fs.setDoc(fs.doc(state.fb.db, 'users', state.user.uid), { points: fs.increment(15) }, { merge: true }).catch(function () {});
+            if (state.fb.bonus) state.fb.bonus('sb', 15).catch(function () {});
           }
           render();
         }
@@ -487,7 +487,7 @@
       if (!paid) {
         var upd = isHost ? { hostPaid: true, state: 'done', endedAt: Date.now() } : { guestPaid: true };
         fs.updateDoc(fs.doc(state.fb.db, 'rooms', state.roomId), upd).catch(function () {});
-        fs.setDoc(fs.doc(state.fb.db, 'users', state.user.uid), { points: fs.increment(15) }, { merge: true }).catch(function () {});
+        if (state.fb.bonus) state.fb.bonus('sb', 15).catch(function () {});
       }
     }
     render();

@@ -162,7 +162,7 @@ test('friends + levels: page, nav link and account script on every page, Firebas
   for (const p of pages) {
     const h = read(p);
     assert.ok(h.includes('<a href="friends.html"'), p + ' nav links friends.html');
-    assert.strictEqual((h.match(/assets\/account\.js\?v=20261229a/g) || []).length, 1, p + ' account.js once with cache tag');
+    assert.strictEqual((h.match(/assets\/account\.js\?v=20261230d/g) || []).length, 1, p + ' account.js once with cache tag');
     assert.ok(!h.includes('gstatic.com/firebasejs'), p + ' Firebase loads only through assets/fb.js, never in page HTML');
   }
   const f = read('friends.html');
@@ -177,7 +177,7 @@ test('friends + levels: page, nav link and account script on every page, Firebas
   assert.ok(fb.includes('signInWithPopup') && fb.includes('signInWithRedirect') && fb.includes('getRedirectResult'), 'popup with redirect fallback');
   assert.ok(fb.includes('تسجيل الدخول بغوغل') && fb.includes('ترتيب أصحابي') && fb.includes('wa.me'), 'Arabic UI, leaderboard, WhatsApp share');
   const rules = read('firestore.rules');
-  for (const k of ['match /users/{uid}', 'points is int', 'points < 1000000', 'name.size() < 40', 'match /friends/{fid}', 'match /friendCodes/{code}', 'allow update, delete: if false', 'match /challenges/{cid}']) assert.ok(rules.includes(k), 'rules: ' + k);
+  for (const k of ['match /users/{uid}', "keys().hasAny(['proExp'", 'name.size() < 40', 'allow list: if isAnnOwner();', 'match /friends/{fid}', 'match /friendReqs/{fid}', 'match /friendCodes/{code}', 'match /userCodes/{uid}', 'match /monthBoard/{mk}', 'match /studyHall/{uid}', 'match /pointsMeta/{uid}', 'allow update, delete: if false', 'match /challenges/{cid}']) assert.ok(rules.includes(k), 'rules: ' + k);
   const pv = read('privacy.html');
   assert.ok(/بحساب Google/.test(pv) && /sign in with Google, we keep your basic account info \(your name\), your points and quiz results/.test(pv), 'privacy explains sign-in data (ar + en)');
   assert.ok(read('sitemap.xml').includes('friends.html'), 'sitemap');
@@ -228,7 +228,7 @@ test('phase 2: wrong answers cost 5 (never below 0), challenges pick the same 10
   assert.ok(f.includes('assets/quiz-data.js'), 'friends page has the question bank to pick challenge questions');
   assert.ok(fb.includes('تحدّيات إلك') && fb.includes('تحدّياتي') && fb.includes('تحدّى'), 'challenge UI');
   assert.ok(/where\("to", "==", user\.uid\)/.test(fb) && /where\("from", "==", user\.uid\)/.test(fb), 'challenge queries always filter by the signed-in user');
-  assert.ok(fb.includes('Bonus') && fb.includes('+ N.BONUS') && N.BONUS === 10, 'winner bonus (+10) once, by flag');
+  assert.ok(N.BONUS === 10 && fb.includes('op: "challenge"') && fb.includes('c[me + "Bonus"]') && rules.includes('allow update: if false;'), 'winner bonus (+10) once, by flag (worker-only challenge update)');
   assert.ok(rules.includes('match /challenges/{cid}') && rules.includes('resource.data.to == request.auth.uid'), 'challenge rules with a list-friendly read');
 });
 
@@ -303,11 +303,11 @@ test('phase 3: live + exams pages, nav, module loading, rules for rooms / exams 
   assert.ok(live.includes('onSnapshot') && live.includes('Seen') && live.includes('runTransaction') && live.includes('serverTimestamps: "estimate"'), 'synced room: live listener, heartbeats, transactional next question');
   assert.ok(live.includes('where("invited", "==", A.user.uid)') && live.includes('ltoast'), 'invitations filtered by the signed-in user + toast');
   assert.ok(live.includes('مش مسموح باللايف') && quiz.includes('بالامتحان') && quiz.includes('بالتحدّي'), '50/50 disabled in live, exams and challenges');
-  assert.ok(exj.includes('examStarts') && exj.includes('الأوائل هالشهر') && exj.includes('orderBy(f, "desc")'), 'exams: start marker, monthly leaderboard');
-  assert.ok(fb.includes('"examResults", q.exam + "_" + user.uid') && fb.includes('{ merge: true }'), 'exam result keyed {examId}_{uid}; profile writes merge');
+  assert.ok(exj.includes('examStarts') && exj.includes('الأوائل هالشهر') && exj.includes('monthBoard') && exj.includes('orderBy("points", "desc")'), 'exams: start marker, monthly leaderboard from monthBoard');
+  assert.ok(fb.includes('op: "award"') && fb.includes('if (q.exam) body.exam = q.exam') && fb.includes('{ merge: true }'), 'exam result written by the worker with the points; profile edits merge');
   assert.ok(fb.includes('NOT') || exj.includes('NOT_READY'), 'friendly message while the old rules are live');
   const rules = read('firestore.rules');
-  for (const k of ['match /rooms/{rid}', 'match /examStarts/{key}', 'match /examResults/{key}', "optInt(request.resource.data, 'powerups', 50)", "optInt(request.resource.data, 'monthPoints', 999999)",
+  for (const k of ['match /rooms/{rid}', 'match /examStarts/{key}', 'match /examResults/{key}', "allow list: if signedIn() && request.query.limit <= 50",
     'exists(/databases/$(database)/documents/examStarts/$(key))', 'changed().hasOnly(', 'examOpen(', "key.split('_')[1] == request.auth.uid"]) assert.ok(rules.includes(k), 'rules: ' + k);
   assert.strictEqual((rules.match(/allow update, delete: if false;/g) || []).length, 4, 'friendCodes, examStarts, examResults, live log are create-only');
   assert.strictEqual((rules.match(/allow update: if false;\n\s*allow delete: if isAnnOwner\(\) \|\| isClassOwner\(cid\);/g) || []).length, 5, 'v10: class weeks, starts, results, daily answers, class quizzes are never edited, only deleted with the class (admin / owner)');
@@ -473,7 +473,7 @@ test('motivation in classes: 👑 champion + 📈 most improved (this + last wee
   assert.ok(js.includes('N.streakPill(C.prof[m.uid]) + N.badgeRow(C.prof[m.uid])'), 'member list shows 🔥 + badges');
   assert.ok(js.includes('A.logActivity(qs.length, N.ecgCount(qs, p.ans), ["class1"])'), 'class exam counts for the streak');
   const rules = read('firestore.rules');
-  assert.ok(rules.includes('Firestore rules v24') && rules.includes('match /dq/{key}') && rules.includes("key == request.resource.data.day + '_' + request.auth.uid") && rules.includes('examOpen(request.resource.data.day)'), 'v5: one answer per student per day');
+  assert.ok(rules.includes('Firestore rules v25') && rules.includes('match /dq/{key}') && rules.includes("key == request.resource.data.day + '_' + request.auth.uid") && rules.includes('examOpen(request.resource.data.day)'), 'v5: one answer per student per day');
   for (const k of ['match /classes/{cid}', 'match /members/{uid}', 'match /weeks/{wk}', 'match /results/{key}', 'match /rooms/{rid}', 'match /challenges/{cid}']) assert.ok(rules.includes(k), 'v4 kept: ' + k);
 });
 
@@ -535,8 +535,8 @@ test('50/50 «حذف جواب غلط» costs 70 points: labels show the price, n
   const vm = require('node:vm'); const ctx = { window: {} }; vm.createContext(ctx); vm.runInContext(read('assets/account.js'), ctx);
   assert.strictEqual(ctx.window.Nursin.PU_PRICE, 70);
   const fb = read('assets/fb.js'), qz = read('assets/quiz.js'), fr = read('friends.html');
-  assert.ok((fb.match(/before < N\.PU_PRICE|before >= N\.PU_PRICE/g) || []).length >= 2, 'buy + use check the balance against the price');
-  assert.ok(fb.includes('ما عندك نقاط كفاية (بدّك " + N.PU_PRICE'), 'not-enough-points message names the price');
+  assert.strictEqual((fb.match(/op: "5050", mode:/g) || []).length, 2, 'buy + use go through the worker (server checks the balance against the price)');
+  assert.ok(fb.includes('op: "award"') && fb.includes('op: "bonus"') && fb.includes('op: "challenge"') && fb.includes('op: "live"'), 'all points ops are worker-only');
   assert.ok(qz.includes("<N.PU_PRICE?' disabled'") && fb.includes('< N.PU_PRICE ? " disabled"'), 'buy buttons disabled under 70 points');
   assert.ok(fr.includes('بـ ٧٠ نقطة') && !fr.includes('بـ ١٠ نقاط'), 'friends page explains the new price');
 });
@@ -972,7 +972,7 @@ test('🗑️ delete a class (Oct 26): admin deletes ANY class, owner his own, c
   assert.ok(js.includes('🚪 اطلع من الصف') && js.includes('async function leave()'), 'members can still leave');
   assert.ok(js.includes('.then(x => !x.exists(), e => denied(e))') && js.includes('if (dq === "x" && r === "x") return null;'), 'a deleted class drops out of members\' lists + goals quietly');
   const rules = read('firestore.rules');
-  assert.ok(rules.includes('Firestore rules v24') && rules.includes("allow delete: if isAnnOwner() || (signedIn() && resource.data.owner == request.auth.uid);") && rules.includes('!existsAfter(classPath(resource.data.cid))'), 'rules v10: admin + owner delete');
+  assert.ok(rules.includes('Firestore rules v25') && rules.includes("allow delete: if isAnnOwner() || (signedIn() && resource.data.owner == request.auth.uid);") && rules.includes('!existsAfter(classPath(resource.data.cid))'), 'rules v10: admin + owner delete');
   assert.strictEqual((rules.match(/allow read: if isMember\(cid\) \|\| isAnnOwner\(\);/g) || []).length, 8, 'admin reads members/weeks/starts/results/dq/qmiss/cq/duel to delete them');
   assert.ok(/request\.auth\.token\.email == 'abdullahjaber1452003@gmail\.com' && request\.auth\.token\.email_verified == true/.test(rules), 'admin by verified email token');
 });
@@ -1197,7 +1197,7 @@ test('📝 مادة ← دروسها (Oct 26): every subject page has a whole-su
 test('🎮 games page (Oct 26, 6:04 PM): 3 games from the site\'s own quiz bank + drug cards, subject picker, points + 🔥, in nav/home/sitemap, no ads', () => {
   const g = read('games.html');
   for (const k of ['id="gpick"', 'data-g="match"', 'data-g="stage"', 'data-g="er"', 'data-live="1"', 'data-room="1"', 'data-mil="1"', 'id="garea"', 'id="wkch"']) assert.ok(g.includes(k), 'games.html ' + k);
-  for (const s of ['quiz-data.js', 'pharma-data.js', 'games.js', 'study.js', 'account.js', 'nav.js']) assert.ok(g.includes('assets/' + s + '?v=' + (s === 'nav.js' ? '20261229b' : (s === 'quiz-data.js' || s === 'account.js') ? '20261229a' : '20261221a')), 'games.html loads ' + s);
+  for (const s of ['quiz-data.js', 'pharma-data.js', 'games.js', 'study.js', 'account.js', 'nav.js']) assert.ok(g.includes('assets/' + s + '?v=' + (s === 'nav.js' ? '20261229b' : (s === 'quiz-data.js') ? '20261229a' : (s === 'account.js' || s === 'study.js') ? '20261230d' : '20261221a')), 'games.html loads ' + s);
   assert.ok(!/bauval|ads\.js|mtag\.js|class="adx/.test(g), 'no ad units inside the games page');
   const gj = read('assets/games.js'), sj = read('assets/study.js');
   assert.ok(!/bauval|adsbygoogle|adx|nap5k/.test(gj + sj), 'no ads in games / timer / challenge code');
@@ -1231,8 +1231,8 @@ test('🔥 study streak + ⏱️ pomodoro + 🏆 weekly challenge + 🎯 quiz be
   assert.ok(S.POMO_PTS === 5 && S.POMO_CAP === 8 && S.DUR.f === 25 * 60e3 && S.DUR.s === 5 * 60e3 && S.DUR.l === 15 * 60e3, '25 / 5 / 15 min, 5 points, 8 rounds a day');
   const sj = read('assets/study.js');
   for (const k of ['navigator.vibrate', 'AudioContext', 'SET = 4', 'جرّب حالك قبل ما تقرا', 'برافو! خود بريك وكافئ حالك 🍫', 'تحدّي الأسبوع', 'class="prq"'.replace('class="prq"', 'className = "prq"')]) assert.ok(sj.includes(k), 'study.js ' + k);
-  const h = read('me.html'); assert.ok(h.includes('<section id="study"') && h.includes('assets/study.js?v=20261221a'), '👤 أنا: streak + timer + weekly card (Oct 29: moved from the home page)');
-  for (const p of ['cardio.html', 'neuro.html', 'henderson.html', 'law.html', 'mgmt.html', 'quality.html', 'pharma.html', 'quiz.html']) assert.ok(read(p).includes('assets/study.js?v=20261221a'), p + ' loads study.js');
+  const h = read('me.html'); assert.ok(h.includes('<section id="study"') && h.includes('assets/study.js?v=20261230d'), '👤 أنا: streak + timer + weekly card (Oct 29: moved from the home page)');
+  for (const p of ['cardio.html', 'neuro.html', 'henderson.html', 'law.html', 'mgmt.html', 'quality.html', 'pharma.html', 'quiz.html']) assert.ok(read(p).includes('assets/study.js?v=20261230d'), p + ' loads study.js');
   // weekly points + badges + «day counts on a finished quiz/game/pomodoro» on the existing profile fields (rules unchanged)
   const c2 = { window: {} }; vm.createContext(c2); vm.runInContext(read('assets/account.js'), c2); const N = c2.window.Nursin;
   assert.strictEqual(N.weekStart('2026-11-01'), '2026-10-26', 'week starts Monday'); assert.strictEqual(N.weekStart('2026-10-26'), '2026-10-26');
@@ -1244,7 +1244,7 @@ test('🔥 study streak + ⏱️ pomodoro + 🏆 weekly challenge + 🎯 quiz be
   for (const id of ['fq1', 's3', 'p100', 'pomo1', 'gchamp']) assert.ok(N.badgeById(id), 'badge ' + id);
   assert.ok(N.actWrite({ points: 120 }, 0, null, [], D, true).badges.p100 === D, '«١٠٠ نقطة»');
   const fb = read('assets/fb.js');
-  assert.ok(fb.includes('q.bonus != null') && fb.includes('...N.weekWrite(d, before, points)') && fb.includes('board: () => loadBoard()') && fb.includes('logActivity(q.n | 0, null, q.badges || [], true)'), 'bonus points + week fields + board for the weekly card');
+  assert.ok(fb.includes('q.bonus != null') && fb.includes('q.kind || "game"') && fb.includes('op: "bonus"') && fb.includes('board: () => loadBoard()') && fb.includes('logActivity(q.n | 0, null, q.badges || [], true)'), 'bonus points via worker + week state + board for the weekly card');
   const rules = read('firestore.rules'), users = rules.slice(rules.indexOf('match /users/{uid}'), rules.indexOf('match /friends/{fid}')).replace(/allow update: if isAnnOwner\(\)[\s\S]*?;/, '');   // minus the admin-only proExp grant (v23-SEC)
   assert.ok(!users.includes('hasOnly'), 'users/{uid} accepts the extra fields with the published rules (no rules change needed)');
   const css = read('assets/style.css'), adx = css.indexOf('.adx{');
@@ -1281,7 +1281,7 @@ test('✅ goals: ⏱️ one pomodoro + 🎮 ONE game (not all) required, 📖 ne
   // 📖 the lesson registry: on every page before account.js, every topic and every lesson listed, documented "added" field
   const lj = read('assets/lessons.js');
   assert.ok(lj.includes('HOW TO ADD A NEW LESSON') && lj.includes("added: 'YYYY-MM-DD'"), 'how to set added is documented');
-  for (const p of pages.concat(['admin.html', 'chat.html'])) { const h = read(p); assert.ok(/<script src="assets\/lessons\.js\?v=20261221a" defer><\/script>(<script src="assets\/hifz\.js\?v=20261221a" defer><\/script>(<script src="assets\/cover\.js\?v=20261221a" defer><\/script>)?)?(<script src="assets\/notes\.js\?v=20261221a" defer><\/script>(<script src="assets\/highlight\.js\?v=20261221a" defer><\/script>(<script src="assets\/name\.js\?v=20261221a" defer><\/script>)?)?)?<script src="assets\/account\.js\?v=20261229a"/.test(h), p + ' loads lessons.js (+ hifz.js) before account.js'); }
+  for (const p of pages.concat(['admin.html', 'chat.html'])) { const h = read(p); assert.ok(/<script src="assets\/lessons\.js\?v=20261221a" defer><\/script>(<script src="assets\/hifz\.js\?v=20261221a" defer><\/script>(<script src="assets\/cover\.js\?v=20261221a" defer><\/script>)?)?(<script src="assets\/notes\.js\?v=20261221a" defer><\/script>(<script src="assets\/highlight\.js\?v=20261221a" defer><\/script>(<script src="assets\/name\.js\?v=20261221a" defer><\/script>)?)?)?<script src="assets\/account\.js\?v=20261230d"/.test(h), p + ' loads lessons.js (+ hifz.js) before account.js'); }
   const w = {}; w.window = w; vm.createContext(w);
   for (const f of ['lessons.js', 'quiz-data.js', 'account.js']) vm.runInContext(read('assets/' + f), w);
   const L = w.NursinLessons, N = w.Nursin;
@@ -1791,10 +1791,11 @@ test('🏫 classmates are friends automatically (Oct 27, 3:54 PM): friends list 
   assert.ok(fb.includes('id="fmatesc"') && fb.includes('🏫 زملاء الصف'), 'friends page section «🏫 زملاء الصف»');
   assert.ok(fb.includes("if (p.mate && !p.fr) h = h.replace(/<button class=\"rm\"") , 'no «remove» for a classmate');
   assert.ok(fb.includes('board: () => loadBoard()') && read('assets/study.js').includes('A.board()'), 'the weekly challenge reads the same list → whole class ranked together');
-  assert.ok(read('assets/chat.js').includes('if (f && f.mate && !f.fr) await setDoc(doc(API.db, "users", me, "friends", fid)'), 'a DM with a classmate makes the friend link the chat rule wants');
+  const chj = read('assets/chat.js');
+  assert.ok(!/users", me, "friends"/.test(chj) && chj.includes('API.requestFriend(fid)'), 'a DM with a classmate never writes a unilateral friend link — it sends a friend request');
   const cj = read('assets/classes.js'); assert.ok(cj.includes("if (C.member) return '<span class=\"cfok small\">🏫 صاحبك تلقائياً</span>';"), 'no «➕ أضف صديق» between classmates');
   // rules v10 already let a member read classmates (members) and any signed-in user read profiles → nothing new needed in v11
-  const v10 = read('firestore.rules'); assert.ok(v10.includes('allow get: if signedIn();') && v10.includes('allow list: if signedIn() && request.query.limit <= 2000;'), 'profiles readable (get) + bounded list');
+  const v10 = read('firestore.rules'); assert.ok(v10.includes('allow list: if isAnnOwner();') && v10.includes("!('friendCode' in resource.data)") && v10.includes('match /studyHall/{uid}'), 'profiles by id (no open list, no friendCode) + studyHall for class/study peers');
 });
 
 
@@ -3283,7 +3284,7 @@ test('✏️ «غيّر اسمك» (Oct 31 2026): name.js on every page, 2–20 
   const fb = read('assets/fb.js');
   assert.ok(/NM\.pick\(d, u\.uid\)/.test(fb) && /name: pk\.nick \? pk\.nick : N\.cleanName\(u\.displayName\)/.test(fb), 'ensureProfile applies the chosen name');
   assert.ok(/async function setNick\(n\)/.test(fb) && /\{ nick: n, name, updatedAt: serverTimestamp\(\) \}/.test(fb) && /"presence", user\.uid/.test(fb) && /"classes", c\.id, "members", user\.uid\), \{ name \}/.test(fb), 'setNick writes the profile + copies');
-  assert.ok(/profileWrite, setNick,/.test(fb), 'exported on NursinFB');
+  assert.ok(/setNick, profileFromPoints,/.test(fb) && !fb.includes('function profileWrite'), 'exported on NursinFB (client points writes removed)');
   // the rules already allow it: users/{uid} has no field list, name < 40 (nick ≤ 20 by name.js)
   const rules = read('firestore.rules'), um = rules.slice(rules.indexOf('match /users/{uid}'), rules.indexOf('match /friends/{fid}')).replace(/allow update: if isAnnOwner\(\)[\s\S]*?;/, '');   // minus the admin-only proExp grant (v23-SEC)
   assert.ok(!/hasOnly/.test(um) && /name\.size\(\) < 40/.test(um), 'no rule change needed for users/{uid}.nick');
@@ -8862,7 +8863,7 @@ const dsQ = (D, lid, key) => D.script(lid).find(q => q.key === key);
 test('#400 31c 💬 discuss.html: its own page, no ads, discuss.js + data with the cache tag, desk.css right after ui.css, reachable (home chip, ☰, desktop side nav, sitemap)', () => {
   const h = read('discuss.html');
   assert.ok(!/adsbygoogle|ca-pub-|adsterra|assets\/ads\.js/i.test(h), 'no ads on the discussion');
-  for (const f of ['quiz-data.js', 'midterm.js', 'srs.js', 'weak.js', 'study.js', 'discuss-data.js', 'discuss.js']) assert.ok(h.includes('assets/' + f + '?v=' + (f === 'quiz-data.js' ? '20261229a' : '20261221a')), f);
+  for (const f of ['quiz-data.js', 'midterm.js', 'srs.js', 'weak.js', 'study.js', 'discuss-data.js', 'discuss.js']) assert.ok(h.includes('assets/' + f + '?v=' + (f === 'quiz-data.js' ? '20261229a' : f === 'study.js' ? '20261230d' : '20261221a')), f);
   assert.ok(h.indexOf('assets/discuss-data.js') < h.indexOf('assets/discuss.js?'), 'data before the engine');
   assert.ok(h.includes('<body class="dspage ui">') && h.includes('id="ds-app"'), 'app mount');
   assert.ok(read('sitemap.xml').includes('https://nursin.store/discuss.html'), 'sitemap');
@@ -9364,4 +9365,80 @@ test('#423 🏠 home restructure (Dec 29–30 2026): «مسار اليوم» def
   s.ctx.NursinNav = { lastLesson: () => ({ href: 'cardio.html#infarctus' }) };
   assert.strictEqual(H.isNewbie(), false, 'last lesson = not new'); delete s.ctx.NursinNav;
   assert.strictEqual(H.isNewbie(), true, 'back to new visitor');
+});
+
+test('v25 security: points are worker-only, friend codes private, friendship mutual (rules + clients)', () => {
+  const rules = read('firestore.rules'), fb = read('assets/fb.js');
+  assert.ok(rules.includes("// nursin.store — Firestore rules v25 (2026-12-30)."), 'rules v25 header');
+  const userBlock = rules.slice(rules.indexOf('match /users/{uid} {'), rules.indexOf('match /users/{uid}/friends') > -1 ? rules.indexOf('match /myClasses/{cid}') : rules.indexOf('match /friendCodes/{code}'));
+  assert.ok(!userBlock.includes('friendCode in request.resource.data'), 'no client-written friendCode');
+  assert.ok(!rules.includes('allow update: if signedIn() && request.auth.uid == uid\n        && request.resource.data.points'), 'no client point delta rule');
+  for (const k of [
+    "keys().hasAny(['proExp', 'points', 'level', 'monthPoints', 'monthKey', 'weekPoints', 'weekKey', 'powerups', 'puDay', 'friendCode'])",
+    "affectedKeys().hasAny(['proExp', 'points', 'level', 'monthPoints', 'monthKey', 'weekPoints', 'weekKey', 'powerups', 'puDay', 'friendCode'])",
+    "allow get: if signedIn() && (request.auth.uid == uid || isAnnOwner() || !('friendCode' in resource.data));",
+    "allow list: if isAnnOwner();",
+    "allow list: if signedIn() && request.auth.uid == uid && request.query.limit <= 100;",
+    "request.resource.data.keys().hasOnly(['from', 'at'])",
+    "request.resource.data.from == request.auth.uid",
+    "request.resource.data.at == request.time;",
+    "request.resource.data.keys().hasOnly(['since']);",
+    "exists(/databases/$(database)/documents/users/$(uid)/friendReqs/$(fid))",
+    "exists(/databases/$(database)/documents/users/$(fid)/friendReqs/$(uid))",
+    "allow update, delete: if false;",
+    "request.resource.data.code is string && request.resource.data.code.matches('^[A-Z0-9]{6}$')",
+    "get(/databases/$(database)/documents/friendCodes/$(request.resource.data.code)).data.uid == uid;",
+    "match /monthBoard/{mk} {\n      allow read, write: if false;",
+    "allow list: if signedIn() && request.query.limit <= 50",
+    "match /studyHall/{uid} {\n      allow get: if signedIn();\n      allow list: if signedIn() && request.query.limit <= 40;",
+    "request.resource.data.keys().hasOnly(['n', 'ph', 'subj', 'at', 'start', 'nudge'])",
+    "match /pointsMeta/{uid} {\n      allow read, write: if false;",
+    "function friends(a, b) { return exists(/databases/$(database)/documents/users/$(a)/friends/$(b)) && exists(/databases/$(database)/documents/users/$(b)/friends/$(a)); }",
+    "&& friends(nd().members[0], nd().members[1]))"
+  ]) assert.ok(rules.includes(k), 'rules v25: ' + k);
+  const reqBlock = rules.slice(rules.indexOf('match /friendReqs/{fid}'), rules.indexOf('match /myClasses/{cid}'));
+  assert.ok(reqBlock.includes('request.auth.uid == fid && fid != uid') && reqBlock.includes('allow update: if false;'), 'friend request written by sender only, never edited');
+  const frBlock = rules.slice(rules.indexOf('match /friends/{fid}'), rules.indexOf('match /friendReqs/{fid}'));
+  assert.ok(frBlock.includes('request.auth.uid == uid || request.auth.uid == fid') && frBlock.includes('fid != uid'), 'only the two sides write the friend doc');
+  const chalBlock = rules.slice(rules.indexOf('match /challenges/{cid}'), rules.indexOf('match /loginCodes/{code}'));
+  assert.ok(chalBlock.includes('allow update: if false;'), 'challenge scores/bonus are worker-only');
+  const ucBlock = rules.slice(rules.indexOf('match /userCodes/{uid}'), rules.indexOf('match /monthBoard/{mk}'));
+  assert.ok(ucBlock.includes('allow create: if signedIn() && request.auth.uid == uid') && ucBlock.includes('allow update: if false;') && ucBlock.includes('allow delete: if false;'), 'userCodes is create-only for the owner');
+
+  assert.ok(fb.includes('const PTS_URL = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev/points";'), 'worker /points endpoint');
+  assert.ok(fb.includes('async function ptsPost(body)') && fb.includes('getIdToken()') && fb.includes('JSON.stringify({ ...body, t })'), 'sends the ID token with every points op');
+  assert.ok(fb.includes('r.status === 429') && fb.includes('r.status === 401 || r.status === 403') && fb.includes('j.error === "dup"'), 'maps rate-limit / auth / duplicate responses');
+  for (const k of ['op: "award"', 'op: "bonus"', 'op: "5050", mode: "use"', 'op: "5050", mode: "buy"', 'op: "challenge"', 'op: "live", rid'])
+    assert.ok(fb.includes(k), 'worker op ' + k);
+  assert.ok(!fb.includes('profileWrite') && !fb.includes('increment('), 'no client-side point writes');
+  assert.ok(!/"points":\s*N\.addPoints|points:\s*N\.addPoints/.test(fb), 'client never writes a points total');
+  assert.ok(fb.includes('async function myCode(uid, legacy)') && fb.includes('async function claimCode(uid)') && fb.includes('doc(db, "userCodes", uid)') && fb.includes('doc(db, "friendCodes", c)'), 'private code lookup + claim');
+  const ep = fb.slice(fb.indexOf('async function ensureProfile(u)'), fb.indexOf('/* ---------- ✏️'));
+  assert.ok(ep.includes('const code = await myCode(u.uid, d.friendCode);'), 'ensureProfile reuses/creates the private code');
+  const epWrite = ep.split('\n').find(l => l.includes('await setDoc(ref, { ...prof,'));
+  assert.ok(epWrite && /createdAt: serverTimestamp\(\)/.test(epWrite) && !/points|level|friendCode/.test(epWrite), 'profile doc write carries no points/level/friendCode');
+  assert.ok(ep.includes('friendCode: code') && ep.includes('N.setMe(profile)'), 'code + points kept in memory only');
+  assert.ok(fb.includes('if (q.exam && e && e.net) { try { localStorage.setItem("nursin_exam_retry"'), 'exam retry queued only when the worker is unreachable');
+
+  assert.ok(fb.includes('setDoc(doc(db, "users", fid, "friendReqs", user.uid), { from: user.uid, at: serverTimestamp() })'), 'friend request written on the target');
+  assert.ok(fb.includes('batch.set(doc(db, "users", me, "friends", fromUid), { since: serverTimestamp() });') && fb.includes('batch.set(doc(db, "users", fromUid, "friends", me), { since: serverTimestamp() });'), 'accept writes both friend links in one batch');
+  assert.ok(fb.includes('batch.delete(doc(db, "users", me, "friendReqs", fromUid));'), 'accept clears the request');
+  assert.ok(fb.includes('batch.delete(doc(db, "users", user.uid, "friends", fid));') && fb.includes('batch.delete(doc(db, "users", fid, "friends", user.uid));'), 'remove deletes both links');
+  assert.ok(fb.includes('id="freqc"') && fb.includes('📨 طلبات الصداقة') && fb.includes('async function drawRequests()'), 'pending requests UI');
+  assert.ok(fb.includes('acceptFriend, declineFriend, cancelFriendReq, loadRequests, removeFriend') && fb.includes('addFriend: raw => addFriend(raw)'), 'friend API exposed');
+  assert.ok(!fb.includes('collection(db, "users")'), 'no open users list from the client');
+
+  const live = read('assets/live.js'), sb = read('assets/study-buddy.js'), pr = read('assets/presence.js'), ex = read('assets/exams.js'),
+    adm = read('assets/admin.js'), cl = read('assets/classes.js'), ch = read('assets/chat.js');
+  assert.ok(live.includes('return A.livePay(S.id);'), 'live entry fee via worker');
+  assert.ok(sb.includes('fs.collection(state.fb.db, \'studyHall\')') && sb.includes('fs.doc(state.fb.db, \'studyHall\', state.user.uid)') && !sb.includes('sbMode'), 'study buddy presence on studyHall');
+  assert.strictEqual((sb.match(/state\.fb\.bonus\('sb', 15\)/g) || []).length, 2, 'study buddy rewards via worker');
+  assert.ok(!sb.includes('increment(15)') && !sb.includes('fs.increment'), 'no client increment in study-buddy');
+  assert.ok(pr.includes('F.collection(A.db, "studyHall")') && !pr.includes('sbMode'), 'presence polls studyHall');
+  assert.ok(ex.includes('F.collection(A.db, "monthBoard", mk, "users")') && ex.includes('F.orderBy("points", "desc")') && !ex.includes('friendCode'), 'leaderboard from monthBoard');
+  assert.ok(adm.includes('users.push({ id: d.id, name: v.name, code: "" })') && !adm.includes('v.friendCode'), 'admin pushes no friend codes');
+  assert.ok(cl.includes('function mateCode(uid, me) { return ""; }') && cl.includes('A.requestFriend(uid)') && !cl.includes('p.friendCode'), 'classmate add uses a friend request');
+  assert.ok(ch.includes('API.requestFriend ? await API.requestFriend(fid) : null') && ch.includes('rules v25: a DM needs both friend links') && !ch.includes('"friends", fid'), 'chat no longer adds friends unilaterally');
+  const old = read('assets/fb-old.js');
+  assert.ok(old.includes('firebasejs/10.14.1/') && old.includes('op: "award"') && old.includes('async function ptsPost(body)'), 'fb-old mirrors the new client');
 });

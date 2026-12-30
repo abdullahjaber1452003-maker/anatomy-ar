@@ -266,7 +266,7 @@ async function pushWho(API, el, loadSubs) {
   $("#pwq").addEventListener("input", draw);
   try {
     const [us, subs] = await Promise.all([getDocs(query(collection(API.db, "users"), limit(2000))), loadSubs()]);
-    const users = []; us.forEach(d => { const v = d.data() || {}; users.push({ id: d.id, name: v.name, code: v.friendCode }); });
+    const users = []; us.forEach(d => { const v = d.data() || {}; users.push({ id: d.id, name: v.name, code: "" }); });
     all = pushRows(users, subs.docs);
     $("#pwsum").textContent = "✅ " + all.on + " من " + all.total + " مفعّلين";
     draw();

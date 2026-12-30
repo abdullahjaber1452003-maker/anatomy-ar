@@ -43,14 +43,64 @@ async function signIn() {
 }
 getRedirectResult(auth).catch(e => { console.warn("nursin: redirect sign-in", e && e.code); showErr(e); });
 
+/* ---------- ⭐ points via the worker (/points): points/level/month/week/powerups are worker-only fields (rules v25) ---------- */
+const PTS_URL = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev/points";
+async function ptsPost(body) {
+  if (!user) throw { ar: "سجّل دخول أول", auth: true };
+  let t = "";
+  try { t = await user.getIdToken(); } catch (e) { throw { ar: "ما قدرنا نتأكّد من حسابك. حدّث الصفحة وجرّب.", net: true }; }
+  let r;
+  try { r = await fetch(PTS_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...body, t }) }); }
+  catch (e) { throw { ar: "ما قدرنا نزيد النقاط هلّق (الإنترنت؟).", net: true }; }
+  let j = null;
+  try { j = await r.json(); } catch (e) {}
+  if (r.status === 429) throw { ar: "جرّبت كتير — استنى شوي وجرّب مرّة تانية.", slow: true };
+  if (r.status === 401 || r.status === 403) throw { ar: "سجّل دخول من جديد تا تنحسب نقاطك.", auth: true };
+  if (!r.ok || !j) throw { ar: "ما قدرنا نزيد النقاط هلّق. جرّب بعد شوي.", net: true, code: "unavailable" };
+  if (j.ok === false) throw { ar: j.ar || "ما زبط هلّق، جرّب بعد شوي.", code: j.error, dup: j.error === "dup" };
+  return j;
+}
+function applyPoints(r) {
+  if (!profile || !r || r.points == null) return;
+  profile.points = r.points | 0;
+  if (r.level != null) profile.level = r.level;
+  if (r.monthKey != null) { profile.monthKey = r.monthKey; profile.monthPoints = r.monthPoints | 0; }
+  if (r.weekKey != null) { profile.weekKey = r.weekKey; profile.weekPoints = r.weekPoints | 0; }
+  if (r.powerups != null) { profile.powerups = r.powerups | 0; profile.puDay = r.puDay || ""; }
+  N.setMe(profile);
+}
+
 /* ---------- profile ---------- */
 async function claimCode(uid) {
   for (let i = 0; i < 8; i++) {
     const c = N.newCode();
-    try { await setDoc(doc(db, "friendCodes", c), { uid }); return c; }   // create-only: a taken code is refused
-    catch (e) { if (!e || e.code !== "permission-denied") throw e; }
+    try { await setDoc(doc(db, "friendCodes", c), { uid }); }   // create-only: a taken code is refused
+    catch (e) { if (!e || e.code !== "permission-denied") throw e; continue; }
+    try { await setDoc(doc(db, "userCodes", uid), { code: c }); return c; }
+    catch (e) {
+      if (!e || e.code !== "permission-denied") throw e;
+      const s = await getDoc(doc(db, "userCodes", uid)).catch(() => null);
+      if (s && s.exists() && typeof s.data().code === "string") return s.data().code;
+    }
   }
   throw new Error("no free friend code");
+}
+async function myCode(uid, legacy) {
+  try {
+    const s = await getDoc(doc(db, "userCodes", uid));
+    if (s.exists() && typeof s.data().code === "string") return s.data().code;
+  } catch (e) { if (!(e && e.code === "permission-denied")) throw e; }
+  const lg = N.normCode(legacy || "");
+  if (lg.length === 6) {
+    try {
+      const c = await getDoc(doc(db, "friendCodes", lg));
+      if (c.exists() && c.data().uid === uid) {
+        try { await setDoc(doc(db, "userCodes", uid), { code: lg }); } catch (e) {}
+        return lg;
+      }
+    } catch (e) {}
+  }
+  return await claimCode(uid);
 }
 /* 🆕 Abdullah, Oct 27 6:31 PM: a push to the admin's phone when a NEW student signs up — worker v6 /admin/newuser verifies the
    ID token itself (name from the token, one push per account ever). LOGIN_PING = "all" (+ NOTIFY_LOGINS=all on the worker) = every sign-in. */
@@ -72,23 +122,21 @@ async function ensureProfile(u) {
   const ref = doc(db, "users", u.uid);
   const snap = await getDoc(ref);
   const d = snap.exists() ? snap.data() : {};
-  const code = d.friendCode || await claimCode(u.uid);
+  const code = await myCode(u.uid, d.friendCode);
   const localPts = (N.me && N.me.uid === u.uid && (N.me.points | 0) > 0) ? (N.me.points | 0) : 0;
-  const rawPts = snap.exists() && d.points != null ? d.points : localPts;
-  const points = N.addPoints(rawPts || 0, 0);
+  const points = N.addPoints(snap.exists() && d.points != null ? d.points : localPts, 0);
   // 🧑‍⚕️ Oct 31 2026: a cartoon avatar chosen on the home page (users/{uid}.av = "a01"…"a12") is the photo friends / ranking / classes see
   const av = /^a(0[1-9]|1[0-2])$/.test(d.av || "") ? d.av : "";
   // ✏️ Oct 31 2026: the name he chose (users/{uid}.nick, assets/name.js) is THE name everywhere; "" / none = his Google name
   const NM = window.NursinName, pk = NM ? NM.pick(d, u.uid) : { nick: typeof d.nick === "string" && d.nick.length <= 20 ? d.nick : "", write: false };
   const level = N.level(points);
-  const prof = { name: pk.nick ? pk.nick : N.cleanName(u.displayName), photo: av ? "https://nursin.store/assets/avatars/" + av + ".webp" : String(u.photoURL || "").slice(0, 500), friendCode: code };
-  const writePts = !snap.exists() || d.points == null || d.level !== level;
-  if (!snap.exists() || pk.write || d.name !== prof.name || d.photo !== prof.photo || d.friendCode !== code || writePts)
-    await setDoc(ref, { ...prof, ...(writePts ? { points, level } : {}), ...(pk.write ? { nick: pk.nick } : {}), updatedAt: serverTimestamp(), ...(snap.exists() ? {} : { createdAt: serverTimestamp() }) }, { merge: true });
+  const prof = { name: pk.nick ? pk.nick : N.cleanName(u.displayName), photo: av ? "https://nursin.store/assets/avatars/" + av + ".webp" : String(u.photoURL || "").slice(0, 500) };
+  if (!snap.exists() || pk.write || d.name !== prof.name || d.photo !== prof.photo)
+    await setDoc(ref, { ...prof, ...(pk.write ? { nick: pk.nick } : {}), updatedAt: serverTimestamp(), ...(snap.exists() ? {} : { createdAt: serverTimestamp() }) }, { merge: true });
   if (pk.write && NM) { const l = NM.local(); if (l && l.n === pk.nick) try { localStorage.setItem(NM.KEY, JSON.stringify({ ...l, uid: u.uid, p: 0 })); } catch (e) {} }
   if (!snap.exists() || LOGIN_PING === "all") pingAdmin(u, !snap.exists());
   else catchupPing(u, d);
-  profile = { uid: u.uid, ...prof, points, level, nick: pk.nick || "", av: typeof d.av === "string" ? d.av : "", powerups: d.powerups | 0, puDay: d.puDay || "", monthKey: d.monthKey || "", monthPoints: d.monthPoints | 0, weekKey: d.weekKey || "", weekPoints: d.weekPoints | 0, ...actFields(d) };
+  profile = { uid: u.uid, ...prof, friendCode: code, points, level, nick: pk.nick || "", av: typeof d.av === "string" ? d.av : "", powerups: d.powerups | 0, puDay: d.puDay || "", monthKey: d.monthKey || "", monthPoints: d.monthPoints | 0, weekKey: d.weekKey || "", weekPoints: d.weekPoints | 0, ...actFields(d) };
   N.setMe(profile);
 }
 
@@ -131,93 +179,54 @@ async function logActivity(n, ecg, extra, force) {
   } catch (e) { console.warn("nursin: streak", e && e.code); return null; }
 }
 
-/* ---------- quiz points: +3 per right answer, −5 per wrong, never below 0 ---------- */
-// Every points write also carries this month's points (monthKey, monthPoints and m<YYYYMM>); the month resets on the first write of a new month.
-// Written with merge, so friend code, power-ups and older months stay.
-function profileWrite(d, points, before) {
-  if (before == null) before = N.addPoints(d.points || 0, 0, 0);
-  return { name: N.cleanName(d.name || profile.name), photo: d.photo || profile.photo || "", points, level: N.level(points), friendCode: d.friendCode || profile.friendCode,
-    ...N.monthWrite(d, before, points, new Date()), ...N.weekWrite(d, before, points), updatedAt: serverTimestamp() };
-}
+/* ---------- quiz points: +3 per right answer, −5 per wrong, never below 0 (server-side in the worker, rules v25) ---------- */
 const MERGE = { merge: true };
 const denied = e => e && e.code === "permission-denied";
 async function award(q) {
-  const ref = doc(db, "users", user.uid);
-  const eref = q.exam ? doc(db, "examResults", q.exam + "_" + user.uid) : null;
-  return runTransaction(db, async tx => {
-    const s = await tx.get(ref);
-    if (eref) { const e = await tx.get(eref); if (e.exists()) throw { ar: "هالامتحان قدّمتو من قبل، بس أوّل محاولة بتنحسب.", dup: true }; }
-    const d = s.exists() ? s.data() : {};
-    const before = N.addPoints(d.points || 0, 0, 0);
-    // ⏱️ pomodoro rounds and 🎮 game rounds bring a small positive bonus (q.bonus); quizzes keep +3 right / −5 wrong
-    const points = q.bonus != null ? N.addPoints(before + Math.max(0, Math.min(50, q.bonus | 0)), 0, 0) : N.addPoints(before, q.score, q.wrong);
-    const w = profileWrite(d, points, before);
-    if (eref) tx.set(eref, { uid: user.uid, exam: q.exam, score: q.score, total: q.total, at: serverTimestamp() });
-    tx.set(ref, w, MERGE);
-    return { before, points, month: w.monthPoints, weekKey: w.weekKey, week: w.weekPoints };
-  });
+  const body = { op: "award", score: q.score | 0, wrong: q.wrong | 0, total: q.total | 0 };
+  if (q.exam) body.exam = q.exam;
+  const r = await ptsPost(body);
+  applyPoints(r);
+  return { before: r.before | 0, points: r.points | 0, month: r.monthPoints | 0, weekKey: r.weekKey || "", week: r.weekPoints | 0, level: r.level };
+}
+async function bonus(kind, amount) {
+  const r = await ptsPost({ op: "bonus", kind, amount: amount | 0 });
+  applyPoints(r);
+  return { before: r.before | 0, points: r.points | 0, applied: r.applied | 0, weekKey: r.weekKey || "", week: r.weekPoints | 0, level: r.level };
 }
 
-/* ---------- ✂️ 50/50 power-up: 1 free a day, extra ones cost 10 points (stored as powerups 0–50 on users/{uid}) ---------- */
+/* ---------- ✂️ 50/50 power-up: 1 free a day, extra ones cost 70 points (worker keeps powerups 0–50 on users/{uid}) ---------- */
 async function use5050() {
   if (!user || !profile) return { ok: false, msg: "سجّل دخول أول" };
-  const ref = doc(db, "users", user.uid), today = N.dayKey();
   try {
-    const r = await runTransaction(db, async tx => {
-      const s = await tx.get(ref); const d = s.exists() ? s.data() : {};
-      const before = N.addPoints(d.points || 0, 0, 0);
-      let pu = Math.max(0, Math.min(N.PU_MAX, Math.floor(+d.powerups || 0))), puDay = d.puDay || "", points = before;
-      if (puDay !== today) puDay = today;                         // today's free one
-      else if (pu > 0) pu--;                                     // a saved one
-      else if (before >= N.PU_PRICE) points = before - N.PU_PRICE; // buy one now and use it
-      else throw { ar: "ما عندك نقاط كفاية (بدّك " + N.PU_PRICE + ")" };
-      tx.set(ref, { ...(points !== before ? profileWrite(d, points, before) : {}), powerups: pu, puDay, updatedAt: serverTimestamp() }, MERGE);
-      return { points, pu, puDay };
-    });
-    profile.powerups = r.pu; profile.puDay = r.puDay; profileFromPoints(r.points);
+    const r = await ptsPost({ op: "5050", mode: "use" });
+    applyPoints(r);
     return { ok: true, left: N.puAvail(profile) };
   } catch (e) { if (!e || !e.ar) console.warn("nursin: 50/50", e && e.code); return { ok: false, msg: e && e.ar }; }
 }
 async function buy5050() {
-  const ref = doc(db, "users", user.uid);
-  const r = await runTransaction(db, async tx => {
-    const s = await tx.get(ref); const d = s.exists() ? s.data() : {};
-    const before = N.addPoints(d.points || 0, 0, 0), pu = Math.max(0, Math.floor(+d.powerups || 0));
-    if (before < N.PU_PRICE) throw { ar: "ما عندك نقاط كفاية (بدّك " + N.PU_PRICE + ")." };
-    if (pu >= N.PU_MAX) throw { ar: "معك " + N.PU_MAX + " (هيدا الحد الأقصى)." };
-    const points = before - N.PU_PRICE;
-    tx.set(ref, { ...profileWrite(d, points, before), powerups: pu + 1 }, MERGE);
-    return { points, pu: pu + 1 };
-  });
-  profile.powerups = r.pu; profileFromPoints(r.points);
-  return r;
+  const r = await ptsPost({ op: "5050", mode: "buy" });
+  applyPoints(r);
+  return { ok: true, points: r.points, pu: r.powerups };
 }
 N.use5050 = use5050;
 
 /* ---------- challenges «تحدّي» ---------- */
 // challenges/{id} = {from, to, fromName, toName, seed, qids[10], fromScore, toScore, fromBonus, toBonus, createdAt}
+// scores and the +10 winner bonus are written by the worker (/points challenge), write-once, with the points
 const roleOf = c => (c.from === user.uid ? "from" : "to");
 const other = r => (r === "from" ? "to" : "from");
-// Save my score once (if given) and, when both have played and I won, add my winner bonus (+10) once.
 async function settleChallenge(id, myScore) {
-  const cref = doc(db, "challenges", id), uref = doc(db, "users", user.uid);
-  return runTransaction(db, async tx => {
-    const cs = await tx.get(cref);
-    if (!cs.exists()) throw { ar: "هالتحدّي مش موجود." };
-    const c = cs.data(), me = roleOf(c), op = other(me);
-    const us = await tx.get(uref);
-    const ud = us.exists() ? us.data() : {};
-    const upd = {};
-    let saved = false;
-    let mine = c[me + "Score"];
-    if (myScore != null && mine == null) { mine = upd[me + "Score"] = myScore; saved = true; }
-    const theirs = c[op + "Score"];
-    const w = N.winner(me === "from" ? mine : theirs, me === "from" ? theirs : mine);
-    let bonus = 0, points = N.addPoints(ud.points || 0, 0, 0);
-    if (w === me && !c[me + "Bonus"]) { upd[me + "Bonus"] = true; bonus = N.BONUS; const before = points; points = N.addPoints(points + N.BONUS, 0, 0); tx.set(uref, profileWrite(ud, points, before), MERGE); }
-    if (Object.keys(upd).length) tx.update(cref, upd);
-    return { c: { ...c, ...upd, id }, me, saved, mine, theirs, w, bonus, points };
-  });
+  const body = { op: "challenge", id };
+  if (myScore != null) body.score = myScore | 0;
+  const r = await ptsPost(body);
+  applyPoints(r);
+  return r;
+}
+async function livePay(rid) {
+  const r = await ptsPost({ op: "live", rid });
+  applyPoints(r);
+  return r;
 }
 function chalShare(id, fromName) {
   return "https://wa.me/?text=" + encodeURIComponent("⚔️ تحدّيتك على nursin! ١٠ أسئلة تمريض، شوف إذا بتغلبني 😏\nhttps://nursin.store/quiz.html?challenge=" + id);
@@ -258,11 +267,10 @@ N.flush = async function () {
     if (q.bonus != null) {                                          // ⏱️ / 🎮 bonus points (assets/study.js, assets/games.js)
       const out = q.el || el;
       try {
-        const r = await award(q);
-        profileFromPoints(r.points); if (profile) { profile.weekKey = r.weekKey; profile.weekPoints = r.week; N.setMe(profile); }
+        const r = await bonus(q.kind || "game", q.bonus | 0);
         const g = N.progress(r.points), up = N.level(r.points) > N.level(r.before);
         html = '<span class="qnet">⭐ <b>+' + (r.points - r.before) + "</b> نقطة" + (q.why ? " (" + esc(q.why) + ")" : "") + "</span><br>صار معك <b>" + r.points + "</b> نقطة · هالأسبوع <b>" + (r.week | 0) + "</b>" + (up ? " · 🆙 <b>طلعت عالليفل " + g.level + "!</b>" : "");
-      } catch (e) { console.warn("nursin: bonus", e && e.code); html = "⚠️ ما قدرنا نزيد النقاط هلّق (الإنترنت؟)."; }
+      } catch (e) { console.warn("nursin: bonus", e && e.code); html = e && e.ar ? "⚠️ " + e.ar : "⚠️ ما قدرنا نزيد النقاط هلّق (الإنترنت؟)."; }
       const act = await logActivity(q.n | 0, null, q.badges || [], true);
       if (act) html += act.html;
       if (out) out.innerHTML = html;
@@ -271,20 +279,18 @@ N.flush = async function () {
     }
     try {
       const r = await award(q);
-      profileFromPoints(r.points); if (profile) { profile.weekKey = r.weekKey; profile.weekPoints = r.week; }
       const g = N.progress(r.points), up = N.level(r.points) > N.level(r.before), net = r.points - r.before;
       html = '<span class="qnet">✅ ' + q.score + " صح <b>+" + q.score * N.RIGHT + "</b> · ❌ " + q.wrong + ' غلط <b dir="ltr">−' + q.wrong * N.WRONG + "</b> = <b class=\"" + (net < 0 ? "neg" : "pos") + '" dir="ltr">' + (net > 0 ? "+" : net < 0 ? "−" : "") + Math.abs(net) + "</b> نقطة</span>" +
         (r.points === 0 && net === 0 && q.wrong ? ' <small>(النقاط ما بتنزل تحت الصفر)</small>' : "") + "<br>صار معك <b>" + r.points + "</b> نقطة · " + (up ? "🆙 <b>طلعت عالليفل " + g.level + "!</b>" : "ليفل " + g.level + " · باقي " + g.left + " لليفل " + (g.level + 1));
       if (q.exam) html += '<span class="qch">📅 انحفظت نتيجة الامتحان: <b dir="ltr">' + q.score + "/" + q.total + "</b> · هالشهر صار معك <b>" + (r.month | 0) + '</b> نقطة. <a href="exams.html#top">الأوائل ←</a></span>';
     } catch (e) {
       if (!e || !e.ar) console.warn("nursin: points", e && e.code);
-      if (q.exam && !(e && e.ar) && !denied(e)) { try { localStorage.setItem("nursin_exam_retry", JSON.stringify({ ...q, day: N.dayKey() })); } catch (x) {} }
-      html = e && e.ar ? "⚠️ " + e.ar : q.exam && e && e.code === "permission-denied" ? "⚠️ ما قدرنا نسجّل الامتحان هلّق (الامتحانات بعدها عم تتجهّز 🛠️)، فالنقاط ما انحسبت." : "⚠️ ما قدرنا نزيد النقاط هلّق (الإنترنت؟). جرّب كويز تاني بعد شوي.";
+      if (q.exam && e && e.net) { try { localStorage.setItem("nursin_exam_retry", JSON.stringify({ ...q, day: N.dayKey() })); } catch (x) {} }
+      html = e && e.ar ? "⚠️ " + e.ar : "⚠️ ما قدرنا نزيد النقاط هلّق (الإنترنت؟). جرّب كويز تاني بعد شوي.";
     }
     if (q.challenge) {
       try {
         const r = await settleChallenge(q.challenge, q.score);
-        profileFromPoints(r.points);
         const oname = r.c[other(r.me) + "Name"];
         html += '<span class="qch">' + (r.saved || r.w ? resultLine(r, oname) : "⚔️ هالتحدّي كنت لعبتو من قبل، نتيجتك الأولى هيي المحسوبة.") +
           (r.w == null && r.me === "from" ? '<br><a class="btn wa" target="_blank" rel="noopener" href="' + chalShare(r.c.id) + '">🟢 قلّو عالواتساب</a>' : "") + "</span>";
@@ -325,17 +331,80 @@ async function loadBoard() {
   list.sort((a, b) => (b.points | 0) - (a.points | 0) || (a.me ? -1 : b.me ? 1 : 0));
   return list;
 }
+/* 🔒 v25: friendship is mutual — «زيد صاحب» sends a request (users/{fid}/friendReqs/{me}); the other side accepts
+   (both users/{a}/friends/{b} + users/{b}/friends/{a} written together), so nobody can add someone without consent. */
+async function targetInfo(fid) {
+  try {
+    const f = await getDoc(doc(db, "users", fid));
+    return f.exists() ? { name: N.cleanName(f.data().name), photo: String(f.data().photo || "").slice(0, 500) } : { name: "طالب", photo: "" };
+  } catch (e) { return { name: "طالب", photo: "" }; }
+}
+async function requestFriend(fid) {
+  if (!user || !profile) throw { ar: "سجّل دخول أول." };
+  if (!fid || fid === user.uid) throw { ar: "هيدا كودك إنت 😅" };
+  const t = await targetInfo(fid);
+  const own = await getDoc(doc(db, "users", user.uid, "friends", fid)).catch(() => null);
+  if (own && own.exists()) return { uid: fid, name: t.name, photo: t.photo, status: "already" };
+  const inc = await getDoc(doc(db, "users", user.uid, "friendReqs", fid)).catch(() => null);
+  if (inc && inc.exists()) { await acceptFriend(fid, t); return { uid: fid, name: t.name, photo: t.photo, status: "accepted" }; }
+  try {
+    await setDoc(doc(db, "users", fid, "friendReqs", user.uid), { from: user.uid, at: serverTimestamp() });
+  } catch (e) {
+    if (e && e.code === "permission-denied") {
+      const chk = await getDoc(doc(db, "users", user.uid, "friends", fid)).catch(() => null);
+      if (chk && chk.exists()) return { uid: fid, name: t.name, photo: t.photo, status: "already" };
+      const inc2 = await getDoc(doc(db, "users", user.uid, "friendReqs", fid)).catch(() => null);
+      if (inc2 && inc2.exists()) { await acceptFriend(fid, t); return { uid: fid, name: t.name, photo: t.photo, status: "accepted" }; }
+      throw { ar: "ما قدرنا نبعت طلب الصداقة هلّق. تأكّد من الكود وجرّب بعد شوي." };
+    }
+    throw e;
+  }
+  return { uid: fid, name: t.name, photo: t.photo, status: "requested" };
+}
+async function acceptFriend(fromUid, info) {
+  if (!user || !profile) throw { ar: "سجّل دخول أول." };
+  if (!fromUid || fromUid === user.uid) throw { ar: "ما زبط." };
+  const me = user.uid, t = info || await targetInfo(fromUid);
+  const batch = writeBatch(db);
+  batch.set(doc(db, "users", me, "friends", fromUid), { since: serverTimestamp() });
+  batch.set(doc(db, "users", fromUid, "friends", me), { since: serverTimestamp() });
+  batch.delete(doc(db, "users", me, "friendReqs", fromUid));
+  await batch.commit();
+  return { uid: fromUid, name: t.name, photo: t.photo, status: "accepted" };
+}
+async function declineFriend(fromUid) {
+  if (!user || !fromUid) return;
+  await deleteDoc(doc(db, "users", user.uid, "friendReqs", fromUid));
+}
+async function cancelFriendReq(toUid) {
+  if (!user || !toUid) return;
+  await deleteDoc(doc(db, "users", toUid, "friendReqs", user.uid));
+}
+async function loadRequests() {
+  if (!user) return [];
+  try {
+    const s = await getDocs(query(collection(db, "users", user.uid, "friendReqs"), limit(30)));
+    const docs = s.docs.slice(0, 30);
+    const infos = await Promise.all(docs.map(d => targetInfo(d.id)));
+    return docs.map((d, i) => ({ uid: d.id, at: d.data().at || null, ...infos[i] }));
+  } catch (e) { console.warn("nursin: friend requests", e && e.code); return []; }
+}
 async function addFriend(raw) {
   const code = N.normCode(raw);
   if (code.length !== 6) throw { ar: "الكود لازم يكون ٦ أحرف وأرقام." };
   if (code === profile.friendCode) throw { ar: "هيدا كودك إنت 😅 حط كود صاحبك." };
   const c = await getDoc(doc(db, "friendCodes", code));
-  if (!c.exists()) throw { ar: "ما لقينا حدا بهالكود. تأكّد منو وجرّب مرّة تانية." };
+  if (!c.exists() || !c.data().uid) throw { ar: "ما لقينا حدا بهالكود. تأكّد منو وجرّب مرّة تانية." };
   const fid = c.data().uid;
   if (fid === user.uid) throw { ar: "هيدا كودك إنت 😅" };
-  const f = await getDoc(doc(db, "users", fid));
-  await setDoc(doc(db, "users", user.uid, "friends", fid), { since: serverTimestamp() });
-  return f.exists() ? f.data().name : "";
+  return await requestFriend(fid);
+}
+async function removeFriend(fid) {
+  if (!user || !fid) return;
+  const batch = writeBatch(db);
+  batch.delete(doc(db, "users", user.uid, "friends", fid));
+  batch.delete(doc(db, "users", fid, "friends", user.uid));
+  await batch.commit();
 }
 
 /* ---------- friends.html UI ---------- */
@@ -441,10 +510,11 @@ async function renderIn() {
     '<div class="qcard"><h2>🔑 كود الصداقة تبعك</h2><p class="fcode" dir="ltr">' + esc(profile.friendCode) + "</p>" +
     '<p class="fbtns"><button class="btn" id="fcopy" type="button">📋 نسخ الكود</button> <a class="btn wa" id="fwa" target="_blank" rel="noopener" href="https://wa.me/?text=' + encodeURIComponent(share) + '">🟢 ابعتو عالواتساب</a></p></div>' +
     '<div class="qcard"><h2>➕ زيد صاحب</h2><form id="fadd" class="fadd" autocomplete="off"><input id="fcodein" dir="ltr" maxlength="7" inputmode="text" autocapitalize="characters" spellcheck="false" placeholder="مثلاً K7Q2MX" aria-label="كود صاحبك"><button class="btn pri" type="submit">زيد</button></form><p id="faddmsg" class="small" aria-live="polite"></p></div>' +
+    '<div class="qcard" id="freqc" hidden><h2>📨 طلبات الصداقة</h2><ul class="chl" id="freq"></ul></div>' +
     '<p class="fbtns"><a class="btn pri" href="chat.html">💬 تعالوا نتناقش (غرفة الجميع)</a> <a class="btn" href="chat.html?new">➕ مجموعة جديدة</a></p>' +
     '<div id="fpush"></div>' +
     '<div class="qcard"><h2>🏅 ترتيب أصحابي</h2><ol id="fboard" class="lb"><li class="small">⏳ …</li></ol></div>' +
-    '<div class="qcard" id="fmatesc" hidden><h2>🏫 زملاء الصف</h2><p class="small">كل حدا بصفّك صار من أصحابك تلقائياً: بالترتيب، بالمحادثات وبـ«🏆 تحدي الأسبوع» — بلا طلب صداقة.</p><ol id="fmates" class="lb"></ol></div>' +
+    '<div class="qcard" id="fmatesc" hidden><h2>🏫 زملاء الصف</h2><p class="small">زملاء صفّك بيطلعوا معك بالترتيب وبـ«🏆 تحدي الأسبوع» تلقائياً. للحكي الخاص والتحدّي ابعتلن طلب صداقة.</p><ol id="fmates" class="lb"></ol></div>' +
     '<div class="qcard" id="livein"><h2>🔴 تحدّي لايف</h2><ul class="chl" id="liveinl"><li class="small">⏳ …</li></ul><p class="small">كبس «🔴 لايف» حد صاحبك، أو <a href="live.html">اعمل غرفة وابعت الرابط</a>. الكويز بيبلّش بس تكونوا التنين أونلاين وجاهزين.</p></div>' +
     '<div class="qcard" id="chin"><h2>⚔️ تحدّيات إلك</h2><ul class="chl" id="chinl"><li class="small">⏳ …</li></ul></div>' +
     '<div class="qcard" id="chout"><h2>🎯 تحدّياتي</h2><ul class="chl" id="choutl"><li class="small">⏳ …</li></ul><p class="small">كبس «⚔️ تحدّى» حد أي صاحب بالترتيب: بتلعبو نفس الـ ١٠ أسئلة كل واحد بوقتو، ويلي بيجيب أكتر بياخد <b>+10 نقاط</b>.</p></div>' +
@@ -462,8 +532,14 @@ async function renderIn() {
   inp.addEventListener("input", () => { const v = N.normCode(inp.value); if (v !== inp.value) inp.value = v; });
   const doAdd = async code => {
     msg.textContent = "⏳ …";
-    try { const name = await addFriend(code); inp.value = ""; msg.textContent = "✅ " + (name ? N.cleanName(name) + " صار" : "صار") + " من أصحابك. خلّيه يزيد كودك كمان تا يشوفك عندو."; await drawBoard(); }
-    catch (e) { if (!e.ar) console.warn("nursin: add friend", e && e.code); msg.textContent = "⚠️ " + (e.ar || "ما زبط هلّق، جرّب بعد شوي."); }
+    try {
+      const r = await addFriend(code); inp.value = "";
+      const nm = r && r.name ? N.cleanName(r.name) + " " : "";
+      msg.textContent = r.status === "requested" ? "📨 انبعت طلب صداقة لـ" + nm + "— بس يقبلو بيصير من أصحابك."
+        : r.status === "accepted" ? "✅ " + nm + "صار من أصحابك (كان بعتلك طلب صداقة)." : "✅ " + nm + "من أصحابك أصلاً.";
+      await drawBoard();
+      if (r.status === "accepted") await drawRequests();
+    } catch (e) { if (!e.ar) console.warn("nursin: add friend", e && e.code); msg.textContent = "⚠️ " + (e.ar || "ما زبط هلّق، جرّب بعد شوي."); }
   };
   document.getElementById("fadd").addEventListener("submit", e => { e.preventDefault(); doAdd(inp.value); });
   document.getElementById("fboard").addEventListener("click", async e => {
@@ -477,11 +553,21 @@ async function renderIn() {
     }
     const b = e.target.closest(".rm"); if (!b) return;
     if (!confirm("أكيد بدّك تشيلو من أصحابك؟")) return;
-    try { await deleteDoc(doc(db, "users", user.uid, "friends", b.dataset.uid)); await drawBoard(); } catch (x) { console.warn("nursin: remove friend", x && x.code); }
+    try { await removeFriend(b.dataset.uid); await drawBoard(); } catch (x) { console.warn("nursin: remove friend", x && x.code); }
+  });
+  const fe = document.getElementById("freq");
+  if (fe) fe.addEventListener("click", async e => {
+    const a = e.target.closest(".facc"), d = e.target.closest(".fdec"), b = a || d;
+    if (!b || b.disabled) return;
+    b.disabled = true;
+    try {
+      if (a) { await acceptFriend(b.dataset.uid); await drawBoard(); } else await declineFriend(b.dataset.uid);
+      await drawRequests();
+    } catch (x) { console.warn("nursin: friend request", x && x.code); b.disabled = false; }
   });
   drawMe();
   mod("live").then(m => m && m.friendsInvites(document.getElementById("liveinl"), API));
-  const [, gotBonus] = await Promise.all([drawBoard(), drawChallenges()]);
+  const [, gotBonus] = await Promise.all([drawBoard(), drawChallenges(), drawRequests()]);
   if (gotBonus) { drawMe(); await drawBoard(); }
   if (pendingAdd) {
     const c = pendingAdd; pendingAdd = "";
@@ -508,7 +594,7 @@ async function drawChallenges() {
       getDocs(query(collection(db, "challenges"), where("to", "==", user.uid), limit(30))),
       getDocs(query(collection(db, "challenges"), where("from", "==", user.uid), limit(30)))
     ]);
-    const ts = c => (c.createdAt && (c.createdAt.seconds || c.createdAt.__ts / 1000)) || 0;
+    const ts = c => typeof c.createdAt === "number" ? c.createdAt : (c.createdAt && (c.createdAt.seconds ? c.createdAt.seconds * 1000 : c.createdAt.__ts || 0)) || 0;
     const rows = async (snap) => {
       const list = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((x, y) => ts(y) - ts(x)).slice(0, 12);
       const out = [];
@@ -533,6 +619,13 @@ async function drawChallenges() {
   }
   return gotBonus;
 }
+async function drawRequests() {
+  const box = document.getElementById("freqc"), ul = document.getElementById("freq"); if (!box || !ul) return false;
+  const list = await loadRequests();
+  box.hidden = !list.length;
+  ul.innerHTML = list.map(r => '<li class="chr"><b><bdi>' + esc(N.cleanName(r.name)) + '</bdi></b> <button class="btn pri sm facc" type="button" data-uid="' + esc(r.uid) + '">✅ قبول</button> <button class="btn sm fdec" type="button" data-uid="' + esc(r.uid) + '">✕ رفض</button></li>').join("");
+  return list.length > 0;
+}
 async function drawBoard() {
   const ol = document.getElementById("fboard"); if (!ol) return;
   try {
@@ -556,8 +649,9 @@ const API = {
   fs: { doc, getDoc, setDoc, addDoc, updateDoc, deleteDoc, collection, getDocs, query, where, orderBy, limit, onSnapshot, runTransaction, serverTimestamp, increment, writeBatch },
   get user() { return user; }, get profile() { return profile; },
   signIn, errText, signInCard, signInWithToken: tok => signInWithCustomToken(auth, tok),   // 🔑 29i رمز دخول (assets/codein.js)
-  profileWrite, setNick, profileFromPoints, logActivity, loadFriends: async () => (await loadBoard()).filter(p => !p.me), board: () => loadBoard(), mod,
+  setNick, profileFromPoints, logActivity, loadFriends: async () => (await loadBoard()).filter(p => !p.me), board: () => loadBoard(), mod,
   addFriend: raw => addFriend(raw),         // 🏫 classmates «➕ أضف صديق» (classes.js)
+  requestFriend, acceptFriend, declineFriend, cancelFriendReq, loadRequests, removeFriend, bonus, livePay,
   pdot, scopeIds                            // 🟢 online dots (classes.js, chat.js) + presence scope (presence.js)
 };
 window.NursinFB = API;

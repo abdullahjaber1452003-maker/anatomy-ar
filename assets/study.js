@@ -63,7 +63,7 @@
     put(K, o);
     var line = nb.map(function (id) { return "🏅 وسام جديد: <b>" + esc(badgeName(id)) + "</b>"; }).join("<br>");
     if (signed() && N().queue) {
-      N().queue.push({ bonus: bonus | 0, why: why || "", badges: nb, el: el || null, n: 0 });
+      N().queue.push({ bonus: bonus | 0, kind: kind, why: why || "", badges: nb, el: el || null, n: 0 });
       if (N().flush) N().flush();
     } else if (el && bonus) el.innerHTML = '🏆 <a href="friends.html">سجّل دخول بغوغل</a> تا تنحسبلك النقاط (+' + bonus + ').';
     if (line) toast(line + ' <a href="friends.html#badges">أوسمتي ←</a>', 6000);

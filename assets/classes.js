@@ -518,19 +518,27 @@ function drawRank() {
   $("#crank").innerHTML = r.length ? r.map((e, i) => row(["🥇", "🥈", "🥉"][i] || i + 1, byUid[e.uid] || e, '<b dir="ltr">' + e.pct + "%</b> معدّل · " + e.weeks + (e.weeks === 1 ? " امتحان" : " امتحانات"), e.uid === me)).join("")
     : '<li class="small fempty">الترتيب بيطلع بعد أوّل امتحان.</li>';
 }
-// 👥 classmates: each one's friend code + «➕ أضف صديق» (Oct 27 1:56 PM) — the same add-by-code as أصحابي (users/{me}/friends)
-function mateCode(uid, me) { const p = C.prof[uid], fc = p && p.friendCode; return fc ? ' <span class="cfc">🔑 <b dir="ltr">' + esc(fc) + "</b></span>" : (uid === me ? "" : ""); }
+// 👥 classmates: «➕ أضف صديق» sends a mutual friend request (rules v25; codes are private now — no friendCode on profiles)
+function mateCode(uid, me) { return ""; }
 function mateAdd(uid) {
   // 🏫 Oct 27 3:54 PM: classmates are friends automatically (fb.js loadBoard = friends ∪ class members) → no «➕ أضف صديق» between classmates
   if (C.member) return '<span class="cfok small">🏫 صاحبك تلقائياً</span>';
-  const p = C.prof[uid]; if (!p || !p.friendCode || !A.addFriend) return "";
+  const p = C.prof[uid]; if (!p || !A.requestFriend) return "";
   if (C.friends && C.friends.has(uid)) return '<span class="cfok small">✅ صاحبك</span>';
-  return '<button class="btn sm cfadd" type="button" data-uid="' + esc(uid) + '" data-code="' + esc(p.friendCode) + '">➕ أضف صديق</button>';
+  return '<button class="btn sm cfadd" type="button" data-uid="' + esc(uid) + '">➕ أضف صديق</button>';
 }
 async function addMate(b) {
-  b.disabled = true; const msg = $("#cmmsg");
-  try { await A.addFriend(b.dataset.code); (C.friends || (C.friends = new Set())).add(b.dataset.uid); b.outerHTML = '<span class="cfok small">✅ صرتو أصحاب</span>'; if (msg) msg.textContent = "✅ انضاف لأصحابك. فيكن تحكو وتتحدّو من صفحة أصحابي."; }
-  catch (e) { b.disabled = false; if (msg) msg.textContent = (e && e.ar) || "⚠️ ما زبط هلّق، جرّب كمان شوي."; }
+  b.disabled = true; const msg = $("#cmmsg"), uid = b.dataset.uid;
+  try {
+    const r = await A.requestFriend(uid);
+    if (r && r.status === "requested") {
+      b.disabled = false; b.outerHTML = '<span class="cfok small">📨 طلب انبعت</span>';
+      if (msg) msg.textContent = "📨 انبعت طلب صداقة لـ" + esc(N.cleanName(r.name)) + ". بس يقبلو بيصير من أصحابك.";
+      return;
+    }
+    (C.friends || (C.friends = new Set())).add(uid); b.outerHTML = '<span class="cfok small">✅ صرتو أصحاب</span>';
+    if (msg) msg.textContent = "✅ انضاف لأصحابك. فيكن تحكو وتتحدّو من صفحة أصحابي.";
+  } catch (e) { b.disabled = false; if (msg) msg.textContent = (e && e.ar) || "⚠️ ما زبط هلّق، جرّب كمان شوي."; }
 }
 // 💬 the class group chat follows the class (assets/chat.js classJoin / classLeave; rules v11 — quiet until he publishes them)
 async function chatMod() { try { return A.mod ? await A.mod("chat") : null; } catch (e) { return null; } }
