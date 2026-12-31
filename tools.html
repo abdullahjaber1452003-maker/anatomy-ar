@@ -4,12 +4,12 @@
 <link rel="preload" href="assets/fonts/cairo-ar.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/cairo-lat.woff2" as="font" type="font/woff2" crossorigin>
 <meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self' https:; script-src 'self' 'unsafe-inline' https://pagead2.googlesyndication.com https://*.googlesyndication.com https://www.googletagmanager.com https://www.google-analytics.com https://www.gstatic.com https://www.google.com https://*.google.com https://apis.google.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.firebaseio.com wss://*.firebaseio.com https://*.googleapis.com https://*.gstatic.com https://*.firebaseapp.com https://accounts.google.com https://summer-forest-fd40.abdullahjaber1452003.workers.dev https://pagead2.googlesyndication.com https://*.googlesyndication.com https://www.google-analytics.com https://www.googletagmanager.com https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com; frame-src 'self' https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://www.google.com https://*.google.com https://*.firebaseapp.com https://accounts.google.com https://*.googlesyndication.com; object-src 'none'; base-uri 'self'; form-action 'self';"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>أدوات التعلّم التفاعلي — Nursin</title>
-<meta name="description" content="كل أدوات التعلّم التفاعلي بمكان واحد: شرح معمّق، خرائط ذهنية، بطاقات، ألعاب، محطة التمريض وأكتر.">
+<title>أدوات التعلّم وحاسبات التمريض (جرعة · gtt/min · GCS) — Nursin</title>
+<meta name="description" content="أدوات التعلّم التفاعلي + حاسبات التمريض المجانية: حساب الجرعة، الجرعة حسب الوزن، تسريب gtt/min وmL/h، ومقياس غلاسكو للوعي GCS — مع شرح معمّق وخرائط ذهنية وألعاب.">
 <link rel="canonical" href="https://nursin.store/tools.html">
 <meta property="og:type" content="website">
 <meta property="og:title" content="أدوات التعلّم التفاعلي — Nursin">
-<meta property="og:description" content="كل أدوات التعلّم التفاعلي بمكان واحد.">
+<meta property="og:description" content="أدوات التعلّم التفاعلي + حاسبات التمريض المجانية: جرعة، gtt/min، GCS.">
 <meta property="og:url" content="https://nursin.store/tools.html">
 <meta property="og:image" content="https://nursin.store/og.jpg">
 <meta property="og:locale" content="ar_AR">
@@ -40,7 +40,7 @@
 <link rel="stylesheet" href="assets/tour.css?v=20261221a">
 <link rel="stylesheet" href="assets/refresh.css?v=20261221a">
 
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"أدوات التعلّم التفاعلي — Nursin","url":"https://nursin.store/tools.html","description":"كل أدوات التعلّم التفاعلي بمكان واحد: شرح معمّق، خرائط ذهنية، بطاقات، ألعاب، محطة التمريض وأكتر.","inLanguage":"ar","isPartOf":{"@type":"WebSite","name":"Nursin","url":"https://nursin.store/"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"أدوات التعلّم وحاسبات التمريض — Nursin","url":"https://nursin.store/tools.html","description":"أدوات التعلّم التفاعلي + حاسبات التمريض المجانية: حساب الجرعة، الجرعة حسب الوزن، تسريب gtt/min وmL/h، ومقياس غلاسكو للوعي GCS — مع شرح معمّق وخرائط ذهنية وألعاب.","inLanguage":"ar","isPartOf":{"@type":"WebSite","name":"Nursin","url":"https://nursin.store/"}}</script>
 </head>
 <body class="ui">
 <script src="assets/splash.js?v=20261221a"></script>
@@ -57,6 +57,54 @@
 <nav class="crumbs"><a href="index.html">الرئيسية</a> › <span>أدوات التعلّم</span></nav>
 <h1>🧩 أدوات التعلّم التفاعلي</h1>
 <section id="tlapp" aria-live="polite"></section>
+<section id="calc" class="qcard" aria-labelledby="calch">
+<style>
+#calc{padding:14px}#calc h2{margin:0 0 6px}#calc .calcgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:10px}
+#calc .calccard{border:1.5px solid rgba(15,118,110,.28);border-radius:16px;padding:12px;background:rgba(15,118,110,.04)}
+#calc .calccard h3{margin:0 0 8px;font-size:16px}#calc label{display:block;font-size:13px;font-weight:800;margin:6px 0 2px}
+#calc input,#calc select{width:100%;box-sizing:border-box;padding:8px 10px;border-radius:10px;border:1.5px solid rgba(127,127,127,.35);font:inherit;background:var(--card,#fff);color:inherit}
+#calc .calcres{margin:10px 0 0;padding:9px 11px;border-radius:10px;background:rgba(15,118,110,.1);font-weight:800;font-size:14px;line-height:1.7}
+#calc .calcwarn{background:rgba(220,38,38,.12);color:#b91c1c}#calc .formula{font-size:12.5px;opacity:.85;margin:6px 0 0}
+html[data-theme="night"] #calc .calccard{background:rgba(255,255,255,.04)}html[data-theme="night"] #calc .calcwarn{color:#fca5a5}
+</style>
+<h2 id="calch">🧮 حاسبات التمريض المجانية</h2>
+<p class="small">أدخل الأرقام وبتطلع النتيجة فوراً — حسابات تعليمية مساعدة، وراجع دايماً الوصفة ودليل المستشفى.</p>
+<div class="calcgrid">
+ <div class="calccard" id="calcdose"><h3>💊 حساب الجرعة</h3>
+  <label for="cd-dose">الجرعة الموصوفة (mg)</label><input id="cd-dose" type="number" inputmode="decimal" min="0" step="any" placeholder="مثال: 500">
+  <label for="cd-conc">تركيز الدواء (mg/mL)</label><input id="cd-conc" type="number" inputmode="decimal" min="0" step="any" placeholder="مثال: 250">
+  <p class="formula">الحجم (mL) = الجرعة (mg) ÷ التركيز (mg/mL)</p>
+  <p class="calcres" id="cd-dose-out" aria-live="polite">—</p>
+ </div>
+ <div class="calccard" id="calcwt"><h3>⚖️ الجرعة حسب الوزن</h3>
+  <label for="cw-wt">وزن المريض (kg)</label><input id="cw-wt" type="number" inputmode="decimal" min="0" step="any" placeholder="مثال: 70">
+  <label for="cw-perkg">الجرعة (mg/kg)</label><input id="cw-perkg" type="number" inputmode="decimal" min="0" step="any" placeholder="مثال: 15">
+  <label for="cw-conc">التركيز (mg/mL) — اختياري</label><input id="cw-conc" type="number" inputmode="decimal" min="0" step="any" placeholder="مثال: 100">
+  <p class="formula">الجرعة الكلية (mg) = الوزن × الجرعة/كغ · الحجم (mL) = الكلية ÷ التركيز</p>
+  <p class="calcres" id="cw-out" aria-live="polite">—</p>
+ </div>
+ <div class="calccard" id="calcflow"><h3>💧 تسريب gtt/min و mL/h</h3>
+  <label for="cf-vol">حجم السيروم (mL)</label><input id="cf-vol" type="number" inputmode="decimal" min="0" step="any" placeholder="مثال: 500">
+  <label for="cf-factor">معامل التنقيط (gtt/mL)</label>
+  <select id="cf-factor"><option value="15">15 (macrogouttes)</option><option value="20">20 (macrogouttes)</option><option value="60">60 (microgouttes / pédiatrie)</option></select>
+  <label for="cf-time">الزمن</label>
+  <div style="display:flex;gap:8px"><input id="cf-time" type="number" inputmode="decimal" min="0" step="any" placeholder="مثال: 8"><select id="cf-unit" style="max-width:120px"><option value="h">ساعة</option><option value="min">دقيقة</option></select></div>
+  <p class="formula">gtt/min = (الحجم × معامل التنقيط) ÷ الزمن بالدقائق · mL/h = الحجم ÷ الزمن بالساعات</p>
+  <p class="calcres" id="cf-out" aria-live="polite">—</p>
+ </div>
+ <div class="calccard" id="calcgcs"><h3>🧠 مقياس غلاسكو للوعي (GCS)</h3>
+  <label for="cg-e">فتح العينين (E)</label>
+  <select id="cg-e"><option value="0">— اختار —</option><option value="4">4 · تلقائي</option><option value="3">3 · عند النداء</option><option value="2">2 · عند الألم</option><option value="1">1 · لا يفتح</option></select>
+  <label for="cg-v">الاستجابة الكلامية (V)</label>
+  <select id="cg-v"><option value="0">— اختار —</option><option value="5">5 · واعي ومتوجّه</option><option value="4">4 · مشوّش</option><option value="3">3 · كلمات غير مناسبة</option><option value="2">2 · أصوات غير مفهومة</option><option value="1">1 · لا استجابة</option></select>
+  <label for="cg-m">الاستجابة الحركية (M)</label>
+  <select id="cg-m"><option value="0">— اختار —</option><option value="6">6 · يطيع الأوامر</option><option value="5">5 · يوجّه نحو الألم</option><option value="4">4 · يسحب بعيداً</option><option value="3">3 · انثناء غير طبيعي</option><option value="2">2 · بسط غير طبيعي</option><option value="1">1 · لا استجابة</option></select>
+  <p class="formula">GCS = E (4) + V (5) + M (6) من 3 إلى 15 · ≤ 8 يعني حماية مجرى الهواء</p>
+  <p class="calcres" id="cg-out" aria-live="polite">—</p>
+ </div>
+</div>
+</section>
+
 <div class="ad-slot" aria-hidden="true"><!-- AdSense ad slot (Auto ads active via head script) --></div>
 </main>
 <footer class="foot">
@@ -67,9 +115,10 @@
  </div>
 </footer>
 <script src="assets/app.js?v=20261222a" defer></script><script src="assets/pwa.js?v=20261221a" defer></script><script src="assets/lessons.js?v=20261221a" defer></script><script src="assets/hifz.js?v=20261221a" defer></script><script src="assets/cover.js?v=20261221a" defer></script><script src="assets/notes.js?v=20261221a" defer></script><script src="assets/highlight.js?v=20261221a" defer></script><script src="assets/name.js?v=20261221a" defer></script><script src="assets/account.js?v=20261230h" defer></script><script src="assets/osman.js?v=20261221a" defer></script><script src="assets/ask.js?v=20261221a" defer></script>
-<script src="assets/ui.js?v=20261230g" defer></script><script src="assets/discuss.js?v=20261230f" defer></script><script src="assets/qvary.js?v=20261221a" defer></script><script src="assets/revsched.js?v=20261221a" defer></script><script src="assets/extra.js?v=20261230f" defer></script><script src="assets/wrongx.js?v=20261230f" defer></script><script src="assets/ready.js?v=20261221a" defer></script><script src="assets/nav.js?v=20261229b" defer></script><script src="assets/goals.js?v=20261221a" defer></script><script src="assets/announce.js?v=20261221a" defer></script><script src="assets/whatsnew-data.js?v=20261221a" defer></script><script src="assets/tour.js?v=20261221a" defer></script><script src="assets/whatsnew.js?v=20261221a" defer></script>
+<script src="assets/ui.js?v=20261230j" defer></script><script src="assets/discuss.js?v=20261230f" defer></script><script src="assets/qvary.js?v=20261221a" defer></script><script src="assets/revsched.js?v=20261221a" defer></script><script src="assets/extra.js?v=20261230f" defer></script><script src="assets/wrongx.js?v=20261230f" defer></script><script src="assets/ready.js?v=20261221a" defer></script><script src="assets/nav.js?v=20261229b" defer></script><script src="assets/goals.js?v=20261221a" defer></script><script src="assets/announce.js?v=20261221a" defer></script><script src="assets/whatsnew-data.js?v=20261221a" defer></script><script src="assets/tour.js?v=20261221a" defer></script><script src="assets/whatsnew.js?v=20261221a" defer></script>
 <script defer src="assets/perf.js?v=20261221a"></script>
 <script src="assets/tools.js?v=20261222b" defer></script>
 <script src="assets/seasons.js?v=20261227a" defer></script>
+<script src="assets/calc.js?v=20261230j" defer></script>
 </body>
 </html>

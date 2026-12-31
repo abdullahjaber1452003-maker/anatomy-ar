@@ -3011,7 +3011,7 @@ test('👆 edge swipe back on inner pages (RTL right edge), not on home / 3D / g
 
 test('🫧 Liquid Glass on EVERY page (Oct 31 2026 6:45 AM «هيدا الشي يتم على الكل»): shared assets/ui.css + assets/ui.js, glass header + floating nav, no page lost', () => {
   const pages = fs.readdirSync(SITE).filter(f => f.endsWith('.html')).sort();
-  assert.strictEqual(pages.length, 55, 'no page lost: ' + pages.join(' '));   // 37 → 52: + calls, comics, deep, endo, exam-prep, level, lt-exams, photo-lesson, plan, podcast, study-buddy, tools, hemato, exam-prep etc.
+  assert.strictEqual(pages.length, 65, 'no page lost: ' + pages.join(' '));   // 37 → 52: + calls, comics, deep, endo, exam-prep, level, lt-exams, photo-lesson, plan, podcast, study-buddy, tools, hemato, exam-prep etc.
      // Nov 1 2026: + midterm.html (🎯 امتحان الفصل) + suggest.html (🛠️ صندوق الاقتراحات) + homework.html (📌 الوظائف)
      // Dec 29 2026: + the three hubs of the 5-tab bar: materials.html · train.html · social.html
   const { ctx, run } = homeCtx(); run('assets/ui.js'); const U = ctx.NursinUI;
@@ -3319,7 +3319,7 @@ test('✏️ «غيّر اسمك» (Oct 31 2026): name.js on every page, 2–20 
   assert.ok(read('assets/classes.js').includes('ownerNow(members, cls)'), 'class owner name from his member card');
   // entry points: «أنا» (card button + settings row) and the avatar sheet (✏️ next to the name + account row); «الكل» #name; me.html#ui-name
   const me = read('assets/me.js'); assert.ok((me.match(/data-nm-open/g) || []).length >= 2 && me.includes('"nursin:name"'), '«أنا» entry points');
-  assert.ok(/name\.js\?v=20261221a/.test(read('me.html')) && /me\.js\?v=20261229d/.test(read('me.html')), 'me.html loads it');
+  assert.ok(/name\.js\?v=20261221a/.test(read('me.html')) && /me\.js\?v=20261230j/.test(read('me.html')), 'me.html loads it');
   const ui = read('assets/ui.js');
   assert.ok(/class="hznmb" type="button" data-nm-open/.test(ui) && /href="me\.html#ui-name" data-nm-open/.test(ui), 'avatar sheet entry points');
   assert.ok(me.includes('data-nm-open') && ui.includes('case "name":') && ui.includes('|theme|name)$/'), '«أنا» settings + the #ui-name sheet');
@@ -9197,7 +9197,7 @@ test('#415 31f 📖 where he stopped (nursin_learn_v1), path steps that send him
   const lp = Ln.partOf('quality.html#q2-p3'); assert.ok(lp && lp.p === 3 && lp.s === 'quality'); assert.ok(Ln.partOf('rea.html#r1-p2').p === 2); assert.ok(Ln.partOf('quality.html#q1'));
   const pg = read('learn.html');
   assert.ok(!/adsbygoogle|ca-pub-|adsterra|class="adx|ad-slot/i.test(pg), 'no ads on learn.html');
-  assert.ok(pg.includes('<section id="ln-app"') && pg.indexOf('<script src="assets/partq-data.js?v=20261221a"') < pg.indexOf('<script src="assets/learn.js?v=20261230i"') && pg.indexOf('<script src="assets/quiz-data.js') < pg.indexOf('<script src="assets/learn.js'), 'bank + part map before learn.js');
+  assert.ok(pg.includes('<section id="ln-app"') && pg.indexOf('<script src="assets/partq-data.js?v=20261221a"') < pg.indexOf('<script src="assets/learn.js?v=20261230j"') && pg.indexOf('<script src="assets/quiz-data.js') < pg.indexOf('<script src="assets/learn.js'), 'bank + part map before learn.js');
   const lj = read('assets/learn.js'); assert.ok(lj.includes('"?embed=1&learn=1"') && lj.includes('target="_top">📄 '), 'the lesson read in a hidden frame without ads; «📄 افتح الدرس كامل»');
   assert.ok(read('assets/theme.js').includes('html.nzemb .hznav,html.nzemb .dsnudge{display:none!important}'), 'inside the sheet: no floating nav over «التالي», no 💬 nudge');
   assert.ok(read('assets/discuss.js').includes('pg === "learn.html") return;'), 'no 💬 nudge on learn.html');

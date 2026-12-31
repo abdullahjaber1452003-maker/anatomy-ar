@@ -51,6 +51,7 @@
     h += r("about.html", "ℹ️", T("من نحن", "À propos"), "") + r("privacy.html", "🔒", T("سياسة الخصوصية", "Confidentialité"), "") + r("credits.html", "📚", T("المصادر والتراخيص", "Sources et licences"), "");
     if (owner()) h += r("admin.html", "⚙️", T("لوحة الأدمن", "Administration"), "");
     el.innerHTML = h;
+    if (el && el.id === "meset") el.innerHTML += '<details class="qcard" style="margin-top:10px"><summary>🎓 ' + T("دورات LT — أسئلة + حلول", "Cours LT — questions + corrigés") + '</summary><nav class="gil">' + [["lt-course-med.html","🩺",T("دورة LT: الطبية","LT : Médical")],["lt-course-surg.html","🔪",T("دورة LT: الجراحة","LT : Chirurgie")],["lt-course-rea.html","🚑",T("دورة LT: الإنعاش","LT : Réanimation")],["lt-course-comm.html","🏘️",T("دورة LT: صحة المجتمع","LT : Santé comm.")],["lt-course-mgmt.html","🏢",T("دورة LT: الإدارة","LT : Gestion")],["lt-course-law.html","⚖️",T("دورة LT: القانون","LT : Législation")],["lt-course-geri.html","👴",T("دورة LT: الشيخوخة","LT : Gériatrie")],["lt-course-psych.html","🧠",T("دورة LT: النفسية","LT : Santé mentale")],["lt-course-2021.html","📜",T("دورة LT 2021 الرسمية","LT 2021 officiel")]].map(function (x) { return r(x[0], x[1], x[2], ""); }).join("") + r("glossary.html", "📖", T("قاموس المصطلحات", "Glossaire"), T("فرنسي ↔ عربي مع اللفظ الصوتي", "Français ↔ arabe avec audio")) + '</nav></details>';
   }
   d.addEventListener("click", function (e) {
     var t = e.target.closest ? e.target : e.target.parentElement;

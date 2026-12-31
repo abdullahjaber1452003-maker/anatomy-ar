@@ -776,6 +776,7 @@ function draw(){if(!root)return;lnCss();var needQs=[],needSeen={};function needQ
     try { r = R && R.get ? R.get() : null; } catch (e) {}
     if (hubTab === "plan" && !D.plan.length) hubTab = "mastery";
     var h = '<div class="lnhd"><div class="lnt"><small>📖 ' + T("وضع التعلّم والإتقان · PRO", "Mode apprentissage") + "</small><b>" + T("اختار الدرس يلي بدك تدرسه وتتقنه فقرة فقرة", "Choisis la leçon à maîtriser") + "</b></div></div>";
+    if (proFree()) { var fr1 = freeState(); h += '<div class="lnhub-item" style="margin-bottom:10px;border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.09)"><span><b>🎁 ' + (fr1 ? "استعملت درس الإتقان المجاني اليوم — بكرة درس جديد" : "عندك درس إتقان مجاني واحد اليوم") + '</b><small>' + T(fr1 ? "اختار أي درس وبعدو Pro بـ $4/شهر" : "افتح أي درس وادرسو فقرة فقرة مع الأسئلة — مجاناً", fr1 ? "Passe Pro pour continuer" : "Une leçon gratuite par jour") + '</small></span></div>'; }
     if (r && r.u) {
       var go = r.done && r.nx ? r.nx.u : r.u, gx = partOf(go);
       if (gx) h += '<a class="lnhub-item" href="' + esc(hrefFor(gx.href)) + '" style="margin-bottom:10px;border-color:rgba(15,118,110,.45);background:rgba(15,118,110,.07)"><span><b>▶ ' + T("كمّل من وين وقفت: ", "Continuer : ") + esc(D.lab(gx)) + '</b><small>' + esc(D.sbTxt(gx.s)) + '</small></span><span class="lnhub-pill">كمّل ←</span></a>';
@@ -938,6 +939,14 @@ function draw(){if(!root)return;lnCss();var needQs=[],needSeen={};function needQ
       });
     }
   }
+  var FRK = "nursin_learn_free_v1";
+  function freeDay() { try { return w.Nursin && w.Nursin.dayKey ? w.Nursin.dayKey() : new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Beirut", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date()); } catch (e) { return new Date(Date.now() + 2 * 36e5).toISOString().slice(0, 10); } }
+  function freeState() { var o = lsGet(FRK); return o && o.d === freeDay() && o.href ? o : null; }
+  function proFree() { return !!(w.NursinPro && w.NursinPro.canUse && w.NursinPro.canUse() === false); }
+  function freeLockHtml(x) {
+    var used = freeState();
+    return '<div class="prolockbox"><h3>🎁 درسك المجاني اليوم خلص</h3><p class="small">فتحت اليوم درس الإتقان المجاني' + (used && used.href ? ' (<b>' + esc(used.href) + '</b>)' : '') + '. رجع بكرا لدرس مجاني جديد، أو فعّل Pro بـ <b>$4 / شهر</b> وكمّل كل الدروس فقرة فقرة.</p><p style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px"><button type="button" class="btn pri" id="lnprogo">⭐ فعّل Pro ($4/شهر)</button><a class="btn" href="learn.html" target="_top">📖 رجوع للدروس</a>' + (x ? '<a class="btn" href="' + esc(x.href) + '" target="_top">📄 الدرس العادي (مجاني)</a>' : '') + '</p></div>';
+  }
   function proLockHtml(x) {
     var rAdm = !!(w.NursinPro && w.NursinPro.isRealAdmin && w.NursinPro.isRealAdmin());
     return '<div class="prolockbox"><h3>🔒 وضع التعلّم (PRO)</h3><p class="small">خلصت فترة التجربة المجانية (٣ أيام). فعّل اشتراك Pro بـ <b>$4 / شهر</b> عبر Whish Money لتكمل دراسة الدروس فقرة فقرة مع 🔒 قفل الإتقان و🧑‍🏫 بسّطلي.</p><p style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px">' +
@@ -951,7 +960,20 @@ function draw(){if(!root)return;lnCss();var needQs=[],needSeen={};function needQ
     root = d.getElementById("ln-app"); if (!root) return;
     var m = /[?&]u=([^&#]+)/.exec(w.location.search); U = m ? decodeURIComponent(m[1]) : "";
     X = U ? partOf(U) : null;
-    if (w.NursinPro && !w.NursinPro.canUse()) {
+    if (proFree()) {
+      var freeOk = false, fr0 = freeState();
+      if (!U) freeOk = true;
+      else if (!fr0) { lsSet(FRK, { d: freeDay(), href: U }); freeOk = true; }
+      else if (fr0.href === U) freeOk = true;
+      if (!freeOk) {
+        root.innerHTML = freeLockHtml(X);
+        var fpb = d.getElementById("lnprogo"); if (fpb) fpb.onclick = function () { w.NursinPro.open("وضع التعلّم"); };
+        var fretry = function () { if (!proUnlocked && w.NursinPro && w.NursinPro.canUse()) { proUnlocked = true; boot(); } };
+        ["nursin:pro", "nursin:auth", "nursin:me"].forEach(function (ev) { d.addEventListener(ev, fretry); });
+        return;
+      }
+    }
+    if (w.NursinPro && !w.NursinPro.canUse() && false) {
       root.innerHTML = proLockHtml(X);
       var pb = d.getElementById("lnprogo"); if (pb) pb.onclick = function () { w.NursinPro.open("وضع التعلّم"); };
       var ax = d.getElementById("lnadmexit"); if (ax) ax.onclick = function () { w.NursinPro.setPreview(""); };
