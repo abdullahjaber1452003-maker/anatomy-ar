@@ -50,6 +50,15 @@
 /* Desktop home declutter (Dec 31 2026): the quick links, extra subject chips, strategy cards and mini path repeat links that are already
    in the fixed side nav and in «مسار اليوم» right below — hide them on wide screens only (phones and tablets are unchanged). */
 @media (min-width:1024px){.dkw-quickstrip,.dkw-allsubs,.dkw-bottom{display:none!important}}
+/* Phone polish (Dec 31 2026): the tiniest home labels were 9.5–11px (hard to read on a phone) — lift them a step, and let the browser
+   skip painting the home blocks that sit far below the screen until they are scrolled near (no layout or content change). */
+@media (max-width:767px){
+  html body.hz .hzv2-bub b{font-size:12px!important}
+  html body.hz .hzv2-bub small{font-size:11px!important}
+  html body.hz .hzv2-pc small{font-size:11.5px!important}
+  html body.hz .hzav-pro-pill{font-size:10.5px!important}
+  html body.hz .hzxplw,html body.hz .hzduelbox,html body.hz #callcard,html body.hz .foot{content-visibility:auto;contain-intrinsic-size:auto 400px}
+}
 </style>
 
 <meta name="twitter:title" content="Nursin — دروس تمريض بالعربي: القلب والأعصاب، كويزات وحالات سريرية">
