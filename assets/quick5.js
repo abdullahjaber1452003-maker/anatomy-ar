@@ -6,7 +6,7 @@
       (Nursin.checkAnswer) and saved to weak points / spaced repetition as before.
    A lesson marked «بدها مراجعة» comes back tomorrow (or 3 days later when the self-test was all right);
    «متذكرها» comes back after 7 days. The list is fixed per day (seeded by the day, so it is random each day).
-   Saved per browser in localStorage nursin_quick5_v1 { day, ids, items: { lessonId: { s, d, due } } }. */
+   Saved per browser in localStorage nursin_quick5_v1 { day, x, ids, items: { lessonId: { s, d, due } } }. */
 (function (w, d) {
   "use strict";
   if (w.NQuick5) return;
@@ -34,8 +34,8 @@
     ".nq5les{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.13);border-radius:13px;padding:11px 12px;margin-bottom:10px}" +
     ".nq5lh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px}" +
     ".nq5lh .nq5subj{font-size:11px;font-weight:700;color:#99f6e4}" +
-    ".nq5open{font-size:11.5px;font-weight:700;color:#5eead4;text-decoration:none;white-space:nowrap}" +
-    ".nq5les h4{margin:0 0 6px;font-size:14px;line-height:1.5}" +
+    "#nq5card .nq5open{font-size:11.5px;font-weight:700;color:#5eead4;text-decoration:none;white-space:nowrap}" +
+    "#nq5card .nq5les h4{margin:0 0 6px;font-size:14px;line-height:1.5;color:#f0fdfa}" +
     ".nq5ul{margin:4px 0 6px;padding-inline-start:18px;font-size:12px;line-height:1.65;color:#ccfbf1}" +
     ".nq5pt{font-size:12.5px;line-height:1.7;color:#e6fffb;margin:5px 0;overflow-wrap:anywhere}" +
     ".nq5tp{display:inline-block;font-size:11px;font-weight:700;color:#99f6e4;background:rgba(45,212,191,.12);border:1px solid rgba(153,246,228,.25);border-radius:999px;padding:3px 9px;margin-bottom:8px}" +
@@ -71,6 +71,7 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function topicOf(q) { var T0 = w.QTOP || {}; return T0[q.t] || q.t || ""; }
+  function clip(s, n) { s = String(s || "").trim(); if (s.length <= n) return s; var c = s.slice(0, n), p = Math.max(c.lastIndexOf("."), c.lastIndexOf("؟"), c.lastIndexOf("!"), c.lastIndexOf("،")); return (p > n * 0.5 ? c.slice(0, p + 1) : c.replace(/\s+\S*$/, "")) + " …"; }
   function validQ(q) { return !!(q && q.id && q.q && q.o && q.o.length >= 2); }
 
   function today() {
@@ -103,7 +104,7 @@
   function catalog() {
     var out = [], seen = {}, L = (w.NLESSONS && w.NLESSONS.list) || [], Q = w.QUIZ || [], subjAll = (w.NLESSONS && w.NLESSONS.subjects) || {}, i;
     var qc = {};
-    for (i = 0; i < Q.length; i++) { var q = Q[i]; if (!validQ(q)) continue; var k = q.t + "|" + (q.l || ""); qc[k] = (qc[k] || 0) + 1; }
+    for (i = 0; i < Q.length; i++) { var q = Q[i]; if (!validQ(q)) continue; var k = q.t + "|" + (q.l || ""); qc[k] = 1; }
     for (i = 0; i < L.length; i++) {
       var les = L[i]; if (!les || !les.s || !les.t || !les.n) continue;
       var id = les.s + ":" + (les.l || les.t); if (seen[id]) continue;
@@ -115,8 +116,7 @@
         id: id, s: les.s, t: les.t, l: les.l || "", n: les.n,
         href: les.href || ((subj.page || "index.html") + (les.t ? "#" + les.t : "")),
         e: subj.e || EMO[les.s] || "📖",
-        subj: (FR() && subj.fr) ? subj.fr : (subj.ar || les.s),
-        qn: qc[key] || 0
+        subj: (FR() && subj.fr) ? subj.fr : (subj.ar || les.s)
       });
     }
     return out;
@@ -124,8 +124,7 @@
 
   function ensureList(st, day) {
     if (st.day === day && st.ids.length) return st.ids;
-    var cat = catalog(), byId = {}, rnd = seedRng("quick5:" + day), due = [], pool = [], i;
-    cat.forEach(function (l) { byId[l.id] = l; });
+    var cat = catalog(), rnd = seedRng("quick5:" + day + (st.x ? ":" + st.x : "")), due = [], pool = [], i;
     cat.forEach(function (l) {
       var it = st.items[l.id];
       if (it && it.due && it.due <= day) due.push(l.id);
@@ -136,6 +135,13 @@
     for (i = 0; i < due.length && ids.length < n; i++) ids.push(due[i]);
     shuffleSeeded(pool, rnd);
     for (i = 0; i < pool.length && ids.length < n; i++) ids.push(pool[i]);
+    if (!ids.length) { // every lesson is scheduled later: bring the soonest due ones forward
+      var soon = "";
+      cat.forEach(function (l) { var it = st.items[l.id]; if (it && it.due && (!soon || it.due < soon)) soon = it.due; });
+      var up = cat.filter(function (l) { return st.items[l.id] && st.items[l.id].due === soon; }).map(function (l) { return l.id; });
+      shuffleSeeded(up, rnd);
+      ids = up.slice(0, n);
+    }
     st.day = day; st.ids = ids;
     save(st);
     return ids;
@@ -177,7 +183,7 @@
     var day = today(), st = load(), ids = ensureList(st, day), cat = catalog(), byId = {}, i;
     for (i = 0; i < cat.length; i++) byId[cat[i].id] = cat[i];
     ids = ids.filter(function (id) { return byId[id]; });
-    S = { stage: "list", day: day, ids: ids, byId: byId, rev: [], qs: [], lq: {}, i: 0, right: 0, wrong: 0, logs: [], busy: false, res: null, pick: -1, done: false };
+    S = { stage: "list", day: day, ids: ids, byId: byId, rev: [], qs: [], lq: {}, i: 0, right: 0, wrong: 0, logs: [], busy: false, res: null, done: false };
     if (!ids.length) {
       S.stage = "done";
       body().innerHTML = '<div class="nq5sumh">⚡ ' + T("مراجعة سريعة", "Révision éclair") + '</div><p class="nq5note">⚠️ ' + T("ما قدرنا نجيب دروس هلّق. جرّب بعد شوي.", "Impossible de charger les leçons. Réessaie dans un instant.") + '</p><div class="nq5act"><button type="button" class="nq5b pri" data-nq5new="1">🔄 ' + T("جرّب كمان مرّة", "Réessayer") + '</button><button type="button" class="nq5b" data-nq5close="1">' + T("إغلاق", "Fermer") + '</button></div>';
@@ -209,7 +215,7 @@
 
   function updateProgress(n) {
     var cnt = d.getElementById("nq5cnt"), bar = d.getElementById("nq5bar"), tot = S ? S.ids.length : 0;
-    if (cnt) cnt.textContent = n + " / " + tot;
+    if (cnt) cnt.innerHTML = '<bdi dir="ltr">' + n + " / " + tot + "</bdi>";
     if (bar) bar.style.width = (tot ? Math.round(n / tot * 100) : 0) + "%";
   }
 
@@ -250,7 +256,7 @@
   }
 
   function showStudy() {
-    if (!S) { renderList(); if (!S || S.stage !== "study") return; }
+    if (!S) return;
     var st = load(), rev = [];
     S.ids.forEach(function (id) { if (stateOf(st, id, S.day) === "rev") rev.push(id); });
     S.rev = rev;
@@ -277,7 +283,7 @@
         var pts = [], seenP = {};
         for (var i = 0; i < D.b.length && pts.length < 2; i++) {
           var tx = String(D.b[i][1] || "").trim();
-          if (tx && !seenP[tx]) { seenP[tx] = 1; pts.push(tx); }
+          if (tx && !seenP[tx]) { seenP[tx] = 1; pts.push(clip(tx, 320)); }
         }
         pts.forEach(function (x) { h += '<p class="nq5pt">' + esc(x) + "</p>"; });
       } else {
@@ -303,13 +309,13 @@
     S.rev.forEach(function (id) {
       var l = S.byId[id]; if (!l) return;
       var qs = [];
-      for (var i = 0; i < Q.length; i++) { var q = Q[i]; if (validQ(q) && q.t === l.t && (!l.l || q.l === l.l)) qs.push(q); }
+      for (var i = 0; i < Q.length; i++) { var q = Q[i]; if (validQ(q) && q.t === l.t && (q.l || "") === l.l) qs.push(q); }
       shuffle(qs);
       for (var k = 0; k < qs.length && k < 2; k++) { out.push(qs[k]); lq[qs[k].id] = id; }
     });
     shuffle(out);
     out = out.slice(0, 12);
-    S.stage = "quiz"; S.qs = out; S.lq = lq; S.i = 0; S.right = 0; S.wrong = 0; S.logs = []; S.busy = false; S.res = null; S.pick = -1; S.done = false;
+    S.stage = "quiz"; S.qs = out; S.lq = lq; S.i = 0; S.right = 0; S.wrong = 0; S.logs = []; S.busy = false; S.res = null; S.done = false;
     if (!out.length) {
       S.done = true;
       body().innerHTML = '<div class="nq5sumh">✍️ ' + T("الاختبار", "Test") + '</div><p class="nq5note">⚠️ ' + T("ما في أسئلة جاهزة لهالدروس هلّق.", "Aucune question prête pour ces leçons.") + '</p><div class="nq5act"><button type="button" class="nq5b" data-nq5study="1">🔙 ' + T("رجوع للدروس", "Retour aux leçons") + '</button><button type="button" class="nq5b" data-nq5close="1">' + T("إغلاق", "Fermer") + "</button></div>";
@@ -318,20 +324,18 @@
     renderQ();
   }
 
-  function renderLoading() { body().innerHTML = '<p class="nq5note">⏳ ' + T("عم نجهّز مراجعتك…", "Préparation de ta révision…") + "</p>"; }
-
   function renderQ() {
     var q = S.qs[S.i], h = "";
     if (!q) { finish(); return; }
     var pct = Math.round((S.i / S.qs.length) * 100);
-    h += '<div class="nq5top"><span>' + T("سؤال ", "Question ") + (S.i + 1) + " / " + S.qs.length + '</span><span>✅ ' + S.right + " · ❌ " + S.wrong + "</span></div>";
+    h += '<div class="nq5top"><span>' + T("سؤال ", "Question ") + '<bdi dir="ltr">' + (S.i + 1) + " / " + S.qs.length + '</bdi></span><span><bdi dir="ltr">✅ ' + S.right + '</bdi> · <bdi dir="ltr">❌ ' + S.wrong + "</bdi></span></div>";
     h += '<div class="nq5prog"><i style="width:' + pct + '%"></i></div>';
     h += '<span class="nq5tp">' + esc(topicOf(q)) + "</span>";
     h += '<p class="nq5q">' + esc(q.q) + "</p>";
     for (var i = 0; i < q.o.length; i++) h += '<button type="button" class="nq5opt" data-nq5opt="' + i + '">' + esc(q.o[i]) + "</button>";
     h += '<div id="nq5fb"></div><div class="nq5act" id="nq5acts"></div>';
     body().innerHTML = h;
-    S.busy = false; S.res = null; S.pick = -1;
+    S.busy = false; S.res = null;
     var first = body().querySelector("[data-nq5opt]"); if (first && first.focus) { try { first.focus(); } catch (e) {} }
   }
 
@@ -341,7 +345,7 @@
     if (!q || !q.o[i]) return;
     var N = w.Nursin;
     if (!N || typeof N.checkAnswer !== "function") {
-      showErr(T("ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.", "Vérification impossible. Réessaie."), true);
+      showErr(T("ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.", "Vérification impossible. Réessaie."));
       return;
     }
     S.busy = true;
@@ -353,10 +357,9 @@
       if (!S || S.done || S.stage !== "quiz" || S.qs[S.i] !== q) return;
       S.busy = false;
       if (!r || typeof r !== "object") { answerFailed(T("ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.", "Vérification impossible. Réessaie.")); return; }
-      S.pick = i;
       S.res = r;
       var ok = !!r.right;
-      S.logs.push({ q: q, lid: S.lq[q.id] || "", pick: i, ok: ok, a: r.a, x: r.x == null ? "" : String(r.x), why: r.why || null });
+      S.logs.push({ q: q, lid: S.lq[q.id] || "", ok: ok });
       if (ok) S.right++; else S.wrong++;
       try { if (w.Weak && typeof w.Weak.record === "function") w.Weak.record(q, ok); } catch (e) {}
       try { if (w.NursinSRS && typeof w.NursinSRS.record === "function") w.NursinSRS.record(q, ok); } catch (e) {}
@@ -372,7 +375,7 @@
   function answerFailed(msg) {
     var opts = body().querySelectorAll("[data-nq5opt]");
     for (var k = 0; k < opts.length; k++) opts[k].disabled = false;
-    showErr(msg, false);
+    showErr(msg);
   }
   function showErr(msg) {
     var fb = d.getElementById("nq5fb");
@@ -430,16 +433,14 @@
     });
     save(st);
     var h = '<div class="nq5sumh">' + T("خلص الاختبار ✅", "Test terminé ✅") + "</div>";
-    h += '<p class="nq5note">✅ ' + S.right + T(" صح · ", " justes · ") + "❌ " + S.wrong + T(" غلط", " faux") + "</p>";
+    h += '<p class="nq5note"><bdi dir="ltr">✅ ' + S.right + '</bdi> ' + T("صح", "justes") + " · <bdi dir=\"ltr\">❌ " + S.wrong + "</bdi> " + T("غلط", "faux") + "</p>";
     S.rev.forEach(function (lid) {
       var l = S.byId[lid], p = per[lid]; if (!l || !p) return;
       h += '<div class="nq5row ' + (p.bad ? "no" : "ok") + '"><span class="nq5tag">' + (p.bad ? "❌ " + T("بدها مراجعة", "À revoir") : "✅ " + T("متقنة", "OK")) + '</span><span class="nq5tx">' + esc(l.n) + "</span></div>";
     });
-    if (S.logs.length) {
-      for (var i = 0; i < S.logs.length; i++) {
-        var it = S.logs[i];
-        h += '<div class="nq5row ' + (it.ok ? "ok" : "no") + '"><span class="nq5tag">' + (it.ok ? "✅ " + T("متقنة", "OK") : "❌ " + T("بدها مراجعة", "À revoir")) + '</span><span class="nq5tx">' + esc(it.q.q) + "</span></div>";
-      }
+    for (var i = 0; i < S.logs.length; i++) {
+      var it = S.logs[i];
+      h += '<div class="nq5row ' + (it.ok ? "ok" : "no") + '"><span class="nq5tag">' + (it.ok ? "✅ " + T("متقنة", "OK") : "❌ " + T("بدها مراجعة", "À revoir")) + '</span><span class="nq5tx">' + esc(it.q.q) + "</span></div>";
     }
     h += '<div class="nq5act"><button type="button" class="nq5b pri" data-nq5study="1">🔁 ' + T("راجع الدروس", "Revoir les leçons") + '</button><button type="button" class="nq5b" data-nq5start="1">✍️ ' + T("حاول تاني", "Réessayer") + '</button><button type="button" class="nq5b" data-nq5close="1">' + T("إغلاق", "Fermer") + "</button></div>";
     body().innerHTML = h;
@@ -457,7 +458,7 @@
     if (t.closest("[data-nq5start]")) { startQuiz(); return; }
     if (t.closest("[data-nq5study]")) { showStudy(); return; }
     if (t.closest("[data-nq5new]")) {
-      var st = load(); st.day = ""; st.ids = []; save(st);
+      var st = load(); st.day = ""; st.ids = []; st.x = (st.x || 0) + 1; save(st);
       renderList();
       return;
     }
