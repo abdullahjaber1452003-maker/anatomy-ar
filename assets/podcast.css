@@ -288,3 +288,28 @@ html.dark .podchap {
   color: inherit;
   font: inherit;
 }
+.podlinks {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 0 0 10px;
+}
+.podlinks .btn {
+  text-decoration: none;
+}
+.podrel {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0 0 12px;
+  font-size: 0.78rem;
+  opacity: 0.92;
+}
+.podrel a {
+  text-decoration: none;
+}
+.podbar:focus-visible {
+  outline: 2px solid #0f766e;
+  outline-offset: 2px;
+}

@@ -9,7 +9,7 @@
   "use strict";
   var API = "https://summer-forest-fd40.abdullahjaber1452003.workers.dev/";
   var VOICE_API = API.replace(/\/+$/, "") + "/tts";
-  var PK = "nursin_pod_v1", AIK = "nursin_pod_ai_v1", POSK = "nursin_pod_pos_v1", RATEK = "nursin_pod_rate_v1";
+  var PK = "nursin_pod_v1", AIK = "nursin_pod_ai_v1", POSK = "nursin_pod_pos_v1", RATEK = "nursin_pod_rate_v1", LASTK = "nursin_pod_last_v1";
   var SPEEDS = ["slow", "normal", "fast"];
   var SPEED_NUM = { slow: 0.9, normal: 1.0, fast: 1.25 };
   var SPEED_LBL = { slow: "هادية", normal: "عادية", fast: "سريعة" };
@@ -23,6 +23,12 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function qparam(k) {
+    try {
+      var m = new RegExp("[?&]" + k + "=([^&#]*)").exec((w.location && w.location.search) || "");
+      return m ? decodeURIComponent(m[1].replace(/\+/g, " ")) : "";
+    } catch (e) { return ""; }
+  }
   function today() {
     try {
       var o = {};
@@ -255,7 +261,8 @@
   var root = null, curEp = null, subFilter = "all";
   var speed = lsGet(RATEK); if (SPEEDS.indexOf(speed) < 0) speed = "normal";
   var playing = false, mode = "tts", rate = SPEED_NUM[speed] || 1, lineIdx = 0;
-  var au = null, ttsAu = null, ttsUrl = "", ttsCtl = null, ttsTimer = 0, arVoice = null, speakToken = 0, usingNeural = true;
+  var au = null, auEp = "", epMode = {}, renderEpId = "";
+  var ttsAu = null, ttsUrl = "", ttsCtl = null, ttsCtl2 = null, ttsTimer = 0, arVoice = null, speakToken = 0, usingNeural = true;
 
   function pickVoice() {
     if (!w.speechSynthesis || !w.speechSynthesis.getVoices) return null;
@@ -286,7 +293,8 @@
   }
   function clearTtsAudio() {
     if (ttsCtl) { try { ttsCtl.abort(); } catch (e) {} ttsCtl = null; }
-    if (ttsAu) { try { ttsAu.pause(); ttsAu.src = ""; } catch (e) {} ttsAu = null; }
+    if (ttsCtl2) { try { ttsCtl2.abort(); } catch (e) {} ttsCtl2 = null; }
+    if (ttsAu) { try { ttsAu.pause(); } catch (e) {} ttsAu = null; }
     if (ttsUrl) { try { if (w.URL && w.URL.revokeObjectURL) w.URL.revokeObjectURL(ttsUrl); } catch (e) {} ttsUrl = ""; }
   }
   function stopAll() {
@@ -296,12 +304,13 @@
     clearTtsAudio();
     try { if (w.speechSynthesis) w.speechSynthesis.cancel(); } catch (e) {}
     if (au) { try { au.pause(); } catch (e) {} }
+    msState();
   }
   function updateUI() {
     if (!root) return;
     var pb = root.querySelector(".podplay"), bar = root.querySelector(".podbar > i"), tm = root.querySelector(".podtm");
     if (pb) pb.textContent = playing ? "⏸️ إيقاف مؤقت" : "▶️ استماع";
-    if (mode === "mp3" && au && au.duration) {
+    if (mode === "mp3" && au && auEp === curEp.id && au.duration) {
       if (bar) bar.style.width = Math.min(100, (100 * au.currentTime / au.duration)).toFixed(1) + "%";
       if (tm) tm.textContent = fmtSec(au.currentTime) + " / " + fmtSec(au.duration);
     } else if (curEp && curEp.lines && curEp.lines.length) {
@@ -313,17 +322,93 @@
       });
     }
   }
+  function msState() {
+    try { if ("mediaSession" in navigator) navigator.mediaSession.playbackState = playing ? "playing" : "paused"; } catch (e) {}
+  }
+  function msPos() {
+    try {
+      if (!("mediaSession" in navigator) || typeof navigator.mediaSession.setPositionState !== "function") return;
+      if (mode === "mp3" && au && curEp && auEp === curEp.id && au.duration && isFinite(au.duration) && au.duration > 0) {
+        navigator.mediaSession.setPositionState({ duration: au.duration, playbackRate: au.playbackRate || 1, position: Math.max(0, Math.min(au.duration, au.currentTime || 0)) });
+      }
+    } catch (e) {}
+  }
+  function msAct(name, fn) { try { navigator.mediaSession.setActionHandler(name, fn); } catch (e) {} }
   function setupMediaSession(ep) {
     if (!("mediaSession" in navigator)) return;
     try {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: ep.title,
-        artist: "بودكاست التمريض · الأستاذ عثمان وسارة",
-        album: ep.subj
-      });
-      navigator.mediaSession.setActionHandler("play", function () { togglePlay(); });
-      navigator.mediaSession.setActionHandler("pause", function () { togglePlay(); });
+      var md = { title: ep.title, artist: "بودكاست التمريض · الأستاذ عثمان وسارة", album: ep.subj || "", artwork: [{ src: "assets/apple-touch-icon.png", sizes: "180x180", type: "image/png" }] };
+      if (w.MediaMetadata) navigator.mediaSession.metadata = new w.MediaMetadata(md);
     } catch (e) {}
+    msAct("play", function () { if (!playing) togglePlay(); });
+    msAct("pause", function () { if (playing) togglePlay(); });
+    msAct("seekbackward", function () { jump(-15); });
+    msAct("seekforward", function () { jump(15); });
+    msAct("seekto", function (d) {
+      if (mode === "mp3" && au && au.duration && d && d.seekTime != null) { try { au.currentTime = Math.max(0, Math.min(au.duration, d.seekTime)); } catch (e) {} updateUI(); }
+    });
+    msAct("nexttrack", function () { stepEp(1); });
+    msAct("previoustrack", function () { stepEp(-1); });
+    msState();
+  }
+  function stepLine(idx, dir) {
+    var ls = (curEp && curEp.lines) || [];
+    for (var i = idx + dir; i >= 0 && i < ls.length; i += dir) if (!ls[i].chapter) return i;
+    var best = -1;
+    for (var j = 0; j < ls.length; j++) if (!ls[j].chapter) { best = j; if (dir > 0) break; }
+    if (dir < 0) { best = -1; for (var k = ls.length - 1; k >= 0; k--) if (!ls[k].chapter) { best = k; break; } }
+    return best >= 0 ? best : Math.max(0, Math.min(ls.length - 1, idx));
+  }
+  function jump(d) {
+    if (!curEp) return;
+    if (mode === "mp3" && au && auEp === curEp.id) {
+      if (!au.duration || !isFinite(au.duration)) return;
+      try { au.currentTime = Math.max(0, Math.min(Math.max(0, au.duration - 0.5), (au.currentTime || 0) + d)); } catch (e) {}
+      updateUI();
+      return;
+    }
+    lineIdx = stepLine(lineIdx, d > 0 ? 1 : -1);
+    if (playing) speakLine(lineIdx); else updateUI();
+  }
+  function stepEp(dir) {
+    var list = allEps(); if (!list.length) return;
+    var i = -1, k;
+    for (k = 0; k < list.length; k++) if (curEp && list[k].id === curEp.id) { i = k; break; }
+    if (i < 0) i = 0;
+    selectEp(list[(i + dir + list.length) % list.length].id);
+  }
+  function seekBar(bar, e) {
+    if (!curEp) return;
+    var r = bar.getBoundingClientRect ? bar.getBoundingClientRect() : null;
+    if (!r || !r.width) return;
+    var x = e ? (e.clientX != null ? e.clientX : (e.changedTouches && e.changedTouches[0] ? e.changedTouches[0].clientX : 0)) : 0;
+    var rtl = false;
+    try { rtl = (d.documentElement.getAttribute("dir") || "") === "rtl" || (w.getComputedStyle && w.getComputedStyle(bar).direction === "rtl"); } catch (er) {}
+    var ratio = rtl ? (r.right - x) / r.width : (x - r.left) / r.width;
+    ratio = Math.max(0, Math.min(1, ratio));
+    if (mode === "mp3" && au && auEp === curEp.id) {
+      if (au.duration && isFinite(au.duration)) { try { au.currentTime = ratio * au.duration; } catch (er2) {} updateUI(); }
+      return;
+    }
+    var ls = curEp.lines || [], n = ls.length;
+    if (!n) return;
+    var idx = Math.min(n - 1, Math.floor(ratio * n));
+    while (idx < n && ls[idx].chapter) idx++;
+    if (idx >= n) { idx = Math.min(n - 1, Math.floor(ratio * n)); while (idx >= 0 && ls[idx].chapter) idx--; }
+    if (idx < 0) return;
+    lineIdx = idx;
+    if (playing) speakLine(idx); else { setPos(curEp.id, idx); updateUI(); }
+  }
+  function lessonFor(ep) {
+    var L = (w.NLESSONS && w.NLESSONS.list) || [], i, h = String((ep && ep.href) || "");
+    if (ep && ep.lessonT) {
+      for (i = 0; i < L.length; i++) if (L[i].t === ep.lessonT && (L[i].l || "") === (ep.lessonL || "")) return L[i];
+      for (i = 0; i < L.length; i++) if (L[i].t === ep.lessonT && !ep.lessonL) return L[i];
+    }
+    var m = /^([a-z0-9-]+)\.html#(.+)$/.exec(h);
+    if (m) for (i = 0; i < L.length; i++) if (L[i].s === m[1] && ((L[i].l || L[i].t) === m[2] || L[i].t === m[2])) return L[i];
+    if (ep && ep.s && h) for (i = 0; i < L.length; i++) if (L[i].s === ep.s && L[i].href === h) return L[i];
+    return null;
   }
   function speakLine(idx) {
     if (!curEp || !curEp.lines || !curEp.lines.length) { playing = false; updateUI(); return; }
@@ -376,69 +461,106 @@
     }
 
     if (!w.fetch || !w.Blob || !w.URL || (w.navigator && w.navigator.onLine === false)) { fallbackDevice(); return; }
-    var ctl = w.AbortController ? new w.AbortController() : null;
-    ttsCtl = ctl;
-    var to = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) {} }, 14000);
-    fetch(VOICE_API, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: cleanTx.slice(0, 580), lang: "ar", rate: speed }),
-      signal: ctl ? ctl.signal : undefined
-    }).then(function (r) {
-      clearTimeout(to);
-      if (!r.ok) throw new Error("tts " + r.status);
-      return r.blob();
-    }).then(function (blob) {
+    var partsN = chunkText(cleanTx, 500);
+    function ttsBlob(text, ctl) {
+      var to = setTimeout(function () { try { if (ctl) ctl.abort(); } catch (e) {} }, 14000);
+      return fetch(VOICE_API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text: text, lang: "ar", rate: speed }),
+        signal: ctl ? ctl.signal : undefined
+      }).then(function (r) {
+        clearTimeout(to);
+        if (!r.ok) throw new Error("tts " + r.status);
+        return r.blob();
+      }, function (e) { clearTimeout(to); throw e; });
+    }
+    function playChunk(ci, pre, preCtl) {
       if (!playing || mode !== "tts" || tok !== speakToken) return;
-      if (ttsCtl === ctl) ttsCtl = null;
-      usingNeural = true;
-      var url = w.URL.createObjectURL(blob);
-      ttsUrl = url;
-      var a = new Audio(url);
-      ttsAu = a;
-      a.addEventListener("ended", function () {
-        if (tok !== speakToken) return;
-        clearTtsAudio();
+      if (ci >= partsN.length) {
         ttsTimer = setTimeout(function () { if (playing && tok === speakToken) speakLine(idx + 1); }, 220);
+        return;
+      }
+      var ctl = pre ? preCtl : (w.AbortController ? new w.AbortController() : null);
+      ttsCtl = ctl;
+      var bp = pre || ttsBlob(partsN[ci], ctl);
+      var ctl2 = null, bp2 = null;
+      if (ci + 1 < partsN.length) {
+        ctl2 = w.AbortController ? new w.AbortController() : null;
+        ttsCtl2 = ctl2;
+        bp2 = ttsBlob(partsN[ci + 1], ctl2);
+        if (bp2 && bp2.catch) bp2.catch(function () {});
+      }
+      bp.then(function (blob) {
+        if (!playing || mode !== "tts" || tok !== speakToken) return;
+        if (ttsCtl === ctl) ttsCtl = null;
+        usingNeural = true;
+        var url = w.URL.createObjectURL(blob);
+        ttsUrl = url;
+        var a = new Audio(url);
+        ttsAu = a;
+        a.addEventListener("ended", function () {
+          if (tok !== speakToken) return;
+          if (ttsAu === a) ttsAu = null;
+          if (ttsUrl === url) ttsUrl = "";
+          try { w.URL.revokeObjectURL(url); } catch (e) {}
+          if (ttsCtl2 === ctl2) ttsCtl2 = null;
+          playChunk(ci + 1, bp2, ctl2);
+        });
+        a.addEventListener("error", function () {
+          if (tok !== speakToken) return;
+          clearTtsAudio();
+          fallbackDevice();
+        });
+        var pr = a.play();
+        if (pr && pr.catch) pr.catch(function () { if (tok === speakToken) { clearTtsAudio(); fallbackDevice(); } });
+      }, function () {
+        if (ttsCtl === ctl) ttsCtl = null;
+        if (ttsCtl2 === ctl2) ttsCtl2 = null;
+        if (playing && mode === "tts" && tok === speakToken) fallbackDevice();
       });
-      a.addEventListener("error", function () {
-        if (tok !== speakToken) return;
-        clearTtsAudio();
-        fallbackDevice();
-      });
-      var pr = a.play();
-      if (pr && pr.catch) pr.catch(function () { if (tok === speakToken) { clearTtsAudio(); fallbackDevice(); } });
-    }, function () {
-      clearTimeout(to);
-      if (ttsCtl === ctl) ttsCtl = null;
-      if (playing && mode === "tts" && tok === speakToken) fallbackDevice();
-    });
+    }
+    playChunk(0, null, null);
   }
   function startMP3(ep) {
     if (au) { try { au.pause(); } catch (e) {} }
     au = new Audio(ep.audio);
+    auEp = ep.id;
     au.playbackRate = rate;
     var savedSec = getPos("t:" + ep.id);
     if (savedSec > 3) {
       au.addEventListener("loadedmetadata", function () {
-        if (au.duration && savedSec < au.duration - 5) au.currentTime = savedSec;
+        if (au && auEp === ep.id && au.duration && savedSec < au.duration - 5) au.currentTime = savedSec;
+        msPos();
       }, { once: true });
     }
+    var lastSec = -1;
     au.addEventListener("timeupdate", function () {
-      if (au && au.currentTime > 1) setPos("t:" + ep.id, Math.floor(au.currentTime));
-      updateUI();
+      if (auEp !== ep.id) return;
+      var sec = Math.floor(au.currentTime || 0);
+      if (sec > 1 && sec !== lastSec) { lastSec = sec; setPos("t:" + ep.id, sec); }
+      if (mode === "mp3") updateUI();
+      msPos();
     });
-    au.addEventListener("ended", function () { playing = false; setPos("t:" + ep.id, 0); markDone(ep.id); updateUI(); });
-    au.addEventListener("error", function () {
+    au.addEventListener("ended", function () {
+      if (auEp !== ep.id) return;
+      playing = false; setPos("t:" + ep.id, 0); markDone(ep.id); msState(); updateUI();
+    });
+    function fallbackMP3() {
+      if (curEp !== ep) return;
+      epMode[ep.id] = "tts";
       mode = "tts";
       var md = root && root.querySelector(".podmode");
-      if (md) md.textContent = "🗣️ صوت الجهاز التلقائي";
+      if (md) md.textContent = usingNeural ? "🎙️ صوت طبيعي" : "🗣️ صوت الجهاز (أوفلاين)";
       if (playing) speakLine(lineIdx);
-    });
+      updateUI();
+    }
+    au.addEventListener("error", function () { if (auEp === ep.id) fallbackMP3(); });
     setupMediaSession(ep);
-    au.play().catch(function () {
-      mode = "tts";
-      if (playing) speakLine(lineIdx);
+    var pr = au.play();
+    if (pr && pr.catch) pr.catch(function (err) {
+      if (err && err.name === "AbortError") return;
+      if (auEp === ep.id) fallbackMP3();
     });
   }
   function togglePlay() {
@@ -455,12 +577,20 @@
     playing = true;
     try { var Nt = w.Nursin; if (Nt && Nt.track) Nt.track("podcast_play", { episode: String(curEp.id || "").slice(0, 40), surface: "podcast" }); } catch (e) {}
     if (mode === "mp3" && curEp.audio) {
-      if (!au || au.src.indexOf(curEp.audio) < 0) startMP3(curEp);
-      else { au.playbackRate = rate; au.play().catch(function () {}); }
+      if (!au || auEp !== curEp.id) startMP3(curEp);
+      else {
+        au.playbackRate = rate;
+        if (au.ended) { try { au.currentTime = 0; } catch (e) {} }
+        var pr = au.play();
+        if (pr && pr.catch) pr.catch(function (err) {
+          if (err && err.name === "AbortError") return;
+          if (playing && curEp && curEp.audio) { epMode[curEp.id] = "tts"; mode = "tts"; speakLine(lineIdx); updateUI(); }
+        });
+      }
     } else {
       speakLine(lineIdx);
     }
-    updateUI();
+    updateUI(); msState();
   }
   function setSpeed(sp) {
     if (SPEEDS.indexOf(sp) < 0) sp = "normal";
@@ -468,27 +598,26 @@
     rate = SPEED_NUM[sp] || 1;
     lsSet(RATEK, sp);
     if (au) au.playbackRate = rate;
+    var rb = root && root.querySelector("[data-podrate]");
+    if (rb) rb.textContent = "🎚️ " + SPEED_LBL[speed];
     if (playing && mode === "tts") speakLine(lineIdx);
-    render();
+    updateUI();
   }
   function selectEp(id) {
     var list = allEps();
-    var td = todayEp();
-    if (td && td.id === id) {
-      stopAll(); curEp = td; lineIdx = getPos(curEp.id); mode = curEp.audio ? "mp3" : "tts";
-      render();
-      if (curEp.ai && (curEp.chaptersDone | 0) < CHAPTERS.length && !genBusy) generateEpisode(curEp);
-      return;
-    }
-    for (var i = 0; i < list.length; i++) if (list[i].id === id) {
-      stopAll();
-      curEp = list[i];
-      lineIdx = getPos(curEp.id);
-      mode = curEp.audio ? "mp3" : "tts";
-      render();
-      try { root.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
-      return;
-    }
+    var td = todayEp(), ep = null, i;
+    if (td && td.id === id) ep = td;
+    else for (i = 0; i < list.length; i++) if (list[i].id === id) { ep = list[i]; break; }
+    if (!ep) return;
+    stopAll();
+    curEp = ep;
+    lineIdx = getPos(curEp.id);
+    mode = epMode[curEp.id] || (curEp.audio ? "mp3" : "tts");
+    renderEpId = curEp.id;
+    lsSet(LASTK, curEp.id);
+    render();
+    if (curEp.ai && (curEp.chaptersDone | 0) < CHAPTERS.length && !genBusy && !(w.navigator && w.navigator.onLine === false)) generateEpisode(curEp);
+    if (ep !== td) try { root.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
   }
   function createCustomEpisode(lesIdx) {
     var L = (w.NLESSONS && w.NLESSONS.list) || [], les = L[lesIdx];
@@ -496,15 +625,18 @@
     stopAll();
     var si = subjInfo(les.s), id = "ai-custom-" + les.s + "-" + (les.l || les.t);
     var st = aiStore();
+    lsSet(LASTK, id);
     if (st[id] && (st[id].chaptersDone | 0) >= CHAPTERS.length) {
-      curEp = st[id]; lineIdx = getPos(curEp.id); render(); return;
+      curEp = st[id]; lineIdx = getPos(curEp.id); mode = epMode[curEp.id] || (curEp.audio ? "mp3" : "tts"); renderEpId = curEp.id; render(); return;
     }
     curEp = st[id] || {
       id: id, ai: true, pending: true, day: today(), s: les.s, subj: si.ar, e: si.e,
       title: les.n, lessonName: les.n, lessonT: les.t, lessonL: les.l || "",
       dur: "١٥–٢٠ د", href: les.href, audio: "", lines: [], chaptersDone: 0, ts: Date.now()
     };
-    lineIdx = 0;
+    lineIdx = getPos(curEp.id);
+    mode = epMode[curEp.id] || "tts";
+    renderEpId = curEp.id;
     render();
     generateEpisode(curEp);
   }
@@ -527,7 +659,7 @@
     if (!curEp) { curEp = tdEp || list[0]; lineIdx = curEp ? getPos(curEp.id) : 0; }
     if (!curEp) { root.innerHTML = '<div class="podhero"><p>ما في حلقات متوفرة حالياً.</p></div>'; return; }
     ensurePodQuiz(curEp);
-    mode = curEp.audio ? "mp3" : "tts";
+    if (curEp.id !== renderEpId) { renderEpId = curEp.id; mode = epMode[curEp.id] || (curEp.audio ? "mp3" : "tts"); }
     var st = state(), isDone = !!(st.done || {})[curEp.id], qAns = (st.q || {})[curEp.id];
     var isToday = tdEp && tdEp.id === curEp.id;
     var durTxt = curEp.lines && curEp.lines.length ? "~" + estMins(curEp.lines) + " د" : curEp.dur;
@@ -537,12 +669,33 @@
     var filtered = subFilter === "all" ? list : list.filter(function (x) { return x.subj === subFilter; });
     var allLessons = (w.NLESSONS && w.NLESSONS.list) || [];
 
+    var les = lessonFor(curEp);
+    var lhref = (les && les.href) || curEp.href || "index.html";
+    var lkey = les ? (les.l || les.t) : "";
+    var lid = les ? les.s + ":" + lkey : "";
+    var qh = les ? "quiz.html?t=" + encodeURIComponent(les.s) + "&l=" + encodeURIComponent(lkey) + "&n=10" : (curEp.s ? "quiz.html?t=" + encodeURIComponent(curEp.s) : "");
+    var subjPage = "";
+    try { var SB = w.NLESSONS && w.NLESSONS.subjects && w.NLESSONS.subjects[curEp.s]; if (SB && SB.page) subjPage = SB.page; } catch (e) {}
+    var rel = [];
+    if (curEp.s) for (var ri = 0; ri < allLessons.length && rel.length < 4; ri++) {
+      var rl = allLessons[ri];
+      if (rl.s === curEp.s && rl.href !== lhref) rel.push(rl);
+    }
     var h = '<section class="podhero">' +
       '<div class="podtop">' +
       '<span class="podbadge">' + esc(curEp.e) + " " + (isToday ? "حلقة اليوم · " : "") + esc(curEp.subj) + " · " + esc(durTxt) + (isDone ? " ✅" : "") + '</span>' +
       '<span class="podmode">' + (mode === "mp3" ? "🎧 صوت طبيعي (MP3)" : usingNeural ? "🎙️ صوت طبيعي" : "🗣️ صوت الجهاز (أوفلاين)") + '</span></div>' +
       '<h1>' + esc(curEp.title) + '</h1>' +
-      '<p class="podsub">حوار معمّق بين الأستاذ عثمان وسارة · <a href="' + esc(curEp.href) + '">اقرا الدرس كامل ←</a></p>';
+      '<p class="podsub">حوار معمّق بين الأستاذ عثمان وسارة · <a href="' + esc(lhref) + '">اقرا الدرس كامل ←</a></p>' +
+      '<div class="podlinks">' +
+      (qh ? '<a class="btn sm" href="' + esc(qh) + '">📝 كويز الدرس</a>' : '') +
+      (lid ? '<a class="btn sm" href="discuss.html#l=' + encodeURIComponent(lid) + '">💬 ناقش الدرس</a>' : '') +
+      (subjPage ? '<a class="btn sm" href="' + esc(subjPage) + '">📚 دروس ' + esc(curEp.subj || "") + '</a>' : '') +
+      '</div>' +
+      (rel.length ? '<p class="podrel"><span>دروس قريبة:</span> ' + rel.map(function (x) {
+        var nm = String(x.n || "");
+        return '<a class="chip" href="' + esc(x.href) + '">📖 ' + esc(nm.length > 28 ? nm.slice(0, 27) + "…" : nm) + '</a>';
+      }).join(" ") + '</p>' : '');
 
     if (genStatus) {
       h += '<p class="podgen">' + esc(genStatus) + (curEp.lines.length ? ' — فيك تكبس <b>استماع</b> هلّق والباقي بيكمّل لحاله 🎧' : '') + '</p>';
@@ -555,7 +708,7 @@
       '<button type="button" class="btn pri podplay" data-podplay' + (curEp.ai && !curEp.lines.length && genBusy ? ' disabled' : '') + '>' + (playing ? "⏸️ إيقاف مؤقت" : "▶️ استماع") + '</button>' +
       '<button type="button" class="btn sm" data-podprev title="السابق">' + (mode === "mp3" ? "⏪ ١٥ث" : "⏮️") + '</button>' +
       '<button type="button" class="btn sm" data-podnext title="التالي">' + (mode === "mp3" ? "١٥ث ⏩" : "⏭️") + '</button>' +
-      '<div class="podprog"><div class="podbar" data-podbar><i></i></div><span class="podtm"></span></div>' +
+      '<div class="podprog"><div class="podbar" data-podbar title="اضغط للتنقّل"><i></i></div><span class="podtm"></span></div>' +
       '<button type="button" class="btn sm" data-podrate>🎚️ ' + SPEED_LBL[speed] + '</button>' +
       '</div>';
 
@@ -602,7 +755,9 @@
           '<span class="small">' + (ep.audio ? "🎧 MP3" : ep.ai ? "✨ بودكاست طويل" : "🗣️ صوت تلقائي") + '</span></button></li>';
       }).join("") + '</ul></section>';
 
+    var sy = 0; try { sy = w.pageYOffset || 0; } catch (e) {}
     root.innerHTML = h;
+    if (sy) try { w.scrollTo(0, sy); } catch (e2) {}
     updateUI();
   }
 
@@ -617,16 +772,9 @@
       return;
     }
     if ((b = t.closest("[data-podrate]"))) { var ni = (SPEEDS.indexOf(speed) + 1) % SPEEDS.length; setSpeed(SPEEDS[ni]); return; }
-    if ((b = t.closest("[data-podprev]"))) {
-      if (mode === "mp3" && au) au.currentTime = Math.max(0, au.currentTime - 15);
-      else { lineIdx = Math.max(0, lineIdx - 1); if (playing) speakLine(lineIdx); else updateUI(); }
-      return;
-    }
-    if ((b = t.closest("[data-podnext]"))) {
-      if (mode === "mp3" && au && au.duration) au.currentTime = Math.min(au.duration, au.currentTime + 15);
-      else if (curEp && curEp.lines) { lineIdx = Math.min(curEp.lines.length - 1, lineIdx + 1); if (playing) speakLine(lineIdx); else updateUI(); }
-      return;
-    }
+    if ((b = t.closest("[data-podprev]"))) { jump(-15); return; }
+    if ((b = t.closest("[data-podnext]"))) { jump(15); return; }
+    if ((b = t.closest("[data-podbar]"))) { seekBar(b, e); return; }
     if ((b = t.closest("[data-idx]"))) {
       var idx = +b.getAttribute("data-idx");
       if (mode === "tts") { lineIdx = idx; playing = true; speakLine(idx); }
@@ -676,8 +824,23 @@
         w.speechSynthesis.onvoiceschanged = function () { arVoice = pickVoice(); };
       }
       arVoice = pickVoice();
-      curEp = null;
-      render();
+      curEp = null; renderEpId = "";
+      var lp = qparam("l"), sp = qparam("s"), done = false;
+      if (sp && !lp && w.NLESSONS && w.NLESSONS.subjects && w.NLESSONS.subjects[sp]) subFilter = sp;
+      if (lp) {
+        var lm = /^([a-z0-9]+):([a-z0-9]+)$/.exec(lp), LL = (w.NLESSONS && w.NLESSONS.list) || [];
+        if (lm) for (var li = 0; li < LL.length; li++) if (LL[li].s === lm[1] && (LL[li].l || LL[li].t) === lm[2]) { createCustomEpisode(li); done = true; break; }
+      }
+      if (!done) {
+        var lastId = lsGet(LASTK);
+        if (lastId) {
+          var td0 = todayEp(), ls0 = allEps(), hit0 = null, hi;
+          if (td0 && td0.id === lastId) hit0 = td0;
+          else for (hi = 0; hi < ls0.length; hi++) if (ls0[hi].id === lastId) { hit0 = ls0[hi]; break; }
+          if (hit0) { stopAll(); curEp = hit0; lineIdx = getPos(hit0.id); mode = epMode[hit0.id] || (hit0.audio ? "mp3" : "tts"); renderEpId = hit0.id; render(); done = true; }
+        }
+      }
+      if (!done) render();
       root.addEventListener("click", onClick);
       w.addEventListener("pagehide", stopAll);
       if (curEp && curEp.ai && !curEp.audio && (curEp.chaptersDone | 0) < CHAPTERS.length && !(w.navigator && w.navigator.onLine === false)) {

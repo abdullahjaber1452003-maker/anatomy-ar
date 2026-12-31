@@ -17,6 +17,7 @@ function chatOsmanCss() {
   const s = document.createElement("style");
   s.id = "coscss";
   s.textContent =
+    ".cmsgs .cb .ct{overflow-wrap:anywhere;word-break:break-word}" +
     ".cb.osman{align-self:stretch;max-width:94%;background:linear-gradient(135deg,rgba(15,118,110,.12),rgba(245,158,11,.1));border:1.5px solid rgba(15,118,110,.42);border-radius:14px;padding:10px 12px}" +
     ".cb.osman small{color:#0f766e;font-weight:800;font-size:12.5px;display:block;margin-bottom:4px}" +
     ".cb.osman .ct{white-space:pre-wrap;line-height:1.65}" +
@@ -60,11 +61,12 @@ function stripOsman(text) {
   return String(text || "").replace(OSMAN_PFX, "").replace(ISSAM_PFX, "").replace(EVY_PFX, "").replace(/^\s+/, "");
 }
 
-let API, el, unsub = null, dailyTimer = 0, friendsP = null;
+let API, el, unsub = null, dailyTimer = 0, friendsP = null, rseq = 0, seenFn = null, visBound = false;
 const $ = id => document.getElementById(id);
 const ms = t => (t && t.toMillis ? t.toMillis() : 0);
 const seen = () => { try { return JSON.parse(localStorage.getItem(SEEN) || "{}"); } catch (e) { return {}; } };
 const markSeen = (cid, t) => {
+  if (document.visibilityState === "hidden") return;
   const s = seen();
   s[cid] = Math.max(s[cid] || 0, t || Date.now());
   try { localStorage.setItem(SEEN, JSON.stringify(s)); } catch (e) {}
@@ -73,7 +75,7 @@ const markSeen = (cid, t) => {
 const isAdmin = () => { const u = API.user; return !!(u && u.email === OWNER && u.emailVerified); };
 const myName = () => API.N.cleanName(API.profile && API.profile.name);
 const friends = () => friendsP || (friendsP = API.loadFriends().catch(() => []));
-function stop() { if (unsub) { unsub(); unsub = null; } if (dailyTimer) { clearInterval(dailyTimer); dailyTimer = 0; } }
+function stop() { rseq++; seenFn = null; if (unsub) { unsub(); unsub = null; } if (dailyTimer) { clearInterval(dailyTimer); dailyTimer = 0; } }
 function soon(e) {
   if (e && e.code !== "permission-denied") console.warn("nursin: chat", e && e.code);
   el.innerHTML = '<div class="qcard"><p class="fbig">💬 المحادثات عم تتجهّز…</p><p>رجاع بعد شوي 🙏</p><p><a class="btn" href="friends.html">🏆 أصحابي</a></p></div>';
@@ -101,6 +103,10 @@ export function page(api) {
   API = api; el = $("chat-app"); if (!el) return;
   window.addEventListener("popstate", route);
   window.addEventListener("pagehide", stop);
+  if (!visBound) {
+    visBound = true;
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "hidden" && seenFn) seenFn(); });
+  }
   route();
 }
 async function route() {
@@ -116,33 +122,39 @@ async function route() {
 }
 
 async function openGlobal() {
-  const { doc, getDoc, setDoc, collection, getDocs, limit, query, serverTimestamp } = API.fs, me = API.user.uid;
+  const my = rseq, { doc, getDoc, setDoc, collection, getDocs, limit, query, serverTimestamp } = API.fs, me = API.user.uid;
   el.innerHTML = "<p>⏳ عم نفوّتك على غرفة النقاش…</p>";
   try {
     const ref = doc(API.db, "chats", GLOBAL_CID);
     const s = await getDoc(ref);
+    if (my !== rseq) return;
     if (!s.exists()) {
       await setDoc(ref, { type: "global", name: "تعالوا نتناقش — غرفة الجميع", updatedAt: serverTimestamp() });
+      if (my !== rseq) return;
     }
     return openRoom(GLOBAL_CID, { type: "global", name: "تعالوا نتناقش — غرفة الجميع", members: [] });
   } catch (e) {
+    if (my !== rseq) return;
     if (e && e.code !== "permission-denied") console.warn("nursin: global chat", e && e.code);
   }
   // Fallback until global rule is published: auto-open the student's class room directly
   try {
     const mc = await getDocs(query(collection(API.db, "users", me, "myClasses"), limit(1)));
+    if (my !== rseq) return;
     if (mc.docs.length) return openClassChat(mc.docs[0].id);
   } catch (e) {}
+  if (my !== rseq) return;
   return drawList();
 }
 
 /* ---------- list ---------- */
 async function drawList() {
-  const { collection, query, where, limit, getDocs } = API.fs, me = API.user.uid;
+  const my = rseq, { collection, query, where, limit, getDocs } = API.fs, me = API.user.uid;
   el.innerHTML = "<p>⏳ …</p>";
   let docs;
   try { docs = (await getDocs(query(collection(API.db, "chats"), where("members", "array-contains", me), limit(50)))).docs; }
-  catch (e) { return soon(e); }
+  catch (e) { if (my !== rseq) return; return soon(e); }
+  if (my !== rseq) return;
   const s = seen(), list = docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => ms(b.updatedAt) - ms(a.updatedAt));
   chatOsmanCss();
   el.innerHTML = '<p class="small" style="margin:0 0 10px">💬 غرفة نقاش وحدة لكل الموجودين بالموقع — والأستاذ عثمان معكم لايف 🧑‍🏫.</p>' +
@@ -158,6 +170,7 @@ async function drawList() {
   if (window.NursinPWA) window.NursinPWA.pushCard($("cpush"), API);   // 🔔 notifications opt-in (assets/pwa.js)
   // ✏️ then the current names (a friend who renamed himself shows his new name)
   freshNames(list.flatMap(c => c.type === "dm" ? (c.members || []).filter(u => u !== me) : c.type === "group" && c.last ? [c.last.by] : [])).then(() => {
+    if (my !== rseq) return;
     list.forEach(c => {
       el.querySelectorAll("[data-ct]").forEach(b => { if (b.getAttribute("data-ct") === c.id) b.textContent = title(c); });
       if (c.type === "group" && c.last) el.querySelectorAll("[data-cl]").forEach(b => { if (b.getAttribute("data-cl") === c.id) b.textContent = nameOf(c.last.by, c.last.name); });
@@ -167,24 +180,31 @@ async function drawList() {
 
 /* ---------- DM ---------- */
 async function openDM(fid) {
-  const { doc, getDoc, setDoc, serverTimestamp } = API.fs, me = API.user.uid;
+  const my = rseq, { doc, getDoc, setDoc, serverTimestamp } = API.fs, me = API.user.uid;
   const members = [me, fid].sort(), cid = members.join("_");
   el.innerHTML = "<p>⏳ …</p>";
   try {
     const s = await getDoc(doc(API.db, "chats", cid));
+    if (my !== rseq) return;
     if (!s.exists()) {
       const f = (await friends()).find(x => x.uid === fid) || (await getDoc(doc(API.db, "users", fid)).then(d => d.exists() ? d.data() : null).catch(() => null));
+      if (my !== rseq) return;
       await setDoc(doc(API.db, "chats", cid), { type: "dm", members, names: { [me]: myName(), [fid]: API.N.cleanName(f && f.name) }, updatedAt: serverTimestamp() });
+      if (my !== rseq) return;
     }
   } catch (e) {                                // rules v25: a DM needs both friend links (mutual friendship)
+    if (my !== rseq) return;
     if (e && e.code === "permission-denied" && await rulesUp()) {
+      if (my !== rseq) return;
       let sent = "";
-      try { const r = API.requestFriend ? await API.requestFriend(fid) : null; if (r && r.status === "requested") sent = " 📨 بعتنالك طلب صداقة — بس يقبلو بيقدر يتفتح الحكي."; } catch (x) {}
+      try { const r = API.requestFriend ? await API.requestFriend(fid) : null; if (my !== rseq) return; if (r && r.status === "requested") sent = " 📨 بعتنالك طلب صداقة — بس يقبلو بيقدر يتفتح الحكي."; } catch (x) {}
+      if (my !== rseq) return;
       el.innerHTML = '<div class="qcard"><p>💬 فيك تحكي بس مع أصحابك.' + sent + ' زيدو بالكود بصفحة <a href="friends.html">أصحابي</a>.</p></div>';
       return;
     }
     return soon(e);
   }
+  if (my !== rseq) return;
   history.replaceState(null, "", "chat.html?c=" + encodeURIComponent(cid));
   openRoom(cid);
 }
@@ -343,12 +363,12 @@ function matchTopicAction(tp) {
 
 /* ---------- a chat ---------- */
 async function openRoom(cid, preset) {
-  const { doc, getDoc, collection, query, orderBy, limit, onSnapshot } = API.fs, me = API.user.uid;
+  const my = rseq, { doc, getDoc, collection, query, orderBy, limit, onSnapshot } = API.fs, me = API.user.uid;
   const isGlobal = cid === GLOBAL_CID;
   let c = preset || null;
   if (!isGlobal) {
-    try { const s = await getDoc(doc(API.db, "chats", cid)); if (!s.exists() || !(s.data().members || []).includes(me)) throw { code: "gone" }; c = s.data(); }
-    catch (e) { if (e && e.code === "permission-denied" && !(await rulesUp())) return soon(e); el.innerHTML = '<div class="qcard"><p>💬 هالمحادثة مش موجودة أو ما عدت فيها.</p><p><a class="btn" href="chat.html">← غرفة النقاش</a></p></div>'; return; }
+    try { const s = await getDoc(doc(API.db, "chats", cid)); if (my !== rseq) return; if (!s.exists() || !(s.data().members || []).includes(me)) throw { code: "gone" }; c = s.data(); }
+    catch (e) { if (my !== rseq) return; if (e && e.code === "permission-denied" && !(await rulesUp())) { if (my !== rseq) return; return soon(e); } if (my !== rseq) return; el.innerHTML = '<div class="qcard"><p>💬 هالمحادثة مش موجودة أو ما عدت فيها.</p><p><a class="btn" href="chat.html">← غرفة النقاش</a></p></div>'; return; }
   }
   const group = isGlobal || c.type === "group" || c.type === "class", owner = c.type === "group" && c.owner === me;
   chatOsmanCss();
@@ -370,7 +390,8 @@ async function openRoom(cid, preset) {
   $("cback").addEventListener("click", e => { e.preventDefault(); go("?list=1"); });
   if ($("ctrio")) $("ctrio").addEventListener("click", ev => { const bt = ev.target.closest && ev.target.closest("[data-cteach]"); if (bt) askOsman(t.value.trim(), bt.getAttribute("data-cteach")); });
   const box = $("cmsgs"), pinEl = $("cpin"), archEl = $("carchbar"), form = $("cform"), t = $("ctext");
-  let msgs = [], osmanTyping = false, osmanBusy = false, dailyChecked = false, selectedDay = null, logOpen = false;
+  let msgs = [], osmanTyping = false, osmanBusy = false, dailyChecked = false, selectedDay = null, logOpen = false, nearBottom = true, firstPaint = true;
+  box.addEventListener("scroll", () => { nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80; }, { passive: true });
   const msgDay = m => m && m.createdAt ? beirutDay(ms(m.createdAt)) : beirutDay();
   function buildDayLog() {
     const map = {};
@@ -469,8 +490,11 @@ async function openRoom(cid, preset) {
         '<span class="ct">' + API.esc(bodyTxt) + "</span>" + ((m.uid === me || adm) ? '<button class="cdel" type="button" data-id="' + API.esc(m.id) + '" aria-label="امحي">🗑</button>' : "") + "</li>";
     }).join("") : '<li class="small">ابدا النقاش 👋 اسأل أي سؤال أو اطرح فكرة من دروسك، ورفقاتك والأستاذ عثمان بيردّوا عليك هون.</li>';
     if (osmanTyping && !viewingArchive) h += '<li class="cb osman typing" aria-label="الأستاذ عثمان يكتب"><small>🧑‍🏫 الأستاذ عثمان</small><span class="cosdots" aria-hidden="true"><i></i><i></i><i></i></span></li>';
+    const keepTop = box.scrollTop, wasNear = firstPaint || nearBottom;
     box.innerHTML = h;
-    box.scrollTop = box.scrollHeight;
+    if (wasNear) { box.scrollTop = box.scrollHeight; nearBottom = true; }
+    else box.scrollTop = keepTop;
+    firstPaint = false;
     if (logOpen) drawLogPanel();
   };
   function hasTopicOn(day) {
@@ -534,13 +558,16 @@ async function openRoom(cid, preset) {
     }
   }
   unsub = onSnapshot(query(collection(API.db, "chats", cid, "messages"), orderBy("createdAt", "desc"), limit(250)), snap => {
+    if (my !== rseq) return;
     msgs = snap.docs.map(d => ({ id: d.id, ...d.data() })).reverse();
     paint();
-    markSeen(cid, Math.max(Date.now(), ...msgs.map(m => ms(m.createdAt))));
+    const lastTs = msgs.reduce((a, m) => Math.max(a, ms(m.createdAt)), 0);
+    seenFn = () => markSeen(cid, lastTs || Date.now());
+    seenFn();
     if (group) maybeDailyCheckin();
-  }, e => { stop(); soon(e); });
+  }, e => { if (my !== rseq) return; stop(); soon(e); });
   if (group) { loadStudyContext().then(() => paint()).catch(() => {}); dailyTimer = setInterval(() => { if (beirutHour() >= DAILY_HOUR && !hasTopicOn(beirutDay())) maybeDailyCheckin(); }, 60000); }
-  if ((c.members || []).length) freshNames(c.members).then(() => { const tEl = $("ctitle"); if (tEl) tEl.textContent = title(c); if (group) paint(); });
+  if ((c.members || []).length) freshNames(c.members).then(() => { if (my !== rseq) return; const tEl = $("ctitle"); if (tEl) tEl.textContent = title(c); if (group) paint(); });
   box.addEventListener("click", async e => {
     const b = e.target.closest(".cdel"); if (!b || !confirm("تمحي هالرسالة؟")) return;
     const last = box.lastElementChild && box.lastElementChild.querySelector(".cdel") === b;
@@ -557,7 +584,7 @@ async function openRoom(cid, preset) {
     b.set(doc(collection(API.db, "chats", cid, "messages")), { text, uid: me, name, createdAt: serverTimestamp() });
     b.update(doc(API.db, "chats", cid), { last: { text: text.slice(0, 100), by: me, name, at: serverTimestamp() }, updatedAt: serverTimestamp() });
     await b.commit();
-    if (window.NursinPWA) window.NursinPWA.ping(API, cid);
+    if (window.NursinPWA && !isGlobal) window.NursinPWA.ping(API, cid);
   }
   function shouldOsmanReply(text) {
     const s = String(text || "").trim();
@@ -619,7 +646,7 @@ async function openRoom(cid, preset) {
   form.addEventListener("submit", async e => {
     e.preventDefault();
     const text = t.value.trim().slice(0, 500); if (!text) return;
-    t.value = ""; $("cmsg").textContent = "";
+    t.value = ""; $("cmsg").textContent = ""; nearBottom = true;
     try {
       await postMsg(text);
       if (shouldOsmanReply(text)) setTimeout(() => { const r = /إيفي|ايفي/.test(text) ? "evy" : /عصام/.test(text) ? "issam" : /عثمان/.test(text) ? "osman" : "trio"; askOsman(text, r); }, 650);
@@ -638,10 +665,11 @@ function pickHtml(list, taken) {
     : '<p class="small">ما في أصحاب تزيدن. زيد أصحاب بالكود بصفحة <a href="friends.html">أصحابي</a>.</p>';
 }
 async function newGroup() {
+  const my = rseq;
   el.innerHTML = '<div class="qcard"><h2>➕ مجموعة جديدة</h2><p><input id="gname" class="finp" maxlength="40" placeholder="اسم المجموعة (مثلاً: دراسة القلب)"></p>' +
     '<p class="small">زيد أصحابك (لغاية ' + (MAXM - 1) + "):</p><div id=\"gpick\">⏳ …</div>" +
     '<p class="fbtns"><button class="btn pri" id="gmake" type="button">اعمل المجموعة</button> <a class="btn" href="chat.html">رجوع</a></p><p class="small" id="gmsg" aria-live="polite"></p></div>';
-  const list = await friends(); $("gpick").innerHTML = pickHtml(list, []);
+  const list = await friends(); if (my !== rseq) return; $("gpick").innerHTML = pickHtml(list, []);
   $("gmake").addEventListener("click", async () => {
     const name = $("gname").value.replace(/\s+/g, " ").trim().slice(0, 40), ids = [...el.querySelectorAll(".cpick input:checked")].map(i => i.value);
     const msg = s => { $("gmsg").textContent = s; };
@@ -711,15 +739,16 @@ export async function classLeave(api, classId, uid) {
   });
 }
 async function openClassChat(classId) {
-  const { doc, getDoc } = API.fs, me = API.user.uid;
+  const my = rseq, { doc, getDoc } = API.fs, me = API.user.uid;
   el.innerHTML = "<p>⏳ …</p>";
   let cls;
   try {
-    const s = await getDoc(doc(API.db, "classes", classId)); if (!s.exists()) throw { code: "gone" }; cls = s.data();
-    const m = await getDoc(doc(API.db, "classes", classId, "members", me)); if (!m.exists()) throw { code: "gone" };
-  } catch (e) { el.innerHTML = '<div class="qcard"><p>🏫 لازم تكون بالصف تا تفوت على مجموعتو.</p><p><a class="btn" href="classes.html">🏫 صفوفي</a></p></div>'; return; }
-  try { await classJoin(API, classId, cls.name); }
+    const s = await getDoc(doc(API.db, "classes", classId)); if (my !== rseq) return; if (!s.exists()) throw { code: "gone" }; cls = s.data();
+    const m = await getDoc(doc(API.db, "classes", classId, "members", me)); if (my !== rseq) return; if (!m.exists()) throw { code: "gone" };
+  } catch (e) { if (my !== rseq) return; el.innerHTML = '<div class="qcard"><p>🏫 لازم تكون بالصف تا تفوت على مجموعتو.</p><p><a class="btn" href="classes.html">🏫 صفوفي</a></p></div>'; return; }
+  try { await classJoin(API, classId, cls.name); if (my !== rseq) return; }
   catch (e) {
+    if (my !== rseq) return;
     if (e && e.code !== "permission-denied") console.warn("nursin: class chat", e && e.code);
     el.innerHTML = '<div class="qcard"><p class="fbig">💬 مجموعة الصف عم تتجهّز…</p><p>ناطرين تحديث صغير بإعدادات الموقع. رجاع بعد شوي 🙏</p><p><a class="btn" href="classes.html?c=' + encodeURIComponent(classId) + '">← الصف</a></p></div>';
     return;

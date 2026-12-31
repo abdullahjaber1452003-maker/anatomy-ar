@@ -453,28 +453,65 @@
     if (part === "q" && Q.kind === "m" && Q.src && Q.src.qvi) return "";
     return "assets/discuss-audio/" + qFile(id, Q) + "-" + part + "-" + p.g + ".mp3";
   }
-  var AU = null, PLAYQ = [], PLAYBTN = null;
-  function stopVoice() { PLAYQ = []; try { if (AU) { AU.pause(); AU.onended = null; } } catch (e) {} AU = null; if (PLAYBTN) { PLAYBTN.classList.remove("on"); PLAYBTN.innerHTML = "▶️"; PLAYBTN = null; } }
+  var AU = null, PLAYQ = [], PLAYBTN = null, PIDX = 0;
+  function stopVoice() {
+    PLAYQ = []; PIDX = 0;
+    try { if (AU) { AU.onended = null; AU.onerror = null; AU.ontimeupdate = null; AU.pause(); } } catch (e) {}
+    AU = null;
+    if (PLAYBTN) {
+      PLAYBTN.classList.remove("on"); PLAYBTN.innerHTML = "▶️";
+      var row0 = PLAYBTN.parentNode, d0 = row0 ? row0.querySelector(".vd") : null;
+      if (d0 && d0.getAttribute("data-tot")) d0.textContent = d0.getAttribute("data-tot");
+      PLAYBTN = null;
+    }
+  }
+  function playAt(i) {
+    PIDX = i;
+    if (!PLAYQ[i]) { stopVoice(); return; }
+    var src = PLAYQ[i];
+    try {
+      try { if (AU) { AU.onended = null; AU.onerror = null; AU.ontimeupdate = null; AU.pause(); } } catch (e0) {}
+      var a = new Audio(src); AU = a;
+      a.onended = function () { if (AU === a) { if (PLAYQ[PIDX + 1]) playAt(PIDX + 1); else stopVoice(); } };
+      a.onerror = function () { if (AU === a) { if (PLAYQ[PIDX + 1]) playAt(PIDX + 1); else stopVoice(); } };
+      a.ontimeupdate = function () {
+        if (AU !== a) return;
+        var row = PLAYBTN && PLAYBTN.parentNode, dEl = row ? row.querySelector(".vd") : null;
+        if (!dEl) return;
+        var tx = fmt(a.currentTime);
+        if (isFinite(a.duration) && a.duration > 0) tx += " / " + fmt(a.duration);
+        dEl.textContent = tx;
+      };
+      var pr = a.play(); if (pr && pr.catch) pr.catch(function () { if (AU === a) stopVoice(); });
+    } catch (e) { stopVoice(); }
+  }
+  function toggleVoice(srcs, btn) {
+    if (PLAYBTN === btn && AU) {
+      try {
+        if (AU.paused) { var pr = AU.play(); if (pr && pr.catch) pr.catch(function () {}); btn.classList.add("on"); btn.innerHTML = "⏸️"; }
+        else { AU.pause(); btn.classList.remove("on"); btn.innerHTML = "▶️"; }
+      } catch (e) { stopVoice(); }
+      return;
+    }
+    playList(srcs, btn);
+  }
   function playList(srcs, btn) {
     stopVoice(); PLAYQ = (srcs || []).filter(Boolean).slice(); if (!PLAYQ.length) return;
-    PLAYBTN = btn || null; if (btn) { btn.classList.add("on"); btn.innerHTML = "⏸️"; }
-    (function nx() {
-      var src = PLAYQ.shift(); if (!src) { stopVoice(); return; }
-      try { var a = new Audio(src); AU = a; a.onended = function () { if (AU === a) nx(); }; a.onerror = function () { if (AU === a) nx(); };
-        var pr = a.play(); if (pr && pr.catch) pr.catch(function () { if (AU === a) stopVoice(); }); } catch (e) { stopVoice(); }
-    })();
+    PLAYBTN = btn || null;
+    if (btn) { btn.classList.add("on"); btn.innerHTML = "⏸️"; var row = btn.parentNode, dEl = row ? row.querySelector(".vd") : null; if (dEl) { if (dEl.getAttribute("data-tot")) dEl.setAttribute("data-tot", dEl.getAttribute("data-tot")); else dEl.setAttribute("data-tot", dEl.textContent); dEl.textContent = "0:00"; } }
+    playAt(0);
   }
   function bars(seed, n) { var r = seeded(hash(seed)), h = ""; for (var i = 0; i < n; i++) h += '<i style="height:' + (5 + Math.round(r() * 15)) + 'px"></i>'; return h; }
-  function fmt(sec) { sec = Math.max(1, Math.round(sec || 0)); return Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2); }
+  function fmt(sec) { sec = Math.max(0, Math.round(sec || 0)); return Math.floor(sec / 60) + ":" + ("0" + (sec % 60)).slice(-2); }
   /* a WhatsApp-like voice row: ▶️ + waveform + duration (read from the files' metadata) */
   function voiceRow(srcs, seed) {
     return '<div class="vrow"><button type="button" class="vb" aria-label="اسمع">▶️</button><span class="vw" aria-hidden="true">' + bars(seed || srcs.join(), 26) + '</span><span class="vd" data-src="' + esc(srcs.join("|")) + '">0:0…</span></div>';
   }
   function wireVoice(el, srcs) {
     var b = el.querySelector(".vb"), dEl = el.querySelector(".vd"); if (!b) return;
-    b.onclick = function () { if (S) S.unlocked = true; if (PLAYBTN === b) { stopVoice(); return; } playList(srcs, b); };
+    b.onclick = function () { if (S) S.unlocked = true; toggleVoice(srcs, b); };
     var tot = 0, left = srcs.length;
-    srcs.forEach(function (src) { try { var a = new Audio(); a.preload = "metadata"; a.onloadedmetadata = function () { tot += isFinite(a.duration) ? a.duration : 0; if (--left === 0 && dEl) dEl.textContent = fmt(tot); }; a.onerror = function () { if (--left === 0 && dEl) dEl.textContent = tot ? fmt(tot) : "🔊"; }; a.src = src; } catch (e) {} });
+    srcs.forEach(function (src) { try { var a = new Audio(); a.preload = "metadata"; a.onloadedmetadata = function () { tot += isFinite(a.duration) ? a.duration : 0; if (--left === 0 && dEl) { var tx = fmt(tot); dEl.setAttribute("data-tot", tx); if (PLAYBTN !== b) dEl.textContent = tx; } }; a.onerror = function () { if (--left === 0 && dEl) { var tx2 = tot ? fmt(tot) : "🔊"; dEl.setAttribute("data-tot", tx2); if (PLAYBTN !== b) dEl.textContent = tx2; } }; a.src = src; } catch (e) {} });
   }
 
   /* ---------------- 🏠 home card + the daily nudge ---------------- */
@@ -535,6 +572,7 @@
   function F(key) { return audioOf(key, S.p); }
   function typing(ms, fn) { var t = add("<i></i><i></i><i></i>", "ty"); setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); fn(); }, ms); }
   function qr(list) {
+    if (S) S.busy = 0;
     var old = chat().querySelectorAll(".qr"); for (var i = 0; i < old.length; i++) old[i].parentNode.removeChild(old[i]);
     var x = add("", "qr");
     list.forEach(function (b) { var e = d.createElement(b.href ? "a" : "button"); if (b.href) e.href = b.href; else e.type = "button"; e.innerHTML = b.t; if (b.f) e.onclick = function () { clearQr(); b.f(); }; x.appendChild(e); });
@@ -542,6 +580,7 @@
   }
   function clearQr() { var old = chat().querySelectorAll(".qr"); for (var i = 0; i < old.length; i++) old[i].parentNode.removeChild(old[i]); }
   function L() { return lessonInfo(S.id) || { n: "", href: "index.html" }; }
+  function podHref() { return "podcast.html?l=" + encodeURIComponent(S.id); }
   function head() {
     var p = S.p, t = partner(addDays(S.day, 1)), Li = L();
     $("#dshd").innerHTML = '<div class="hr"><a class="bk" href="index.html" aria-label="رجوع">›</a><span class="av av2 md-' + (S.md || "talk") + '" id="dsav" aria-hidden="true">' + (w.NursinToons ? w.NursinToons.svg("nurse") : p.e) + "<i></i></span>" + '<span class="vh">' + p.e + '</span><div class="who"><b>' + esc(p.n) + "</b><small>نقاش · " + frWrap(clip(Li.n, 48)) + '</small></div><button type="button" class="snd' + (S.snd ? " on" : "") + '" id="dssnd" aria-pressed="' + (S.snd ? "true" : "false") + '">' + (S.snd ? "🔊 صوت" : "🔇 صوت") + "</button></div>" +
@@ -573,6 +612,7 @@
     start2(id, greet);
   }
   function start2(id, greet) {
+    S.busy = 0;
     var st = state(); S.id = id; S.list = order(id, st, S.day); S.pos = 0; S.inRound = 0; S.okIn = []; S.round = 1; S.cur = null;
     head();
     if (!S.list.length) { pBubble("هالدرس ما فيه أسئلة للنقاش بعد 🙏 خلّينا ناخد درس تاني", null); qr([{ t: "📚 الدرس الجاي", f: function () { start(nextLesson(id), false); } }]); return; }
@@ -583,6 +623,7 @@
   }
   function name() { try { return w.NursinName ? w.NursinName.greetName() : ""; } catch (e) { return ""; } }
   function ask() {
+    S.busy = 0;
     if (S.pos >= S.list.length) { S.pos = 0; S.list = order(S.id, state(), S.day); }
     S.back = null; var Q = S.cur = S.list[S.pos], st = state();
     var T = S.turn = turnOf(S.id, Q, st, S.lastKind, S.p); S.lastKind = T.kind; st.rot = (st.rot | 0) + 1; save(st);
@@ -590,7 +631,7 @@
     pBubble(html, T.voice, "turn k-" + T.kind);
     mood(T.kind === "wow" ? "wow" : T.kind === "oops" ? "think" : "talk");
     S.hint = 0;
-    var qb = [{ t: "💡 تلميح", f: hint }, { t: "📖 افتح الدرس", href: L().href }, { t: "⏭️ الجاي", f: skip }];
+    var qb = [{ t: "💡 تلميح", f: hint }, { t: "🎧 اسمع الدرس", href: podHref() }, { t: "📖 افتح الدرس", href: L().href }, { t: "⏭️ الجاي", f: skip }];
     if (T.kind === "tf") qb = [{ t: "✅ صح", f: function () { send("صح ✅"); } }, { t: "❌ غلط", f: function () { send("غلط ❌"); } }].concat(qb.slice(1));
     if (T.kind === "oops") qb = [{ t: "👍 مظبوط", f: function () { send("إي مظبوط"); } }, { t: "🙅 لا، غلط", f: function () { send("لا، غلط"); } }].concat(qb.slice(1));
     qr(qb);
@@ -611,7 +652,7 @@
     else if (Q.kind === "m") t = "فكّر بيلّي ما بيخصّ هالموضوع 😉";
     else t = "في " + Q.items.length + " نقاط. أوّلها بيبلّش بـ «" + clip(Q.items[0], 18).split(" ").slice(0, 2).join(" ") + "…»";
     pBubble(frWrap(t), [F("hint")]);
-    qr([{ t: "📖 افتح الدرس", href: L().href }, { t: "⏭️ السؤال الجاي", f: skip }]);
+    qr([{ t: "🎧 اسمع الدرس", href: podHref() }, { t: "📖 افتح الدرس", href: L().href }, { t: "⏭️ السؤال الجاي", f: skip }]);
   }
   function answerList(Q) { return Q.kind === "m" ? [Q.opts[Q.a]] : Q.items; }
   function skip() {
@@ -644,6 +685,7 @@
         var more = S.list.length - S.pos;
         var btns = [{ t: "➕ كمّل", f: function () { S.inRound = 0; S.okIn = []; S.round++; head(); typing(500, ask); } }];
         if (more <= 0 || S.round >= 2) btns.push({ t: "📚 الدرس الجاي", f: function () { start(nextLesson(S.id), false); } });
+        btns.push({ t: "🎧 اسمع الدرس", href: podHref() });
         btns.push({ t: "📖 افتح الدرس", href: L().href });
         qr(btns);
       });
@@ -797,7 +839,8 @@
     mood(good ? "yay" : "talk"); after();
   }
   function send(text) {
-    text = String(text || "").trim(); if (!text || !S || !S.cur) return;
+    text = String(text || "").trim(); if (!text || !S || !S.cur || S.busy) return;
+    S.busy = 1;
     clearQr(); stopVoice();
     add(frWrap(text) + '<span class="t">' + hm() + " ✓✓</span>", "m u");
     judgeAndReply(text, 650 + Math.min(900, text.length * 12));
@@ -954,6 +997,7 @@
   }
   /* nothing heard: the first time «جرّب كمان مرّة»; the second time no loop — 🔁 عيد / ✍️ اكتب + 3 answers to pick from */
   function deaf() {
+    if (S) S.busy = 0;
     S.deaf = (S.deaf | 0) + 1;
     if (S.deaf < 2) { pBubble("ما سمعتك منيح 🙉 جرّب كمان مرّة (قرّب التلفون شوي) أو اكتبلي ✍️", null); return; }
     pBubble("الظاهر الصوت مش عم يوصلني منيح اليوم 🙉 ولا يهمّك — اختار جواب أو اكتبلي:", null);
@@ -1001,10 +1045,12 @@
     qr(ch);
   }
   function sendVoice(v) {
-    if (!S || !S.cur) return; clearQr(); stopVoice();
+    if (!S || !S.cur || S.busy) return;
+    S.busy = 1;
+    clearQr(); stopVoice();
     var x = add('<div class="vrow"><button type="button" class="vb"' + (v.url ? "" : " disabled") + ' aria-label="اسمع">' + (v.url ? "▶️" : "🎤") + '</button><span class="vw" aria-hidden="true">' + bars(String(v.dur) + v.raw, 24) + '</span><span class="vd">' + fmt(v.dur) + "</span></div>" +
       (v.url ? "" : '<small class="vn">🎤 رسالة صوتية</small>') + '<button type="button" class="heardb">شو سمعت؟</button><div class="heard" hidden>' + esc(v.raw || "—") + '</div><span class="t">' + hm() + " ✓✓</span>", "m u hv");
-    var vb = x.querySelector(".vb"); if (v.url) vb.onclick = function () { if (PLAYBTN === vb) { stopVoice(); return; } playList([v.url], vb); };
+    var vb = x.querySelector(".vb"); if (v.url) wireVoice(x, [v.url]);
     x.querySelector(".heardb").onclick = function () { var h = x.querySelector(".heard"); h.hidden = !h.hidden; };
     if (!v.heard) { typing(600, deaf); return; }
     S.deaf = 0;
@@ -1013,12 +1059,12 @@
   function boot() {
     var root = app(); if (!root) return;
     var day = today(), st = state();
-    S = { day: day, p: partner(day), snd: st.snd !== 0, unlocked: false, okAll: 0, touch: "ontouchstart" in w };
+    S = { day: day, p: partner(day), snd: st.snd !== 0, unlocked: false, okAll: 0, touch: "ontouchstart" in w, busy: 0 };
     var id = (location.hash.match(/l=([a-z]+:[a-z0-9]+)/) || [])[1];
     if (!id || !lessonInfo(id)) id = pickLesson(day, st, true);
     root.innerHTML = '<div class="dsapp"><div class="hd" id="dshd"></div><div class="ch" id="dsch" aria-live="polite"><div class="dv">اليوم · ' + hm() + '</div></div>' +
       '<form class="ib" id="dsform" autocomplete="off"><button type="button" class="mic" id="dsmic" aria-label="احكي">🎤</button><input class="in" id="dsin" type="text" dir="auto" placeholder="اكتب جوابك أو احكي 🎤…" aria-label="جوابك" enterkeyhint="send"><button class="go" type="submit" aria-label="ابعت">↑</button></form></div>';
-    $("#dsform").onsubmit = function (e) { e.preventDefault(); S.unlocked = true; var i = $("#dsin"), v = i.value; i.value = ""; send(v); };
+    $("#dsform").onsubmit = function (e) { e.preventDefault(); S.unlocked = true; if (S.busy) return; var i = $("#dsin"), v = i.value; i.value = ""; send(v); };
     mic();
     var un = function () { S.unlocked = true; }; d.addEventListener("touchend", un, true); d.addEventListener("click", un, true); d.addEventListener("keydown", un, true);
     start(id, true);

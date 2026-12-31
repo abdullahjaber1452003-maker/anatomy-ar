@@ -23,13 +23,13 @@
   function N() { return w.Nursin || {}; }
   function reduced() { try { return w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
 
-  /* ---------------- every page: its title, its nav tab (0 اليوم · 1 المواد · 2 تدرّب · 3 المجتمع · 4 أنا; -1 = no lit tab), where «back» goes ---------------- */
+  /* ---------------- every page: its title, its nav tab (0 اليوم · 1 Reels · 2 تدرّب · 3 المجتمع · 4 أنا; -1 = no lit tab), where «back» goes ---------------- */
   var PAGES = {
-    "index.html": ["🏠", "الرئيسية", "Accueil", 0], "reels.html": ["🎬", "Reels", "Reels", 0], "medsurg.html": ["🏥", "Med-Surg", "Med-Surg", 1], "cardio.html": ["🫀", "القلب", "Cardiologie", 1, "medsurg.html"],
-    "neuro.html": ["🧠", "الأعصاب", "Neurologie", 1, "medsurg.html"], "henderson.html": ["🧩", "Henderson", "Henderson", 1, "medsurg.html"], "rea.html": ["🚑", "الإنعاش", "Réanimation", 1],
-    "pharma.html": ["💊", "الأدوية", "Pharmacologie", 1], "law.html": ["⚖️", "القانون", "Législation", 1], "mgmt.html": ["🏢", "الإدارة", "Management", 1],
-    "quality.html": ["✅", "الجودة والاعتماد", "Qualité", 1], "geri.html": ["👴", "الشيخوخة", "Gériatrie", 1], "preventive.html": ["🛡️", "الصحة الوقائية", "Santé préventive", 1], "hemato.html": ["🩸", "أمراض الدم", "Hématologie", 1], "community.html": ["🏘️", "صحة المجتمع", "Santé communautaire", 1],
-    "materials.html": ["📚", "المواد", "Matières", 1],
+    "index.html": ["🏠", "الرئيسية", "Accueil", 0], "reels.html": ["🎬", "Reels", "Reels", 1], "medsurg.html": ["🏥", "Med-Surg", "Med-Surg", -1], "cardio.html": ["🫀", "القلب", "Cardiologie", -1, "medsurg.html"],
+    "neuro.html": ["🧠", "الأعصاب", "Neurologie", -1, "medsurg.html"], "henderson.html": ["🧩", "Henderson", "Henderson", -1, "medsurg.html"], "rea.html": ["🚑", "الإنعاش", "Réanimation", -1],
+    "pharma.html": ["💊", "الأدوية", "Pharmacologie", -1], "law.html": ["⚖️", "القانون", "Législation", -1], "mgmt.html": ["🏢", "الإدارة", "Management", -1],
+    "quality.html": ["✅", "الجودة والاعتماد", "Qualité", -1], "geri.html": ["👴", "الشيخوخة", "Gériatrie", -1], "preventive.html": ["🛡️", "الصحة الوقائية", "Santé préventive", -1], "hemato.html": ["🩸", "أمراض الدم", "Hématologie", -1], "community.html": ["🏘️", "صحة المجتمع", "Santé communautaire", -1],
+    "materials.html": ["📚", "المواد", "Matières", -1],
     "3d.html": ["🧊", "المجسّمات 3D", "Anatomie 3D", 2], "mindmap.html": ["🗺️", "الخرائط الذهنية", "Cartes mentales", 2], "discuss.html": ["💬", "نقاش", "Discussion", 3], "learn.html": ["📖", "وضع التعلّم", "Mode apprentissage", 2], "ward.html": ["🏥", "محطة التمريض الذكية", "Station infirmière", 4], "tutor.html": ["👨‍🏫", "الأستاذ عثمان", "Professeur Osman", -1], "hifzi.html": ["🗺️", "حفظي", "Ma mémoire", 4],
     "quiz.html": ["⚡", "الكويز", "Quiz", 2], "exams.html": ["📅", "الامتحانات", "Examens", 2], "midterm.html": ["🎯", "امتحان الفصل", "Examen de mi-semestre", 2], "games.html": ["🎮", "الألعاب", "Jeux", 2], "live.html": ["🔴", "تحدّي لايف", "Défi live", 0],
     "train.html": ["🎯", "تدرّب", "S'entraîner", 2],
@@ -44,7 +44,7 @@
   /* the five main tabs (Dec 29 2026): one list for the bottom bar, the desktop side nav and PAGES' tab numbers (= group order of ALL) */
   var TABS = [
     ["index.html", "🏠", "اليوم", "Aujourd'hui"],
-    ["materials.html", "📚", "المواد", "Matières"],
+    ["reels.html", "🎬", "Reels", "Reels"],
     ["train.html", "🎯", "تدرّب", "S'entraîner"],
     ["social.html", "👥", "المجتمع", "Communauté"],
     ["me.html", "👤", "أنا", "Moi"]
@@ -58,7 +58,7 @@
   var ALL = [
     { k: "today", e: "☀️", ar: "اليوم", fr: "Aujourd'hui", items: [
       ["index.html", "🏠", "الرئيسية", "Accueil"], ["index.html#path", "🧭", "مسار اليوم", "Parcours du jour"], ["quiz.html?t=review", "🔁", "مراجعة اليوم", "Révision", "due"], ["homework.html", "📌", "الوظائف", "Devoirs", "hw"],
-      ["live.html", "🔴", "تحدّي لايف", "Défi live"], ["index.html#duel", "🏆", "البطولة", "Tournoi"], ["reels.html", "🎬", "Reels", "Reels"], ["plan.html", "👨‍🏫", "خطة عثمان", "Plan d'Osman"]] },
+      ["live.html", "🔴", "تحدّي لايف", "Défi live"], ["index.html#duel", "🏆", "البطولة", "Tournoi"], ["materials.html", "📚", "المواد", "Matières"], ["plan.html", "👨‍🏫", "خطة عثمان", "Plan d'Osman"]] },
     { k: "materials", e: "📚", ar: "المواد", fr: "Matières", items: [
       ["medsurg.html", "🏥", "Med-Surg", "Med-Surg"], ["cardio.html", "🫀", "القلب", "Cardio"], ["neuro.html", "🧠", "الأعصاب", "Neuro"], ["henderson.html", "🧩", "Henderson", "Henderson"],
       ["pharma.html", "💊", "الأدوية", "Pharmaco"], ["rea.html", "🚑", "الإنعاش", "Réa"], ["preventive.html", "🛡️", "الصحة الوقائية", "Préventive"], ["hemato.html", "🩸", "أمراض الدم", "Hémato"]] },
@@ -276,7 +276,7 @@
       }).join("") : '<div class="hzfolds">' + ALL.map(function (g, i) { return groupHtml(g, i, b, cur, st); }).join("") + "</div>");
   }
   // the same groups as a stand-alone accordion (home «المزيد»): no forced-current group, ≤ 8 links each, ids prefixed.
-  // `skip` drops groups by key (the home hides «materials» — it lives in the «المواد» tab only).
+  // `skip` drops groups by key (the home hides «materials» — its hub link sits in the «today» group).
   function foldsHtml(pre, skip) {
     var b = badges(), st = menuState(), pf = pre || "hzm-";
     return '<div class="hzfolds">' + ALL.filter(function (g) { return !skip || skip.indexOf(g.k) < 0; }).map(function (g, i) { return groupHtml(g, i, b, "", st, pf, 8); }).join("") + "</div>";
@@ -507,7 +507,7 @@
   function sideNav() {
     if (dkSide || !dkWide() || !d.body) return;
     var h = '<a class="dkbr" href="index.html"><span aria-hidden="true">🩺</span><span>nursin</span></a>';
-    TABS.forEach(function (t) { if (t[0] !== "materials.html") h += dkItem(t); });       // «📚 المواد» is the section below — one entry, no duplicate tab
+    TABS.forEach(function (t) { if (t[0] !== "reels.html") h += dkItem(t); });         // Reels sits in DKMAIN below — one entry, no duplicate tab
     DKMAIN.forEach(function (it) { if (it[0] !== "index.html") h += dkItem(it); });
     h += '<a class="dkh" href="materials.html" style="display:block;text-decoration:none"' + (page === "materials.html" ? ' aria-current="page"' : "") + '>📚 ' + esc(T("المواد", "Matières")) + "</a>";
     SUBJECTS.forEach(function (it) { h += dkItem(it); });

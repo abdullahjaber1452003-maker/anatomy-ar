@@ -76,7 +76,7 @@
       { i: "🧠", t: T("حِيَل الحفظ", "Astuces mémo"), s: T("جملة وحدة بتثبّت الفكرة لكل درس", "Une phrase qui fixe l'idée"), href: "hifzi.html#tricks" },
       { i: "🗺️", t: T("خريطة ذهنية", "Carte mentale"), s: T("الفروع كلها عالشاشة دفعة وحدة", "Toutes les branches d'un coup"), href: "mindmap.html" },
       { i: "🧩", t: T("أدوات التعلّم التفاعلي", "Outils interactifs"), s: T("كل الأدوات بمكان واحد", "Tous les outils ensemble"), href: "tools.html" },
-      { i: "🎧", t: T("اسمع الدرس", "Écouter la leçon"), s: T("صوت ليلى وإنت ماشي أو رايح عالدوام", "La voix de Laila en déplacement"), href: "podcast.html" },
+      { i: "🎧", t: T("اسمع الدرس", "Écouter la leçon"), s: T("صوت ليلى وإنت ماشي أو رايح عالدوام", "La voix de Laila en déplacement"), href: "podcast.html?s=" + encodeURIComponent(tp) },
       { i: "👥", t: T("ذاكر مع رفيق", "Étudier à deux"), s: T("إنت ورفيقك عم تحلّوا سوا", "À deux, en direct"), href: "study-buddy.html" }
     ];
     studyCards.unshift({ i: "🎨", t: T("كوميكس", "BD"), s: T("القصة بتحكي الدرس بلوحات", "La leçon en bulles"), href: d.getElementById("comics") ? "#comics" : "comics.html", tag: T("جديد", "Nouveau"), hot: true, back: true });
