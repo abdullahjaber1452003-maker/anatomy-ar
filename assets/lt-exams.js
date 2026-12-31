@@ -110,6 +110,19 @@
     return true;
   }
   function ansLet(q) { return ansArr(q).map(function (i) { return L4.charAt(i); }).join(" + "); }
+  function ltAllWhy(q) {
+    if (!q) return "";
+    try { if (w.NursinWX && typeof w.NursinWX.allHtml === "function") { var h0 = w.NursinWX.allHtml(q); if (h0) return h0; } } catch (e) {}
+    var wa = q.why; if (!Array.isArray(wa) || !q.o) return "";
+    var corr = Array.isArray(q.a) ? q.a : [q.a], rows = "";
+    for (var i = 0; i < q.o.length; i++) {
+      if (corr.indexOf(i) > -1) continue;
+      var r = wa[i]; if (typeof r !== "string" || !r.replace(/\s+/g, "")) continue;
+      rows += '<li class="ltallw"><b dir="ltr">' + L4.charAt(i) + '</b> ' + esc(q.o[i]) + ' — ' + esc(r) + '</li>';
+    }
+    if (!rows) return "";
+    return '<div class="ltall"><p class="ltallt">❌ <b>ليش كل خيار غلط؟</b></p><ul class="ltalll">' + rows + '</ul></div>';
+  }
 
   function keysForYear(yr) {
     var Q = w.LT_EXAMS_QUIZ || {};
@@ -283,6 +296,8 @@
       ".ltopt.bad{border-color:#dc2626;background:rgba(220,38,38,.12)}" +
       ".ltfb{margin-top:10px;padding:10px 12px;border-radius:12px;font-size:14px;line-height:1.65;background:rgba(22,163,74,.1);border:1px solid rgba(22,163,74,.3)}" +
       ".ltfb.w{background:rgba(220,38,38,.09);border-color:rgba(220,38,38,.3)}" +
+      ".ltall{margin-top:8px;padding:7px 10px;border-radius:10px;border:1px solid rgba(234,88,12,.35);background:rgba(255,247,237,.65);font-size:13px;line-height:1.55}" +
+      ".ltallt{margin:0 0 3px}.ltalll{margin:0;padding-inline-start:18px}.ltallw{margin:2px 0}" +
       ".ltcase{padding:12px;border-radius:12px;background:rgba(124,58,237,.07);border:1px solid rgba(124,58,237,.25);margin:10px 0;font-size:14px;line-height:1.65}";
     (d.head || d.body).appendChild(s);
   }
@@ -321,7 +336,7 @@
           '<ul style="margin:0;padding-inline-start:18px;font-size:13px;line-height:1.65">' +
           missQs.map(function (mq) {
             var ansTxt = ansArr(mq).map(function (i) { return mq.o[i]; }).join(" + ");
-            return '<li style="margin:4px 0">' + esc(mq.q) + '<br><small style="color:#15803d;font-weight:700">✅ ' + esc(ansTxt) + '</small></li>';
+            return '<li style="margin:4px 0">' + esc(mq.q) + '<br><small style="color:#15803d;font-weight:700">✅ ' + esc(ansTxt) + '</small>' + ltAllWhy(mq) + '</li>';
           }).join("") + '</ul></div>'
         : '<p class="small" style="color:#15803d;font-weight:700;margin:8px 0">🎉 علامة كاملة بدون ولا غلطة! بطل.</p>';
       qHtml =
@@ -349,6 +364,7 @@
           (good ? (multi ? "✅ <b>صح! إجابة كاملة.</b> " : "✅ <b>صح!</b> ") : (partial ? "⚠️ <b>إجابتك ناقصة! الجواب الكامل الصح: " + ansLet(q) + "</b> — " : "❌ <b>الجواب الصح: " + ansLet(q) + "</b> — ")) +
           esc(q.x || "") +
           ((w.speechSynthesis && w.SpeechSynthesisUtterance) ? ' <button type="button" class="btn sm" data-ltsay="fb">🔊 اسمع</button>' : '') +
+          ltAllWhy(q) +
           '</div>' +
           '<p style="margin:10px 0 0;text-align:left"><button type="button" class="btn pri" data-ltact="next">' + (st.qi + 1 < qs.length ? "السؤال التالي ←" : (isRetry ? "شوف النتيجة 🎯" : "شوف العلامة /20 🏁")) + '</button></p>';
       }

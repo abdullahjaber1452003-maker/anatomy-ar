@@ -85,6 +85,32 @@
     var i = o.o.indexOf(v); if (i < 0 || i === o.a) return "";
     var r = o.why[i]; return typeof r === "string" ? r.replace(/^\s+|\s+$/g, "") : "";
   }
+  function allList(q) {                       // 30z: every wrong option that has its own reason in the bank (mapped by option value)
+    useCached(q);
+    var o = origQ(q), out = [];
+    if (!q || !q.o || !o || !o.o || !Array.isArray(o.why)) return out;
+    var a0 = q.a != null ? q.a : o.a, corr = Array.isArray(a0) ? a0 : [a0];
+    for (var i = 0; i < q.o.length; i++) {
+      if (corr.indexOf(i) > -1) continue;
+      var v = q.o[i], j = o.o.indexOf(v), idx = j > -1 ? j : i;
+      var oc = Array.isArray(o.a) ? o.a : [o.a];
+      if (oc.indexOf(idx) > -1) continue;
+      var r = j > -1 ? o.why[j] : o.why[i];
+      if (typeof r !== "string" || !r.replace(/\s+/g, "")) continue;
+      out.push({ k: i, o: v, w: r });
+    }
+    return out;
+  }
+  function allHtml(q) {                       // compact «ليش كل خيار غلط؟» block after answering / in the error review (server bank reasons only)
+    var rows = allList(q); if (!rows.length) return "";
+    style();
+    var h = '<div class="wxall"><p class="wxallt">❌ <b>' + T("ليش كل خيار غلط؟", "Pourquoi chaque option est-elle fausse ?") + '</b></p><ul class="wxalll">';
+    for (var i = 0; i < rows.length; i++) {
+      var x = rows[i];
+      h += '<li class="wxallw"><span class="l" dir="ltr">' + esc(L.charAt(x.k)) + '</span> <b>' + esc(x.o) + '</b> <span class="wxallr">' + esc(x.w) + '</span></li>';
+    }
+    return h + "</ul></div>";
+  }
   function fallback(q) { return "هيدا الخيار ما بينطبق هون — الصح هو: " + clip(q.o[q.a], 60); }
   function why(q, k, les) {
     var right = toks(q.o[q.a]), mine = toks(q.o[k]), stem = toks(q.q), dm = only(only(mine, right), stem), dr = only(only(right, mine), stem);
@@ -328,9 +354,12 @@
       "html[data-theme=night] .wxb{background:#241d14;border-color:#7c5a2e}html[data-theme=night] .wxb.wxb-ok{background:#0f291c;border-color:#16a34a}" +
       "html[data-theme=night] .wxa a,html[data-theme=night] .wxa button,html[data-theme=night] .wxo{background:#1b232b;border-color:#3a4a58}" +
       "html[data-theme=night] .wxai-card{background:#0c2d31;border-color:#14b8a6;color:#ecfeff}" +
-      "html[data-theme=night] .wxo.ok{background:#14361f}html[data-theme=night] .wxo.bad{background:#3a1a1a}";
+      "html[data-theme=night] .wxo.ok{background:#14361f}html[data-theme=night] .wxo.bad{background:#3a1a1a}" +
+      ".wxall{margin-top:7px;padding:7px 10px;border-radius:10px;border:1px solid #fed7aa;background:#fff7ed;font-size:.92em;line-height:1.55;text-align:start}" +
+      ".wxallt{margin:0 0 3px}.wxalll{margin:0;padding-inline-start:18px}.wxallw{margin:2px 0}.wxallw .l{font-weight:700;margin-inline-end:3px}.wxallr{opacity:.92}" +
+      "html[data-theme=night] .wxall{background:#2a1f12;border-color:#7c5a2e}";
     var s = d.createElement("style"); s.id = "wxcss"; s.textContent = c; (d.head || d.documentElement).appendChild(s);
   }
   if (d && d.addEventListener) d.addEventListener("nursin:answer", function (e) { var x = e.detail || {}; if (x.qid) seen[x.qid] = 1; });
-  w.NursinWX = { html: html, mount: mount, why: why, optWhy: optWhy, fallback: fallback, origQ: origQ, sents: sents, toks: toks, similar: similar, lessonOf: lessonOf, hrefOf: hrefOf, partKey: partKey, seen: seen, style: style, hideOld: hideOld, isOld: isOld };
+  w.NursinWX = { html: html, mount: mount, why: why, optWhy: optWhy, allList: allList, allHtml: allHtml, fallback: fallback, origQ: origQ, sents: sents, toks: toks, similar: similar, lessonOf: lessonOf, hrefOf: hrefOf, partKey: partKey, seen: seen, style: style, hideOld: hideOld, isOld: isOld };
 })(window, document);

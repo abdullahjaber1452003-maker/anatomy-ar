@@ -2144,7 +2144,7 @@ test('🔁 مراجعة اليوم + ⚠️ الأخطاء الشائعة + 📝
   const h = read('index.html'), q = read('quiz.html');
   const hz = read('assets/hifz.js');
   assert.ok(read('assets/home.js').includes('k: "rev"') && read('assets/home.js').includes('"quiz.html?t=review"') && hz.includes('href="quiz.html?t=review"') && hz.includes('S.count()'), 'home «📌 الأهمّيات»: 🔁 مراجعة اليوم with the due count (Oct 29)');
-  assert.ok(q.includes('id="qrev"') && q.indexOf('assets/whycal.js?v=20261230i') < q.indexOf('assets/srs.js?v=20261230i') && q.indexOf('assets/srs.js?v=20261230i') < q.indexOf('assets/quiz.js?v=20261230i') && h.includes('assets/srs.js?v=20261230i'), 'quiz button + srs.js loaded');
+  assert.ok(q.includes('id="qrev"') && q.indexOf('assets/whycal.js?v=20261230i') < q.indexOf('assets/srs.js?v=20261230i') && q.indexOf('assets/srs.js?v=20261230i') < q.indexOf('assets/quiz.js?v=20261231a') && h.includes('assets/srs.js?v=20261230i'), 'quiz button + srs.js loaded');
   // ⚠️ common mistakes card: high on the home page (right below the tiles), static fallback inside, no ad anywhere near it
   const hp = read('hifzi.html'), cm = hp.slice(hp.indexOf('<section id="cmist"'), hp.indexOf('</section>', hp.indexOf('<section id="cmist"')));
   assert.ok(hp.indexOf('id="rmap"') < hp.indexOf('id="weak"') && hp.indexOf('id="weak"') < hp.indexOf('id="cmist"'), 'on 🗺️ حفظي: map → weak points → common mistakes (Oct 29)');
@@ -6755,7 +6755,7 @@ const WX = () => { const vm = require('node:vm'); const w = { console }; w.windo
 test('#280 29u ❌ wrongx.js on every page after extra.js, wired into every quiz surface, ES2017-safe, local only, no ads', () => {
   const all = fs.readdirSync(SITE).filter(f => f.endsWith('.html') && read(f).includes('assets/extra.js'));
   assert.ok(all.length >= 30);
-  for (const p of all) { const h = read(p); assert.ok(h.includes('<script src="assets/extra.js?v=20261230f" defer></script><script src="assets/wrongx.js?v=20261230f" defer></script>'), p + ' loads wrongx right after extra'); }
+  for (const p of all) { const h = read(p); assert.ok(h.includes('<script src="assets/extra.js?v=20261230f" defer></script><script src="assets/wrongx.js?v=20261231a" defer></script>'), p + ' loads wrongx right after extra'); }
   const s = read('assets/wrongx.js');
   assert.ok(!/\?\.|\?\?|=>|\blet\b|\bconst\b|class |\(\?<[=!]|\.flat\(|\.at\(/.test(s), 'ES5 style, no lookbehind (iOS 12)');
   assert.ok(!/fetch\(|XMLHttpRequest|firestore|setDoc|addDoc|NursinFB|nursin:answer", \{|dispatchEvent/.test(s), 'no network, no Firestore, no answer event (no extra counters)');
@@ -6890,7 +6890,7 @@ test('#286 29v 📊 «جاهزيتك: N%» on every subject page header = the sa
     assert.ok(h.includes('class="rdyb"><i style="width:' + m[1] + '%"'), p + ' thin bar');
     const a = h.match(/أضعف درس: <a href="([^"#]+)(?:#([^"]+))?"/); assert.ok(a, p + ' weakest lesson link');
     assert.ok(w.NLESSONS.list.some(l => l.href === a[1] + (a[2] ? '#' + a[2] : '') && l.s + ':' + (l.l || l.t) === w.NursinMid.readiness(s).weakL), p + ' → ' + a[1] + '#' + a[2] + ' is that lesson (same anchor as the lesson lists)');
-    const html = read(p); assert.ok(html.includes('<script src="assets/wrongx.js?v=20261230f" defer></script><script src="assets/midterm.js?v=20261230f" defer></script><script src="assets/ready.js?v=20261221a" defer></script>'), p + ' loads midterm.js + ready.js');
+    const html = read(p); assert.ok(html.includes('<script src="assets/wrongx.js?v=20261231a" defer></script><script src="assets/midterm.js?v=20261230f" defer></script><script src="assets/ready.js?v=20261221a" defer></script>'), p + ' loads midterm.js + ready.js');
   }
   assert.ok(!RDY('index.html', { ret, ls }).NursinReady.subjOfPage(), 'home has no header %');
   assert.ok(!read('index.html').includes('rdcs') && !read('assets/home.js').includes('NursinReady'), 'home stays: hospital strip, then path');
