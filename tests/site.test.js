@@ -187,7 +187,7 @@ test('friends + levels: page, nav link and account script on every page, Firebas
   for (const p of pages) {
     const h = read(p);
     assert.ok(h.includes('<a href="friends.html"'), p + ' nav links friends.html');
-    assert.strictEqual((h.match(/assets\/account\.js\?v=20261231b/g) || []).length, 1, p + ' account.js once with cache tag');
+    assert.strictEqual((h.match(/assets\/account\.js\?v=20270101b/g) || []).length, 1, p + ' account.js once with cache tag');
     assert.ok(!h.includes('gstatic.com/firebasejs'), p + ' Firebase loads only through assets/fb.js, never in page HTML');
   }
   const f = read('friends.html');
@@ -932,7 +932,7 @@ test('🔒 tutor lock + 🎯 one-tap weak points + ✅ today\'s goals (Oct 26, 1
   assert.ok(wk.includes('ما في أخطاء لهلّق') && /streak>=GRAD/.test(wk) && /GRAD=2/.test(wk), 'empty text + 2-in-a-row rule kept');
   assert.ok(read('assets/quiz.js').includes('start:function(sel,n){start(sel,n||0,true);}'));
   // goals: on every page, pure build() from existing data, done marks per day
-  for (const p of pages.concat(['admin.html', 'chat.html'])) assert.ok(read(p).includes('<script src="assets/goals.js?v=20261221a" defer></script>'), p + ' has goals.js');
+  for (const p of pages.concat(['admin.html', 'chat.html'])) assert.ok(read(p).includes('<script src="assets/goals.js?v=20270101b" defer></script>'), p + ' has goals.js');
   const G = require(path.join(SITE, 'assets/goals.js'));
   const b = G.build({ weak: 3, exams: [{ id: '2026-10-26-ecg', n: 'ECG + Arythmies' }, { id: '2026-10-26-ic', n: 'IC' }], st: { '2026-10-26-ic': { s: 'done' } }, classes: { list: [{ name: 'LT', mine: null, week: { n: 15 }, dq: { mine: null } }] }, done: { weak: 1 } });
   assert.deepStrictEqual(b.map(x => [x.e, x.href, x.done]), [['🎯', 'quiz.html?t=weak', true], ['📅', 'quiz.html?exam=2026-10-26-ecg', false], ['📅', 'quiz.html?exam=2026-10-26-ic', true], ['🏫', 'classes.html', false], ['❓', 'classes.html#cdq', false], ['⏱️', 'index.html#study', false], ['🎮', 'games.html', false]]);
@@ -1222,7 +1222,7 @@ test('📝 مادة ← دروسها (Oct 26): every subject page has a whole-su
 test('🎮 games page (Oct 26, 6:04 PM): 3 games from the site\'s own quiz bank + drug cards, subject picker, points + 🔥, in nav/home/sitemap, no ads', () => {
   const g = read('games.html');
   for (const k of ['id="gpick"', 'data-g="match"', 'data-g="stage"', 'data-g="er"', 'data-live="1"', 'data-room="1"', 'data-mil="1"', 'id="garea"', 'id="wkch"']) assert.ok(g.includes(k), 'games.html ' + k);
-  for (const s of ['quiz-data.js', 'pharma-data.js', 'games.js', 'study.js', 'account.js', 'nav.js']) assert.ok(g.includes('assets/' + s + '?v=' + (s === 'nav.js' ? '20261229b' : s === 'games.js' ? '20261230g' : s === 'account.js' ? '20261231b' : s === 'quiz-data.js' ? '20261230f' : s === 'study.js' ? '20261230d' : '20261221a')), 'games.html loads ' + s);
+  for (const s of ['quiz-data.js', 'pharma-data.js', 'games.js', 'study.js', 'account.js', 'nav.js']) assert.ok(g.includes('assets/' + s + '?v=' + (s === 'nav.js' ? '20261229b' : s === 'games.js' ? '20261230g' : s === 'account.js' ? '20270101b' : s === 'quiz-data.js' ? '20261230f' : s === 'study.js' ? '20261230d' : '20261221a')), 'games.html loads ' + s);
   assert.ok(!/bauval|ads\.js|mtag\.js|class="adx/.test(g), 'no ad units inside the games page');
   const gj = read('assets/games.js'), sj = read('assets/study.js');
   assert.ok(!/bauval|adsbygoogle|adx|nap5k/.test(gj + sj), 'no ads in games / timer / challenge code');
@@ -1306,7 +1306,7 @@ test('✅ goals: ⏱️ one pomodoro + 🎮 ONE game (not all) required, 📖 ne
   // 📖 the lesson registry: on every page before account.js, every topic and every lesson listed, documented "added" field
   const lj = read('assets/lessons.js');
   assert.ok(lj.includes('HOW TO ADD A NEW LESSON') && lj.includes("added: 'YYYY-MM-DD'"), 'how to set added is documented');
-  for (const p of pages.concat(['admin.html', 'chat.html'])) { const h = read(p); assert.ok(/<script src="assets\/lessons\.js\?v=20261221a" defer><\/script>(<script src="assets\/hifz\.js\?v=20261221a" defer><\/script>(<script src="assets\/cover\.js\?v=20261221a" defer><\/script>)?)?(<script src="assets\/notes\.js\?v=20261221a" defer><\/script>(<script src="assets\/highlight\.js\?v=20261221a" defer><\/script>(<script src="assets\/name\.js\?v=20261221a" defer><\/script>)?)?)?<script src="assets\/account\.js\?v=20261231b"/.test(h), p + ' loads lessons.js (+ hifz.js) before account.js'); }
+  for (const p of pages.concat(['admin.html', 'chat.html'])) { const h = read(p); assert.ok(/<script src="assets\/lessons\.js\?v=20261221a" defer><\/script>(<script src="assets\/hifz\.js\?v=20261221a" defer><\/script>(<script src="assets\/cover\.js\?v=20261221a" defer><\/script>)?)?(<script src="assets\/notes\.js\?v=20261221a" defer><\/script>(<script src="assets\/highlight\.js\?v=20261221a" defer><\/script>(<script src="assets\/name\.js\?v=20261221a" defer><\/script>)?)?)?<script src="assets\/account\.js\?v=20270101b"/.test(h), p + ' loads lessons.js (+ hifz.js) before account.js'); }
   const w = {}; w.window = w; vm.createContext(w);
   for (const f of ['lessons.js', 'quiz-data.js', 'account.js']) vm.runInContext(read('assets/' + f), w);
   const L = w.NursinLessons, N = w.Nursin;
@@ -1388,7 +1388,7 @@ test('❌/✅ games (Oct 26, 9:05 PM): every game shows the correction right awa
 
 test('🔔 goal reminders (Oct 26, 9:56 PM): switch «ذكّرني بأهدافي» on the goals card + today\'s goals mirrored onto the own profile for the worker v4 cron', () => {
   const gs = read('assets/goals.js'), css = read('assets/style.css');
-  assert.ok(read('index.html').includes('assets/goals.js?v=20261221a'), 'fresh cache tag');
+  assert.ok(read('index.html').includes('assets/goals.js?v=20270101b'), 'fresh cache tag');
   assert.ok(gs.includes('🔔 إشعارات الأستاذ عثمان') && !gs.includes('data-rem="at"') && gs.includes('data-rem="qf"') &&   // Oct 29 11:49 PM: Osman decides when; no time picker   // renamed Oct 28 10:29 PM («أهداف اليوم» → «درس اليوم»)
     gs.includes('role="switch"') && gs.includes('gpHtml()') && /\.gosheet \.gopsw/.test(css), 'the switch is on the goals card');
   assert.ok(gs.includes('P.enable(A)') && gs.includes('goalPush: true') && gs.includes('goalPush: false'), 'uses the existing push subscribe flow, stored on the profile');
@@ -8895,12 +8895,12 @@ const dsQ = (D, lid, key) => D.script(lid).find(q => q.key === key);
 test('#400 31c 💬 discuss.html: its own page, no ads, discuss.js + data with the cache tag, desk.css right after ui.css, reachable (home chip, ☰, desktop side nav, sitemap)', () => {
   const h = read('discuss.html');
   assert.ok(!/adsbygoogle|ca-pub-|adsterra|assets\/ads\.js/i.test(h), 'no ads on the discussion');
-  for (const f of ['quiz-data.js', 'midterm.js', 'srs.js', 'weak.js', 'study.js', 'discuss-data.js', 'discuss.js']) assert.ok(h.includes('assets/' + f + '?v=' + (['quiz-data.js', 'midterm.js', 'srs.js', 'discuss.js'].includes(f) ? (f === 'srs.js' ? '20261230i' : f === 'discuss.js' ? '20261231b' : '20261230f') : f === 'study.js' ? '20261230d' : '20261221a')), f);
+  for (const f of ['quiz-data.js', 'midterm.js', 'srs.js', 'weak.js', 'study.js', 'discuss-data.js', 'discuss.js']) assert.ok(h.includes('assets/' + f + '?v=' + (['quiz-data.js', 'midterm.js', 'srs.js', 'discuss.js'].includes(f) ? (f === 'srs.js' ? '20261230i' : f === 'discuss.js' ? '20270101b' : '20261230f') : f === 'study.js' ? '20261230d' : '20261221a')), f);
   assert.ok(h.indexOf('assets/discuss-data.js') < h.indexOf('assets/discuss.js?'), 'data before the engine');
   assert.ok(h.includes('<body class="dspage ui">') && h.includes('id="ds-app"'), 'app mount');
   assert.ok(read('sitemap.xml').includes('https://nursin.store/discuss.html'), 'sitemap');
   const u = read('assets/ui.js'); assert.ok(u.includes('["discuss.html", "💬", "نقاش", "Discussion"]') && u.includes('"discuss.html": ["💬", "نقاش", "Discussion", 3]'), '☰ + desktop side nav (المجتمع)');
-  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) { const x = read(p); if (x.includes('assets/ui.js?v=')) assert.ok(x.includes('assets/discuss.js?v=20261231b'), p + ' carries the daily nudge'); }
+  for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) { const x = read(p); if (x.includes('assets/ui.js?v=')) assert.ok(x.includes('assets/discuss.js?v=20270101b'), p + ' carries the daily nudge'); }
   const c = read('assets/desk.css'); assert.ok(c.includes('body.dspage .dsapp{left:0;right:232px'), 'desktop rules live in desk.css');
   assert.ok(!/@media/.test(read('assets/discuss.css').replace(/@media \(prefers-reduced-motion:reduce\)/g, '')), 'phone css has no desktop breakpoint');
 });

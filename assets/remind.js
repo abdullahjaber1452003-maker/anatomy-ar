@@ -8,6 +8,7 @@
      📸 ph   a class day after 2:30 PM: «صوّر دروس اليوم وحطّن عالموقع» (stays up to 2 days until done) → suggest.html (draft ready)
      📖 st   today's study suggestion (the timetable's «درس اليوم», assets/lessons.js)
      🔁 rv   one small review question (due spaced-repetition question, else a mistake of his, else any) → index.html?mq=<id> (assets/extra.js)
+     ⚡ q5   lessons due in «5 دقايق» (localStorage nursin_quick5_v1, due ≤ today): «عندك 6 دروس بدها مراجعة — 5 دقايق» → index.html#nq5 (assets/quick5.js opens its sheet)
    Each item stays until he opens it (the tap marks it done) or taps «✅ تمّ». State: localStorage nursin_rem_v1 {done:{key:ms}, off:{st,hw,cls,ph}, offAt, q}
    mirrored on users/{uid}.remDone / remOff / remOffAt (the owner may merge a field — rules v22 unchanged; signed out = this device only).
    me.html («أنا»): #merem — a switch per kind; the same switches stop the matching phone notifications of worker v15 (users/{uid}.remOff).
@@ -21,6 +22,14 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function lsGet(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
   function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function q5Count(day) {                                 // lessons due today or earlier in «5 دقايق» (assets/quick5.js)
+    var x = lsGet("nursin_quick5_v1"), n = 0;
+    if (x && x.items && typeof x.items === "object") Object.keys(x.items).forEach(function (k) {
+      var it = x.items[k], dd = it && it.due ? String(it.due) : "";
+      if (/^\d{4}-\d\d-\d\d$/.test(dd) && dd <= day) n++;
+    });
+    return n;
+  }
   function today() {                                     // YYYY-MM-DD in Beirut (formatToParts: WebKit's en-CA format() gives «11/06/2026»)
     var N = w.Nursin; if (N && N.dayKey) try { var k = N.dayKey(); if (/^\d{4}-\d\d-\d\d$/.test(k)) return k; } catch (e) {}
     try { var o = {}; new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Beirut", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date()).forEach(function (x) { o[x.type] = x.value; }); if (o.year && o.month && o.day) return o.year + "-" + o.month + "-" + o.day; } catch (e) {}
@@ -84,6 +93,8 @@
       // 👨‍🏫 30d: Osman's coverage reminder «فوت ادرس: …» (assets/cover.js nudge — a weak lesson or one never opened)
       if (x.cov && x.cov.n && !(x.today && x.today.href === x.cov.href)) add({ k: "st", key: "cv:" + day, e: "👨‍🏫", t: T("عثمان: فوت ادرس: ", "Osman : va étudier : ") + cut(x.cov.n, 44) + " 📖", href: x.cov.href || "hifzi.html#cover" });
       if (x.q && x.q.id) add({ k: "st", key: "rv:" + day, e: "🔁", t: T("سؤال مراجعة: ", "Question de révision : ") + cut(x.q.q, 52), href: "index.html?mq=" + encodeURIComponent(x.q.id) });
+      var q5n = x.q5 | 0;
+      if (q5n > 0) add({ k: "st", key: "q5:" + day, e: "⚡", t: T(q5n === 1 ? "عندك درس بدّه مراجعة — 5 دقايق" : "عندك " + q5n + " دروس بدها مراجعة — 5 دقايق", q5n === 1 ? "1 leçon à revoir — 5 min" : q5n + " leçons à revoir — 5 min"), href: "index.html#nq5" });
     }
     return out;
   }
@@ -116,6 +127,7 @@
     try { if (H.classNewest && H.lessonsNow && classDay(day)) { var cl = H.classNewest(H.lessonsNow() || [], dow(day))[0]; if (cl) x.cls = { n: cl.n, href: cl.href }; } } catch (e) {}
     try { var CV = w.NursinCov, nn = CV && CV.nudge ? CV.nudge() : null; if (nn) x.cov = { id: nn.id, n: nn.n, href: nn.href }; } catch (e) {}   // 👨‍🏫 30d
     var st = state(), q = st.off.st ? null : pickQ(st, day); if (q) x.q = { id: q.id, q: FR() && q.fr && q.fr.q ? q.fr.q : q.q };
+    x.q5 = q5Count(day);
     return x;
   }
   var open = false;

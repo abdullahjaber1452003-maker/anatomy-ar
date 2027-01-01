@@ -1,37 +1,93 @@
-/* Builds assets/points-data.js from assets/discuss-data.js.
-   It keeps only what «⚡ 5 دقايق» shows for each lesson (heading points + 2 short points),
-   so the lesson pages do not load the big 960KB discuss-data.js.
+/* Builds assets/pts/<subject>-<lesson>.js — the lesson explanation that «⚡ 5 دقايق» shows, one small file
+   per lesson (loaded only when its tab is opened, so a review of 6 lessons loads ~40KB).
+   v2 (Jan 1 2027): the FULL lesson explanation (every block), so the student reads it inside the review
+   and never has to open the lesson. Sources:
+     1) assets/discuss-data.js (window.NDISC.L[id].b) — 89 lessons
+     2) lesson data files (window.ENDO / MGMT / … .lessons[].html) — endo e1–e12 and mgmt m5–m8, which
+        discuss-data.js does not have (they showed «افتح الدرس الكامل» before).
+   Output shape: (window.NDPTSL = window.NDPTSL || {})["cardio:heart"] = { b: ["block", …] }
    Run: node tools/gen-points.js */
 const fs = require("fs");
 const vm = require("vm");
 const path = require("path");
 
 const root = path.resolve(__dirname, "..");
-const src = fs.readFileSync(path.join(root, "assets/discuss-data.js"), "utf8");
-const ctx = { window: {} };
-vm.runInNewContext(src, ctx);
-const L = (ctx.window.NDISC && ctx.window.NDISC.L) || {};
 
-function clip(s, n) {
-  s = String(s || "").trim();
-  if (s.length <= n) return s;
-  var c = s.slice(0, n), p = Math.max(c.lastIndexOf("."), c.lastIndexOf("؟"), c.lastIndexOf("!"), c.lastIndexOf("،"));
-  return (p > n * 0.5 ? c.slice(0, p + 1) : c.replace(/\s+\S*$/, "")) + " …";
+function load(file, name) {
+  const ctx = { window: {} };
+  vm.runInNewContext(fs.readFileSync(path.join(root, "assets", file), "utf8"), ctx, { timeout: 4000 });
+  return ctx.window[name];
 }
 
+function decode(s) {
+  return String(s || "")
+    .replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (m, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (m, n) => String.fromCharCode(+n));
+}
+
+/* lesson HTML → blocks of plain text ("Heading: item · item") */
+function htmlToBlocks(html) {
+  let s = String(html || "").replace(/<script[\s\S]*?<\/script>/gi, "").replace(/<style[\s\S]*?<\/style>/gi, "");
+  s = s.replace(/<\/(td|th)>/gi, " ")
+    .replace(/<tr[^>]*>/gi, "\n")
+    .replace(/<li[^>]*>/gi, "\n• ")
+    .replace(/<h[1-6][^>]*>/gi, "\n#H ")
+    .replace(/<\/(p|div|ul|ol|table|h[1-6]|details|summary)>/gi, "\n")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<[^>]+>/g, "");
+  s = decode(s).replace(/[ \t]+/g, " ");
+  const lines = s.split("\n").map(x => x.trim()).filter(Boolean);
+  const blocks = [];
+  let head = "", items = [];
+  const flush = () => {
+    if (head && items.length) blocks.push(head + ": " + items.join(" · "));
+    else if (head) blocks.push(head);
+    else if (items.length) blocks.push(items.join(" · "));
+    head = ""; items = [];
+  };
+  lines.forEach(l => {
+    if (l.indexOf("#H ") === 0) { flush(); head = l.slice(3).trim(); }
+    else items.push(l);
+  });
+  flush();
+  return blocks;
+}
+
+const L = (load("discuss-data.js", "NDISC") || {}).L || {};
 const out = {};
 Object.keys(L).forEach(function (id) {
-  const D = L[id] || {}, h = (D.h || []).slice(0, 6), b = [], seen = {};
-  (D.b || []).forEach(function (row) {
-    if (b.length >= 2) return;
-    var tx = String((row && row[1]) || "").trim();
-    if (!tx || seen[tx]) return;
-    seen[tx] = 1;
-    b.push([row[0], clip(tx, 320)]);
-  });
-  if (h.length || b.length) out[id] = { h: h, b: b };
+  const D = L[id] || {};
+  const b = (D.b || []).map(row => String((row && row[1]) || "").trim()).filter(Boolean);
+  if (b.length) out[id] = { b: b };
 });
 
-const body = "/* ⚡ نقاط الدروس لـ «5 دقايق» — GENERATED from assets/discuss-data.js by tools/gen-points.js. Do not edit by hand. */\nwindow.NDPTS=" + JSON.stringify({ v: 1, L: out }) + ";\n";
-fs.writeFileSync(path.join(root, "assets/points-data.js"), body);
-console.log("lessons:", Object.keys(out).length, "bytes:", Buffer.byteLength(body));
+/* fill the lessons discuss-data.js does not have (endo, mgmt m5–m8) from the lesson data files */
+const FILES = [["endo-data.js", "ENDO", "endo"], ["mgmt-data.js", "MGMT", "mgmt"], ["comm-data.js", "COMM", "comm"],
+  ["geri-data.js", "GERI", "geri"], ["hemato-data.js", "HEMATO", "hemato"], ["law-data.js", "LAW", "law"],
+  ["medsurg-data.js", "MEDSURG", "medsurg"], ["prev-data.js", "PREV", "prev"], ["quality-data.js", "QUALITY", "quality"],
+  ["rea-data.js", "REA", "rea"]];
+FILES.forEach(function (f) {
+  const M = load(f[0], f[1]) || {}, les = M.lessons || [];
+  les.forEach(function (x) {
+    if (!x || !x.k) return;
+    const id = f[2] + ":" + x.k;
+    if (out[id] && out[id].b.length) return;
+    const b = htmlToBlocks(x.html);
+    if (!b.length) return;
+    out[id] = { b: b };
+  });
+});
+
+const dir = path.join(root, "assets", "pts");
+fs.rmSync(dir, { recursive: true, force: true });
+fs.mkdirSync(dir, { recursive: true });
+let bytes = 0;
+Object.keys(out).forEach(function (id) {
+  const body = "/* ⚡ شرح الدرس لـ «5 دقايق» — GENERATED by tools/gen-points.js. Do not edit by hand. */\n(window.NDPTSL=window.NDPTSL||{})[" + JSON.stringify(id) + "]=" + JSON.stringify({ b: out[id].b }) + ";\n";
+  fs.writeFileSync(path.join(dir, id.replace(/[^a-z0-9_-]+/gi, "-") + ".js"), body);
+  bytes += Buffer.byteLength(body);
+});
+try { fs.unlinkSync(path.join(root, "assets", "points-data.js")); } catch (e) {}
+console.log("lessons:", Object.keys(out).length, "files:", fs.readdirSync(dir).length, "total bytes:", bytes);

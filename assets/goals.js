@@ -214,10 +214,16 @@
     if (x && x.items) Object.keys(x.items).forEach(function (k) { var dd = String(x.items[k].d || ""); if (!/^\d{4}-\d\d-\d\d$/.test(dd) || dd > end) return; if (dd < t) dd = t; out[dd] = (out[dd] | 0) + 1; });
     return out;
   }
+  function q5Due() {                                       // ⚡ «5 دقايق» due lessons by day (next 14 days), same shape as srsDue
+    var x = null; try { x = JSON.parse(localStorage.getItem("nursin_quick5_v1") || "null"); } catch (e) {}
+    var out = {}, t = today(), end = new Date(Date.parse(t + "T12:00:00Z") + 14 * 864e5).toISOString().slice(0, 10);
+    if (x && x.items) Object.keys(x.items).forEach(function (k) { var dd = String((x.items[k] && x.items[k].due) || ""); if (!/^\d{4}-\d\d-\d\d$/.test(dd) || dd > end) return; if (dd < t) dd = t; out[dd] = (out[dd] | 0) + 1; });
+    return out;
+  }
   function mirrorData(g) {
     var r = remGet(), m = { goalsDay: today(), goalsList: g.slice(0, 20).map(function (x) { return { k: cut(x.k, 80), n: cut(x.n, 80), h: cut(x.href, 160) }; }),
       goalsDone: g.filter(function (x) { return x.done; }).slice(0, 20).map(function (x) { return cut(x.k, 80); }),
-      quietFrom: r.qf, quietTo: r.qt, srsDue: srsDue() };
+      quietFrom: r.qf, quietTo: r.qt, srsDue: srsDue(), q5Due: q5Due() };
     // 🗺️ the study summary for worker v9 (assets/hifz.js): times rounded to 5 minutes so the profile is written at most every few minutes
     var R = w.NursinRet, s = R && R.studyState ? R.studyState() : null;
     if (s) { for (var k in s) m[k] = s[k]; m.stAt = Math.floor((s.stAt || 0) / 3e5) * 3e5; m.stMin = Math.floor((s.stMin || 0) / 5) * 5; }
