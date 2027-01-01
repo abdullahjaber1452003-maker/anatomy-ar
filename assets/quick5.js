@@ -591,14 +591,38 @@
     var f = el.querySelector("[data-nq5finish],[data-nq5tab]"); if (f && f.focus) { try { f.focus({ preventScroll: true }); } catch (e) {} }
   }
 
+  function dueOn(st, day) {
+    var n = 0, k;
+    for (k in st.items) if (Object.prototype.hasOwnProperty.call(st.items, k)) {
+      var it = st.items[k]; if (it && it.due === day) n++;
+    }
+    return n;
+  }
+  function markDay(st, day) {          // finished today's review → +1 in the streak
+    var sk = st.sk && typeof st.sk === "object" ? st.sk : null, n = 1;
+    if (sk && sk.last === day) n = sk.n | 0 || 1;
+    else if (sk && sk.last === addDays(day, -1)) n = (sk.n | 0) + 1;
+    if (!sk || sk.last !== day || (sk.n | 0) !== n) { st.sk = { n: n, last: day }; save(st); }
+    return n;
+  }
+  function tail(st, day) {             // «بكرا بترجعلك 2 · سلسلتك 5 أيام»
+    var tm = dueOn(st, addDays(day, 1)), sk = st.sk && st.sk.last === day ? (st.sk.n | 0) : 0, h = "";
+    h += '<p class="nq5note">📅 ' + (tm === 0 ? T("بكرا ما في شي بترجعلك 👌", "Rien demain 👌") : tm === 1 ? T("بكرا بترجعلك درس واحد", "1 leçon demain") : T("بكرا بترجعلك " + tm + " دروس", tm + " leçons demain")) + "</p>";
+    if (sk > 1) h += '<p class="nq5note">🔥 ' + T("سلسلتك " + sk + " أيام", "Série : " + sk + " jours") + "</p>";
+    else if (sk === 1) h += '<p class="nq5note">🔥 ' + T("بلّشت سلسلة جديدة", "Nouvelle série") + "</p>";
+    return h;
+  }
+
   function finishAll() {
     if (!S) return;
     hideTabs();
     S.stage = "done";
     var r = 0, ww = 0;
     S.rev.forEach(function (id) { var Tb = S.tabs[id]; if (!Tb) return; r += Tb.right; ww += Tb.wrong; });
+    var st0 = load(); markDay(st0, S.day);
     var h = '<div class="nq5sumh">🎉 ' + T("خلصت مراجعة اليوم", "Révision du jour terminée") + "</div>";
     h += '<p class="nq5note"><bdi dir="ltr">✅ ' + r + "</bdi> " + T("صح", "justes") + ' · <bdi dir="ltr">❌ ' + ww + "</bdi> " + T("غلط", "faux") + "</p>";
+    h += tail(st0, S.day);
     S.rev.forEach(function (id) {
       var Tb = S.tabs[id], l = S.byId[id]; if (!Tb || !l) return;
       var bad = Tb.qs.some(function (x) { return !x.ok; });
@@ -613,8 +637,9 @@
   function showDoneAll() {
     hideTabs();
     S.stage = "done";
+    var st0 = load(); markDay(st0, S.day);
     body().innerHTML = '<div class="nq5sumh">🎉 ' + T("ما في شي بدها مراجعة اليوم", "Rien à revoir aujourd'hui") + "</div>" +
-      '<p class="nq5note">' + T("كل الدروس يلي طلعتلك متذكّرها 👏 بكرا بتطلع لستة جديدة.", "Tu te souviens de toutes les leçons 👏 Une nouvelle liste demain.") + "</p>" +
+      '<p class="nq5note">' + T("كل الدروس يلي طلعتلك متذكّرها 👏 بكرا بتطلع لستة جديدة.", "Tu te souviens de toutes les leçons 👏 Une nouvelle liste demain.") + "</p>" + tail(st0, S.day) +
       '<div class="nq5act"><button type="button" class="nq5b pri" data-nq5new="1">🔄 ' + T("مراجعة جديدة", "Nouvelle liste") + '</button><button type="button" class="nq5b" data-nq5close="1">' + T("إغلاق", "Fermer") + "</button></div>";
   }
 

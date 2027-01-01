@@ -168,6 +168,8 @@
     if (!loc || typeof loc !== "object") return { val: rem, ch: true };
     var out = { day: typeof loc.day === "string" ? loc.day : "", ids: Array.isArray(loc.ids) ? loc.ids : [], x: loc.x | 0, items: {} };
     var changed = false, k, it;
+    if (loc.sk && typeof loc.sk === "object") out.sk = loc.sk;
+    if (rem.sk && typeof rem.sk === "object" && rem.sk.last && (!out.sk || rem.sk.last > out.sk.last || (rem.sk.last === out.sk.last && (rem.sk.n | 0) > (out.sk.n | 0)))) { out.sk = rem.sk; changed = true; }
     if (loc.items && typeof loc.items === "object") {
       for (k in loc.items) if (Object.prototype.hasOwnProperty.call(loc.items, k)) out.items[k] = loc.items[k];
     }
