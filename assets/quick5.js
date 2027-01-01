@@ -94,10 +94,27 @@
     return p > n * 0.5 ? c.slice(0, p + 1) : c.replace(/\s+\S*$/, "") + " …";
   }
   function nrm(s) {
-    return String(s == null ? "" : s).toLowerCase()
+    return String(s == null ? "" : s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "")
       .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
-      .replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+      .replace(/[أإآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/[ؤ]/g, "و").replace(/[ئ]/g, "ي")
       .replace(/[^a-z0-9\u0621-\u064A]+/g, " ").replace(/\s+/g, " ").trim();
+  }
+  /* small dictionary so a student answer with the same meaning counts: «المستوى الأول» = «الوقاية الأولية (Prévention primaire)» */
+  var QSW = { "من": 1, "في": 1, "على": 1, "عن": 1, "الى": 1, "الي": 1, "هو": 1, "هي": 1, "هذا": 1, "هذه": 1, "هي": 1, "الي": 1, "التي": 1, "الذي": 1, "عباره": 1, "مستوي": 1, "مستوى": 1, "level": 1, "niveau": 1, "le": 1, "la": 1, "les": 1, "de": 1, "du": 1, "des": 1, "un": 1, "une": 1, "et": 1, "ou": 1, "the": 1, "of": 1, "a": 1, "an": 1, "is": 1, "est": 1, "c": 1 };
+  function canon(x) {
+    if (/^(اول|اولي|اوليه|primaire|primaires|premier|premiere|primordial|primordiale)$/.test(x)) return "اول";
+    if (/^(وقايه|وقائي|وقائيه|prevention|preventive|preventif)$/.test(x)) return "وقايه";
+    if (/^(ثاني|ثانيه|secondaire|deuxieme|second)$/.test(x)) return "ثاني";
+    if (/^(ثالث|ثالثه|troisieme)$/.test(x)) return "ثالث";
+    if (/^(رابع|رابعه|quatrieme)$/.test(x)) return "رابع";
+    if (/^(علاج|معالجه|traitement|therapy)$/.test(x)) return "علاج";
+    if (/^(سبب|اسباب|cause|causes|etiologie)$/.test(x)) return "سبب";
+    if (/^(وقايه|prevention)$/.test(x)) return "وقايه";
+    return x;
+  }
+  function toks(s) {
+    return nrm(s).split(" ").map(function (x) { if (x.length > 3 && x.indexOf("ال") === 0) x = x.slice(2); return canon(x); })
+      .filter(function (x) { return x && !QSW[x]; });
   }
   function sameText(got, right) {
     var a = nrm(got), b = nrm(right);
@@ -106,7 +123,12 @@
     var at = a.split(" "), hit = 0;
     if (at.every(function (x) { return x.length < 2 || b.indexOf(x) > -1; })) return true;
     at.forEach(function (x) { if (x.length >= 3 && b.indexOf(x) > -1) hit++; });
-    return hit >= 2 && hit / at.length >= 0.6;
+    if (hit >= 2 && hit / at.length >= 0.6) return true;
+    var G = toks(got), R = toks(right);
+    if (!G.length || !R.length) return false;
+    var eq = function (g, r) { return g === r || (g.length >= 3 && r.length >= 3 && (g.indexOf(r) === 0 || r.indexOf(g) === 0)); };
+    if (!G.every(function (g) { return R.some(function (r) { return eq(g, r); }); })) return false;
+    return G.some(function (g) { return g.length >= 3; });
   }
 
   function today() {
@@ -212,7 +234,7 @@
     d.getElementById("nq5body").addEventListener("click", onBodyClick);
     d.getElementById("nq5tabs").addEventListener("click", onBodyClick);
 
-    var sync = function () { var sh = d.querySelector(isHomePage() ? ".trov,.wncard,.hzsheet,.gsheet" : ".obx,.trov,.wncard,.hzsheet,.gsheet"); if (sh && !sh.hidden && sh.offsetHeight > 0) btn.hidden = !!d.querySelector(".obx,.trov,.wncard,.hzsheet,.gsheet"); else btn.hidden = !!(ov && !ov.hidden); };   // on home the pill stays visible beside the path (the intro box .obx does not hide it)
+    var sync = function () { btn.hidden = !!d.querySelector(".obx,.trov,.wncard,.hzsheet,.gsheet"); btn.hidden = !!(ov && !ov.hidden); };   // «⚡ 5 دقايق» stays always on the side — the student opens it whenever he wants, not only from the path
     sync(); setInterval(sync, 600);
   }
 
@@ -246,7 +268,8 @@
     var st = load(), h = "", doneN = 0;
     h += '<div class="nq5top"><span>' + T("شو بدها مراجعة اليوم؟", "À revoir aujourd'hui ?") + '</span><span id="nq5cnt"></span></div>';
     h += '<div class="nq5prog"><i id="nq5bar"></i></div><div id="nq5items">';
-    S.ids.forEach(function (id) {
+    var PR = { rev: 0, "": 1, ok: 2, later: 3 };   // «بدها مراجعة» first, then the ones not chosen yet, then done
+    S.ids.slice().sort(function (a, b) { return PR[stateOf(st, a, S.day)] - PR[stateOf(st, b, S.day)]; }).forEach(function (id) {
       var l = S.byId[id], s = stateOf(st, id, S.day);
       if (s) doneN++;
       h += '<div class="nq5row2' + (s ? " " + s : "") + '" data-row="' + esc(id) + '"><span class="nq5subj">' + esc(l.e) + " " + esc(l.subj) + '</span><b>' + esc(l.n) + '</b>' +
@@ -371,28 +394,41 @@
     m.forEach(function (x) { if (!seen[x]) { seen[x] = 1; out.push(x); } });
     return out;
   }
+  function tidy(s) {   // clean the raw lesson text: «::» / missing space after . : / spaces before punctuation / stray «...»
+    return String(s || "").replace(/\s+/g, " ")
+      .replace(/\s*:\s*:/g, ": ")
+      .replace(/([:،؛.])(?=[\u0600-\u06FF])/g, "$1 ")
+      .replace(/\s+([،,.؛;!?؟])/g, "$1")
+      .replace(/\.{3,}|…+/g, "…").replace(/…\s*$/, "")
+      .replace(/^[\s:،.\-]+/, "").replace(/[\s:،\-]+$/, "").replace(/\s+/g, " ").trim();
+  }
   function brief(D, Tb) {
     var blocks = [], seen = {};
     (D.b || []).forEach(function (row) {
-      var tx = String((Array.isArray(row) ? row[1] : row) || "").trim();
+      var tx = tidy(Array.isArray(row) ? row[1] : row);
       if (tx && !seen[tx]) { seen[tx] = 1; blocks.push(tx); }
     });
     if (!blocks.length) return [];
     var qs = (Tb && Tb.qs) || [];
     var qtxt = qs.map(function (x) { return (x.q.q || "") + " " + ((x.q.o || []).join(" ")); }).join(" ");
-    var words = qWords(qtxt), MAX = 700;
+    var atxt = qs.filter(function (x) { return x.mode === "write"; }).map(function (x) { return (x.q.o || []).join(" "); }).join(" ");
+    var words = qWords(qtxt), awords = qWords(atxt), MAX = 900, CUT = 300;
     var scored = blocks.map(function (b, i) {
       var s = 0, low = b.toLowerCase();
       words.forEach(function (w) { if (low.indexOf(w) > -1) s++; });
+      awords.forEach(function (w) { if (low.indexOf(w) > -1) s += 3; });   // the block that holds the answer of the write question comes first
       return { b: b, i: i, s: s };
     });
-    var pick = [scored[0]], used = clip(scored[0].b, 260).length;
-    scored.slice(1).sort(function (a, c) { return c.s - a.s || a.i - c.i; }).forEach(function (x) {
-      if (pick.length >= 3 || pick.length >= MAX / 260 || used >= MAX || x.s < 1) return;
-      pick.push(x); used += clip(x.b, 260).length;
+    var ranked = scored.slice().sort(function (a, c) { return c.s - a.s || a.i - c.i; });
+    var pick = [], used = 0;
+    ranked.forEach(function (x) {
+      if (pick.length >= 4 || used >= MAX) return;
+      if (pick.length && x.s < 1) return;
+      var tx = clip(x.b, CUT);
+      pick.push({ i: x.i, tx: tx }); used += tx.length;
     });
     pick.sort(function (a, c) { return a.i - c.i; });
-    return pick.map(function (x) { return clip(x.b, 260); });
+    return pick.map(function (x) { return x.tx; });
   }
 
   function renderTabBody() {
@@ -548,11 +584,17 @@
     record(it.q, it.ok);
   }
 
+  function offlineNow() { return typeof navigator !== "undefined" && navigator.onLine === false; }
   function answerFailed(it, msg) {
     it.pick = -1;
     var opts = body().querySelectorAll("[data-nq5opt]");
     for (var k = 0; k < opts.length; k++) opts[k].disabled = (it.mode === "mc");
+    if (offlineNow()) { showOffline(); return; }
     showErr(msg || T("ما قدرنا نتحقّق من الجواب هلّق. جرّب كمان مرّة.", "Vérification impossible. Réessaie."));
+  }
+  function showOffline() {
+    var fb = d.getElementById("nq5fb"); if (!fb) return;
+    fb.innerHTML = '<div class="nq5err">📴 ' + T("ما في نت — ما قدرنا نتحقّق من الجواب. راجع الشرح بس، أو كمّل بدون تصحيح.", "Hors ligne — vérification impossible. Relis l'explication, ou continue sans correction.") + '</div><div class="nq5act"><button type="button" class="nq5b" data-nq5skipq="1">⏭ ' + T("راجع الشرح بس", "Réviser sans quiz") + '</button></div>';
   }
   function showErr(msg) {
     var fb = d.getElementById("nq5fb");
@@ -654,6 +696,13 @@
     var o = t.closest("[data-nq5opt]");
     if (o) { pickOpt(+o.getAttribute("data-nq5opt")); return; }
     if (t.closest("[data-nq5check]")) { submitWrite(); return; }
+    if (t.closest("[data-nq5skipq]")) {
+      var Tb0 = curT(), it0 = Tb0 && Tb0.qs[Tb0.i];
+      if (it0 && it0.busy) return;
+      if (it0) { it0.busy = false; it0.done = true; it0.skip = true; }
+      nextQ();
+      return;
+    }
     if (t.closest("[data-nq5next]")) { nextQ(); return; }
     var tb = t.closest("[data-nq5tab]");
     if (tb && S && S.stage === "tabs") {
@@ -702,7 +751,6 @@
 
   /* ---------------- ④ «🔁 علّمه للمراجعة» at the end of each lesson ---------------- */
   function herePage() { return location.pathname.split("/").pop() || "index.html"; }
-  function isHomePage() { var p = herePage(); return p === "index.html"; }
   function pageAnchors() {
     var out = {}, pg = herePage(), L = (w.NLESSONS && w.NLESSONS.list) || [], i;
     for (i = 0; i < L.length; i++) {
@@ -790,7 +838,7 @@
     if (d.body) d.body.style.overflow = prevOverflow || "";
     d.removeEventListener("keydown", onKey, true);
     d.removeEventListener("keyup", onKey, true);
-    if (btn) { var sh = d.querySelector(isHomePage() ? ".trov,.wncard,.hzsheet,.gsheet" : ".obx,.trov,.wncard,.hzsheet,.gsheet"); btn.hidden = !!(sh && !sh.hidden && sh.offsetHeight > 0); try { btn.focus(); } catch (e) {} }
+    if (btn) { btn.hidden = false; try { btn.focus(); } catch (e) {} }
   }
 
   w.NQuick5 = { open: open, close: close };

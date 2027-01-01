@@ -286,7 +286,7 @@
     if (x.mid && x.mid.k === "mid") add({ k: "mid", e: "🎯", id: x.mid.id, s: x.mid.s, s2: x.mid.s2 || "", light: x.mid.light | 0, left: x.mid.left | 0, n: x.mid.n | 0, dn: x.mid.dn | 0, tk: x.mid.tk || "", href: x.mid.href }, 1.9);   // 1.9: kept before a 2nd ⭐ when 🔁 takes its pinned place
     if (x.tn) add({ k: "duel", e: "⚔️", op: x.tn.op || "", href: "index.html#duel" }, 2);
     // ⚡ «5 دقايق» — the quick review of the lessons due today (assets/quick5.js); its sheet opens right on the home
-    if (x.q5 | 0) add({ k: "q5", e: "⚡", n: x.q5 | 0, href: "#nq5" }, 0.45);
+    add({ k: "q5", e: "⚡", n: x.q5 | 0, href: "#nq5" }, 0.45);   // always on the path, even with 0 due («ما في شي اليوم»)
     // 🔁 التكرار المتباعد — ALWAYS on the path (Abdullah, Nov 3 2026 7:02 PM), right after Osman; the day's list is ≤ 20 (assets/srs.js)
     add({ k: "rev", e: "🔁", base: x.due | 0, href: "quiz.html?t=review" }, 0.5);
     // 📖 the lesson of the day: the timetable's «درس اليوم», else where he stopped, else the first unread
@@ -384,6 +384,7 @@
     return n;
   }
   function q5Done(day) { var x = lsGet("nursin_quick5_v1"), dk = day || today(); return !!(x && ((x.sk && x.sk.last === dk) || x.o === dk)); }   // finished today or opened it today (assets/quick5.js sets o)
+  function q5DueNow() { return q5Now() > 0; }
   function recentNow() {                                 // lessons studied lately (read, quiz, cards), newest first
     var x = lsGet("nursin_ret_v1"), L = x && x.L ? x.L : {};
     return Object.keys(L).filter(function (k) { return L[k] && L[k].t; }).sort(function (a, b) { return L[b].t - L[a].t; }).slice(0, 5);
@@ -447,7 +448,7 @@
     if (!hasK("pomo")) toMore({ k: "pomo", e: "⏱️", id: p.d, href: "index.html#study", pr: 9.2 });
     if (!hasK("game")) toMore({ k: "game", e: "🎮", href: "games.html", pr: 9.6 });
     if (!hasK("wq") && !hasK("weak") && wqNow() > 0) toMore({ k: "wq", e: "🎯", id: p.d, n: wqNow(), href: "quiz.html?t=weak", pr: 5.5 });
-    if (!hasK("q5") && q5Now() > 0) toMore({ k: "q5", e: "⚡", n: q5Now(), href: "#nq5", pr: 0.45 });
+    if (!hasK("q5")) toMore({ k: "q5", e: "⚡", n: q5Now(), href: "#nq5", pr: 0.45 });
     if (!hasK("xtra")) { var xr = xtraNow(); if (xr && xr.href) { p.more = (p.more || []).concat([{ k: "xtra", e: "📚", id: p.d, n: xr.n || "", s: xr.s || "", href: xr.href, pr: 16, at: now }]); ch = true; } }
     var tn = tnNow(); if (tn && tn.k === "todo" && !keys["duel:"]) ins({ k: "duel", e: "⚔️", op: tn.op || "", href: "index.html#duel", pr: 2 });
     hwNow().forEach(function (w0) { var s = { k: "hw", e: "📌", id: w0.id, n: w0.title || "", subj: w0.subj || "", due: w0.due || "", note: w0.note || "", href: "#hw", pr: 1 }; if (!keys[skey(s)] && p.steps.filter(function (t) { return t.k === "hw"; }).length < 2) { ins(s); keys[skey(s)] = 1; } });
@@ -525,7 +526,7 @@
       case "game": var o2 = lsGet("nursin_study_v1"); return !!(o2 && o2.td === p.d && (o2.tg | 0) > 0) || useAt("games") > at;
       case "cards": return useAt("cards") > at || (vis > 0 && back(vis));
       case "case": return useAt("cases") > at || (vis > 0 && back(vis));
-      case "q5": return q5Done(p.d);
+      case "q5": return q5Done(p.d) || !q5DueNow();
       case "qall": return useAt("quiz") > at || (vis > 0 && back(vis));
       case "again": r = retRec(s.id); return readAfter(s.id, at) || !!(r && r.t > at);
       case "hl": return useAt("highlights") > at || (vis > 0 && back(vis));
@@ -671,8 +672,9 @@
       case "again": return { tag: T("رجعة سريعة", "Petit retour"), t: T("📖 مرّ ٥ دقايق على «", "📖 5 minutes sur « ") + nm + T("»", " »"), sub: T("درس قديم، تا ما يروح منّك", "Une ancienne leçon, pour ne pas l'oublier"), min: 5 };
       case "hl": return { tag: T("تعليماتي", "Mes surlignages"), t: T("🖍️ راجع تعليماتك", "🖍️ Revois tes surlignages"), sub: "", min: 3 };
       case "q5": var q5n = s.n | 0;
-        return { tag: T("⚡ 5 دقايق", "⚡ 5 min"), t: T("⚡ عندك " + q5n + (q5n === 1 ? " درس بدّه مراجعة" : " دروس بدها مراجعة"), "⚡ " + q5n + (q5n === 1 ? " leçon à revoir" : " leçons à revoir")),
-          sub: T("شرح قصير وأسئلة من نفس الدرس — بلا ما تفتح الدرس", "Explication courte + questions de la leçon, sans l'ouvrir"), min: 5 };
+        return { tag: T("⚡ 5 دقايق", "⚡ 5 min"),
+          t: q5n ? T("⚡ عندك " + q5n + (q5n === 1 ? " درس بدّه مراجعة" : " دروس بدها مراجعة"), "⚡ " + q5n + (q5n === 1 ? " leçon à revoir" : " leçons à revoir")) : T("⚡ 5 دقايق — ما في دروس بدها مراجعة اليوم", "⚡ 5 min — rien à revoir aujourd'hui"),
+          sub: q5n ? T("شرح قصير وأسئلة من نفس الدرس — بلا ما تفتح الدرس", "Explication courte + questions de la leçon, sans l'ouvrir") : T("بدك تراجع درس لحالك؟ اضغط هون", "Envie de réviser une leçon ? Clique ici"), min: 5 };
       case "qall": return { tag: T("كويز", "Quiz"), t: T("⚡ كويز 10 أسئلة", "⚡ Quiz de 10 questions"), sub: T("من كل المواد", "Toutes les matières"), min: 5 };
       default: return { tag: T("بطاقات", "Cartes"), t: T("🃏 بطاقات سريعة", "🃏 Cartes rapides"), sub: "", min: 3 };
     }

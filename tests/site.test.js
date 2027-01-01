@@ -2802,7 +2802,7 @@ test('🏠 home «G» (Oct 31 2026): header + search + chips → «🧭 مسار
   const h = read('index.html'), js = read('assets/home.js'), css = read('assets/home.css'), uj = read('assets/ui.js'), uc = read('assets/ui.css');
   const main = h.slice(h.indexOf('<main'), h.indexOf('</main>'));
   assert.ok(main.indexOf('id="hz"') > -1 && main.indexOf('id="hz"') < main.indexOf('id="duel"') && !main.includes('id="osmhome"'), '#hz first in main; the old cards are path steps now (Oct 31 2026)');
-  assert.ok(h.includes('<body class="home hz ui">') && h.includes('<link rel="stylesheet" href="assets/home.css?v=20261229a">') && h.includes('<script src="assets/home.js?v=20270101c" defer></script>'), 'home files with cache tag');
+  assert.ok(h.includes('<body class="home hz ui">') && h.includes('<link rel="stylesheet" href="assets/home.css?v=20261229a">') && h.includes('<script src="assets/home.js?v=20270101d" defer></script>'), 'home files with cache tag');
   assert.ok(h.indexOf('<script src="assets/home.js') > h.indexOf('<script src="assets/retain.js') && h.indexOf('<script src="assets/home.js') < h.indexOf('<script src="assets/ads.js'), 'home.js after the data scripts');
   assert.ok(h.includes('<noscript><style>body.hz .topbar{display:block!important}</style></noscript>'), 'no-JS keeps the old header');
   assert.ok(!/adx|bauval|adsbygoogle|ad-slot/.test(js) && !/adx|bauval|adsbygoogle|ad-slot/.test(uj) && !/\.adx|ad-slot/.test(css.replace('/*', '')) && !/\.adx|ad-slot/.test(uc), 'no ad markup in the home files or the shared shell');
@@ -9605,4 +9605,13 @@ test('🔒 v25 friend consent (Dec 30 2026): only the recipient of a friend requ
   assert.ok(blk.includes("request.auth.uid == uid && exists(/databases/$(database)/documents/users/$(uid)/friendReqs/$(fid))"), 'recipient accepts: own friends doc needs his incoming request');
   assert.ok(blk.includes("request.auth.uid == fid && exists(/databases/$(database)/documents/users/$(fid)/friendReqs/$(uid))"), 'recipient writes the requester side only from the request he received');
   assert.ok(!blk.includes('(request.auth.uid == uid || request.auth.uid == fid)'), 'requester cannot accept on his own');
+});
+test('#424 «⚡ 5 دقايق»: pill always on the side · always a step in «مسار اليوم» (even 0 due) · offline «راجع الشرح بس» · cleaner explanation · links from تقدّمك/حفظي', () => {
+  const q5 = read('assets/quick5.js'), hj = read('assets/home.js');
+  assert.ok(q5.includes('btn.hidden = !!(ov && !ov.hidden); };') && q5.includes('if (btn) { btn.hidden = false;'), 'pill stays visible (only hidden behind its own sheet)');
+  assert.ok(q5.includes('function offlineNow()') && q5.includes('navigator.onLine === false') && q5.includes('data-nq5skipq="1"') && q5.includes('"راجع الشرح بس"'), 'offline message + «راجع الشرح بس» button');
+  assert.ok(q5.includes('function tidy(s)') && q5.includes('blocks.push(tx)'), 'explanation text cleaned (:: / stray …)');
+  assert.ok(hj.includes('add({ k: "q5", e: "⚡", n: x.q5 | 0, href: "#nq5" }, 0.45);') && hj.includes('if (!hasK("q5")) toMore('), 'q5 always on the path');
+  assert.ok(hj.includes('return q5Done(p.d) || !q5DueNow();') && hj.includes('ما في دروس بدها مراجعة اليوم'), 'done when opened today or when nothing is due');
+  assert.ok(read('level.html').includes('href="index.html#nq5"') && read('hifzi.html').includes('href="index.html#nq5"'), 'تقدّمك and حفظي point to «5 دقايق»');
 });
