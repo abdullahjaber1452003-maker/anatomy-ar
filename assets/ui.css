@@ -712,3 +712,11 @@ html[dir="ltr"] .rpqmiss{padding:0 0 0 18px}
 html[data-theme="night"] .rtrow .pqbtn.pqok,html[data-theme="night"] body.ui .rtrow .btn.pqbtn.pqok{color:#4ade80;background:rgba(74,222,128,.10);border-color:rgba(74,222,128,.4)}
 html[data-theme="night"] .pqmk,html[data-theme="night"] .pqpr.all{color:#4ade80}
 .rpqsc2{margin:2px 0 6px;font-weight:700}
+
+/* narrow phones (≤380px, e.g. 360): keep the raised «تدرّب» button clear of its neighbours */
+@media(max-width:380px){
+ html.uion .hznav{left:8px;right:8px;padding:0 4px}
+ html.uion .hznav .hzmid{flex:0 0 78px}
+ html.uion .hznav .hzmid .g{width:54px;height:54px;font-size:25px;border-width:2.5px;margin-bottom:0}
+ html.uion .hznav .hzt{font-size:10.5px}
+}

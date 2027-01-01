@@ -3011,7 +3011,7 @@ test('👆 edge swipe back on inner pages (RTL right edge), not on home / 3D / g
 
 test('🫧 Liquid Glass on EVERY page (Oct 31 2026 6:45 AM «هيدا الشي يتم على الكل»): shared assets/ui.css + assets/ui.js, glass header + floating nav, no page lost', () => {
   const pages = fs.readdirSync(SITE).filter(f => f.endsWith('.html')).sort();
-  assert.strictEqual(pages.length, 65, 'no page lost: ' + pages.join(' '));   // 37 → 52: + calls, comics, deep, endo, exam-prep, level, lt-exams, photo-lesson, plan, podcast, study-buddy, tools, hemato, exam-prep etc.
+  assert.strictEqual(pages.length, 66, 'no page lost: ' + pages.join(' '));   // 37 → 52: + calls, comics, deep, endo, exam-prep, level, lt-exams, photo-lesson, plan, podcast, study-buddy, tools, hemato, exam-prep etc.
      // Nov 1 2026: + midterm.html (🎯 امتحان الفصل) + suggest.html (🛠️ صندوق الاقتراحات) + homework.html (📌 الوظائف)
      // Dec 29 2026: + the three hubs of the 5-tab bar: materials.html · train.html · social.html
   const { ctx, run } = homeCtx(); run('assets/ui.js'); const U = ctx.NursinUI;
@@ -3019,7 +3019,7 @@ test('🫧 Liquid Glass on EVERY page (Oct 31 2026 6:45 AM «هيدا الشي �
   for (const p of pages) {
     const h = read(p), i = U.info(p);
     assert.ok(/<body class="([^"]* )?ui( [^"]*)?">/.test(h), p + ': body.ui');
-    const css = h.indexOf('<link rel="stylesheet" href="assets/ui.css?v=20261221a">'), st = h.indexOf('assets/style.css?v=20261221a');
+    const css = h.indexOf('<link rel="stylesheet" href="assets/ui.css?v=20270101b">'), st = h.indexOf('assets/style.css?v=20261221a');
     assert.ok(css > st && st > -1, p + ': ui.css after style.css');
     if (h.includes('assets/tutor.css')) assert.ok(css > h.indexOf('assets/tutor.css'), p + ': after the page css');
     if (h.includes('assets/home.css')) assert.ok(css < h.indexOf('assets/home.css'), p + ': before home.css');
@@ -3319,7 +3319,7 @@ test('✏️ «غيّر اسمك» (Oct 31 2026): name.js on every page, 2–20 
   assert.ok(read('assets/classes.js').includes('ownerNow(members, cls)'), 'class owner name from his member card');
   // entry points: «أنا» (card button + settings row) and the avatar sheet (✏️ next to the name + account row); «الكل» #name; me.html#ui-name
   const me = read('assets/me.js'); assert.ok((me.match(/data-nm-open/g) || []).length >= 2 && me.includes('"nursin:name"'), '«أنا» entry points');
-  assert.ok(/name\.js\?v=20261221a/.test(read('me.html')) && /me\.js\?v=20261230j/.test(read('me.html')), 'me.html loads it');
+  assert.ok(/name\.js\?v=20261221a/.test(read('me.html')) && /me\.js\?v=20270101b/.test(read('me.html')), 'me.html loads it');
   const ui = read('assets/ui.js');
   assert.ok(/class="hznmb" type="button" data-nm-open/.test(ui) && /href="me\.html#ui-name" data-nm-open/.test(ui), 'avatar sheet entry points');
   assert.ok(me.includes('data-nm-open') && ui.includes('case "name":') && ui.includes('|theme|name)$/'), '«أنا» settings + the #ui-name sheet');
@@ -7428,7 +7428,7 @@ test('#311 30b 💻 desktop layout lives ONLY inside @media (min-width:1024px): 
   assert.ok(!/adx|ad-slot|adsbygoogle|adsterra/i.test(c), 'no ad rules');
   for (const p of fs.readdirSync(SITE).filter(f => f.endsWith('.html'))) {
     const h = read(p); if (!h.includes('assets/ui.css')) continue;
-    assert.ok(/assets\/ui\.css\?v=20261221a">\n<link rel="stylesheet" href="assets\/desk\.css\?v=20261221a">/.test(h), p + ' desk.css after ui.css');
+    assert.ok(/assets\/ui\.css\?v=20270101b">\n<link rel="stylesheet" href="assets\/desk\.css\?v=20261221a">/.test(h), p + ' desk.css after ui.css');
   }
   const lc = read('assets/livecase.css'), lb = lc.slice(lc.indexOf('/* 30b 💻'));
   assert.ok(lb.startsWith('/* 30b 💻') && /^\/\*[^*]*\*\/\s*@media \(min-width:1024px\)\{/.test(lb) && /grid-template-areas:"top top" "ban ban" "stage pts" "stage floor" "bar bar"/.test(lb), 'hospital: room + side panel, inside the desktop query');

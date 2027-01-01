@@ -17,13 +17,56 @@
       .replace(/[^a-z0-9\u0621-\u064A]+/g, " ").trim();
   }
 
-  var qCache = {}, qTried = {};
+  var qCache = {}, qTried = {}, qPending = {}, qQueue = [], qActive = 0, autoQUsed = 0;
+  var QCK = "nursin_ep_qcache_v1", QC_TTL = 7 * 864e5, QC_MAX = 400, Q_CONC = 3, AUTO_Q_BUDGET = 36;
+  function signedIn() { return !!(w.Nursin && w.Nursin.me); }
+  (function loadQCache() {
+    var st = lsGet(QCK);
+    if (!st || typeof st !== "object") return;
+    var now = Date.now(), n = 0;
+    Object.keys(st).forEach(function (k) {
+      var v = st[k];
+      if (!v || v.a == null || !v.at || now - v.at >= QC_TTL || n >= QC_MAX) return;
+      qCache[k] = { a: v.a, x: typeof v.x === "string" ? v.x : "", why: v.why || null, at: v.at };
+      n++;
+    });
+  })();
+  function saveQCache() {
+    try {
+      var ks = Object.keys(qCache), now = Date.now();
+      ks = ks.filter(function (k) { return qCache[k] && now - (qCache[k].at || 0) < QC_TTL; });
+      if (ks.length > QC_MAX) {
+        ks.sort(function (a, b) { return (qCache[a].at || 0) - (qCache[b].at || 0); });
+        for (var i = 0; i < ks.length - QC_MAX; i++) delete qCache[ks[i]];
+      }
+      lsSet(QCK, qCache);
+    } catch (e) {}
+  }
+  function pumpQ() {
+    while (qActive < Q_CONC && qQueue.length) {
+      var job = qQueue.shift();
+      qActive++;
+      job();
+    }
+  }
+  function qNetCheck(id, pick) {
+    return new Promise(function (resolve, reject) {
+      qQueue.push(function () {
+        var done = function () { qActive--; pumpQ(); };
+        srvCheck(id, pick).then(function (r) { done(); resolve(r); }, function (e) { done(); reject(e); });
+      });
+      pumpQ();
+    });
+  }
   function qidOfCase(c, ci) { return "cs-" + String(c && c.id || "").replace(":", "-") + "-" + ci; }
   function srvCheck(id, pick) {
     var N = w.Nursin;
     if (!id || !N || typeof N.checkAnswer !== "function") return Promise.reject({});
     return N.checkAnswer(id, pick).then(function (r) {
-      if (r && r.a != null) qCache[id] = { a: r.a, x: typeof r.x === "string" ? r.x : "", why: r.why || null };
+      if (r && r.a != null) {
+        qCache[id] = { a: r.a, x: typeof r.x === "string" ? r.x : "", why: r.why || null, at: Date.now() };
+        saveQCache();
+      }
       return r || {};
     });
   }
@@ -33,15 +76,24 @@
     if (typeof r.x === "string") q.x = r.x;
     if (r.why) q.why = r.why;
   }
-  function hydrateQ(q, id) {
+  function hydrateQ(q, id, auto) {
     if (!q) return Promise.resolve(false);
     if (q.a != null && q.x != null) return Promise.resolve(true);
     if (!id) id = q.id;
     if (!id) return Promise.resolve(false);
     if (qCache[id]) { applyAns(q, qCache[id]); return Promise.resolve(true); }
+    if (qPending[id]) return qPending[id].then(function (r) { applyAns(q, r); return !!(r && r.a != null); }, function () { return false; });
     if (qTried[id]) return Promise.resolve(false);
+    if (auto) {
+      if (!signedIn() || autoQUsed >= AUTO_Q_BUDGET) return Promise.resolve(false);
+      autoQUsed++;
+    }
     qTried[id] = 1;
-    return srvCheck(id, -1).then(function (r) { applyAns(q, r); return r.a != null; }, function () { return false; });
+    var p = qNetCheck(id, -1);
+    qPending[id] = p;
+    var clr = function () { delete qPending[id]; };
+    p.then(clr, clr);
+    return p.then(function (r) { applyAns(q, r); return !!(r && r.a != null); }, function () { return false; });
   }
 
   function css() {
@@ -319,10 +371,11 @@
     return out;
   }
   function hydrateCheatTargets(pl) {
-    return cheatTargets(pl).map(function (t) { return hydrateQ(t.q, t.id); });
+    return cheatTargets(pl).map(function (t) { return hydrateQ(t.q, t.id, true); });
   }
 
   function fetchOsmanCheat(root, pl, SB, force) {
+    if (!signedIn()) return;
     var store = cheatStore(), rec = store[pl.sig];
     if (!force && rec && rec.ai) return;
     if (cheatBusy) return;
@@ -505,14 +558,14 @@
     cur.qs.forEach(function (q, idx) {
       var pick = cur.ans[idx];
       if (q.a != null) return;
-      jobs.push(srvCheck(q._qid || q.id, pick == null ? -1 : pick).then(function (r) {
+      jobs.push(qNetCheck(q._qid || q.id, pick == null ? -1 : pick).then(function (r) {
         applyAns(q, r);
       }));
     });
     if (cur.wCase && cur.wCase.qs) {
       cur.wCase.qs.forEach(function (cq, ci) {
         if (cq.a != null && cq.x != null) return;
-        jobs.push(srvCheck(qidOfCase(cur.wCase, ci), -1).then(function (r) {
+        jobs.push(qNetCheck(qidOfCase(cur.wCase, ci), -1).then(function (r) {
           applyAns(cq, r);
         }));
       });
@@ -562,8 +615,12 @@
           if (ws.some(function (z) { return ns.indexOf(z) > -1; })) hit++;
         });
         wPts = Math.round((4 * hit / Math.max(1, mock.wCase.qs.length)) * 2) / 2;
-        wBusy = true;
-        wFb = "⏳ الأستاذ عثمان عم يصحّح السؤال الكتابي (من 4)…";
+        if (signedIn()) {
+          wBusy = true;
+          wFb = "⏳ الأستاذ عثمان عم يصحّح السؤال الكتابي (من 4)…";
+        } else {
+          wFb = "📊 علامة الكتابي (تقييم تلقائي): " + wPts + "/4";
+        }
       } else {
         wFb = "✍️ ما كتبت جواب للسؤال الكتابي (0/4).";
       }
@@ -786,15 +843,16 @@
     /* ⚡ خلاصة ليلة الامتحان الجاهزة تلقائياً */
     var localSecs = buildLocalCheat(pl, SB);
     var savedCheat = cheatStore()[pl.sig] || null;
+    var isIn = signedIn();
     var cheatStatus = savedCheat && savedCheat.ai
       ? "✅ جاهزة ومحفوظة لليلة الامتحان (مخصّصة لموادك ودروسك المحدّدة)"
-      : (cheatBusy ? "⏳ الأستاذ عثمان عم يجهّزلك خلاصة ليلة الامتحان المركّزة…" : "⚡ جاهزة تلقائياً من بنك دروسك — وجاري تجهيز نسخة عثمان المركّزة");
+      : (!isIn ? "🔑 سجّل الدخول بغوغل (زر «دخول» بالأعلى) لتجهيز خلاصة الأستاذ عثمان المركّزة — النقاط الذهبية من دروسك جاهزة تحت." : (cheatBusy ? "⏳ الأستاذ عثمان عم يجهّزلك خلاصة ليلة الامتحان المركّزة…" : "⚡ جاهزة تلقائياً من بنك دروسك — وجاري تجهيز نسخة عثمان المركّزة"));
     var cheatHtml =
       "<div class='epcard epcheat' id='ep-cheat-card'>" +
       "<div style='display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap'>" +
       "<h2 class='ephd' style='margin:0'>⚡ خلاصة ليلة الامتحان (جاهزة تلقائياً)</h2>" +
       "<div class='ep-noprint' style='display:flex;gap:6px;flex-wrap:wrap'>" +
-      "<button type='button' class='btn sm pri' id='epcheatgo'" + (cheatBusy ? " disabled" : "") + ">" + (cheatBusy ? "⏳ عم تتجهّز…" : (savedCheat && savedCheat.ai ? "🔄 حدّث خلاصة عثمان" : "✨ جهّز خلاصة عثمان")) + "</button>" +
+      (isIn ? "<button type='button' class='btn sm pri' id='epcheatgo'" + (cheatBusy ? " disabled" : "") + ">" + (cheatBusy ? "⏳ عم تتجهّز…" : (savedCheat && savedCheat.ai ? "🔄 حدّث خلاصة عثمان" : "✨ جهّز خلاصة عثمان")) + "</button>" : "") +
       "<button type='button' class='btn sm' id='epprint'>🖨️ حفظ PDF</button>" +
       "</div></div>" +
       "<p class='small' style='margin:6px 0'>" + esc(cheatStatus) + "</p>" +
@@ -967,7 +1025,7 @@
 
 
     // Auto-prepare Osman's exam-night summary in the background once per unique exam selection!
-    if (!(savedCheat && savedCheat.ai) && !cheatBusy && !cheatAutoTried[pl.sig] && (w.QUIZ || []).length) {
+    if (signedIn() && !(savedCheat && savedCheat.ai) && !cheatBusy && !cheatAutoTried[pl.sig] && (w.QUIZ || []).length) {
       setTimeout(function () { fetchOsmanCheat(root, pl, SB, false); }, 500);
     }
 
@@ -1010,6 +1068,12 @@
       var loc20 = Math.round(20 * hit / Math.max(1, cs.qs.length));
       var model = "<p><b>🏆 الأجوبة النموذجية (20/20):</b></p><ul class='epul'>" + cs.qs.map(function (q, i) { return "<li><b>" + (i + 1) + ")</b> " + esc(q.o[q.a]) + "<br><small>" + esc(q.x) + "</small></li>"; }).join("") + "</ul>";
       var pr = "إنت مصحّح امتحان تمريض رسمي بلبنان (الأستاذ عثمان). الحالة:\n" + cs.pt + " | " + cs.v + "\nالأسئلة:\n" + cs.qs.map(function (q, i) { return (i + 1) + ") " + q.q; }).join("\n") + "\nسلّم التصحيح الرسمي:\n" + ansTxt + "\n\nورقة الطالب:\n«" + said + "»\n\nصحّح من 20 بالعربي اللبناني بلا نجوم بهالشكل بالظبط:\n📊 العلامة: X/20\n✅ شو أخدت عليه علامة:\n❌ شو نقصك:\n💡 نصيحة للامتحان الرسمي:";
+      function localGrade() {
+        gr.disabled = false;
+        hist.unshift({ sc: loc20 + "/20", t: Date.now() }); lsSet(WK, hist.slice(0, 10));
+        out.innerHTML = "<div class='epres'><p><b>📊 العلامة (تقييم تلقائي): " + loc20 + "/20</b></p>" + model + "</div>";
+      }
+      if (!signedIn() || typeof w.NursinAIFetch !== "function") { localGrade(); return; }
       w.NursinAIFetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: [{ role: "user", text: pr }], context: w.Osman && w.Osman.persona ? w.Osman.persona() : "" }) })
         .then(function (r) { if (!r.ok) throw 1; return r.json(); })
         .then(function (j) {
@@ -1018,11 +1082,7 @@
           var m = /(\d{1,2})\s*\/\s*20/.exec(t);
           hist.unshift({ sc: (m ? m[1] : loc20) + "/20", t: Date.now() }); lsSet(WK, hist.slice(0, 10));
           out.innerHTML = "<div class='epres'>" + t.split(/\n+/).map(function (l) { return "<p>" + esc(l) + "</p>"; }).join("") + model + "</div>";
-        }).catch(function () {
-          gr.disabled = false;
-          hist.unshift({ sc: loc20 + "/20", t: Date.now() }); lsSet(WK, hist.slice(0, 10));
-          out.innerHTML = "<div class='epres'><p><b>📊 العلامة (تقييم تلقائي): " + loc20 + "/20</b></p>" + model + "</div>";
-        });
+        }).catch(localGrade);
   }
 
   function boot() {

@@ -313,3 +313,21 @@ html.dark .podchap {
   outline: 2px solid #0f766e;
   outline-offset: 2px;
 }
+
+/* 360px phones: keep the play button + progress bar inside the first screen */
+@media (max-width: 480px) {
+  .podpage .crumbs { margin: 2px 0 6px; font-size: 0.82rem; }
+  .podhero { padding: 12px; margin-bottom: 12px; border-radius: 16px; }
+  .podtop { margin-bottom: 6px; gap: 6px; }
+  .podbadge { font-size: 0.74rem; padding: 3px 8px; }
+  .podmode { font-size: 0.72rem; }
+  .podhero h1 { font-size: 1.08rem; line-height: 1.35; margin: 0 0 8px; }
+  .podctrl { padding: 8px; gap: 6px; border-radius: 14px; margin-bottom: 8px; }
+  .podctrl .btn.sm { padding: 6px 8px; font-size: 0.78rem; }
+  .podplay { min-width: 0; padding: 8px 12px; }
+  .podprog { flex: 1 1 100%; min-width: 0; order: 9; }
+  .podsub { font-size: 0.82rem; margin: 0 0 8px; }
+  .podlinks { margin: 0 0 6px; gap: 5px; }
+  .podlinks .btn { padding: 6px 10px; font-size: 0.8rem; }
+  .podrel { margin: 0 0 8px; font-size: 0.74rem; }
+}

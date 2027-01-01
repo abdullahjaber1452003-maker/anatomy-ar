@@ -686,6 +686,13 @@
       '<span class="podbadge">' + esc(curEp.e) + " " + (isToday ? "حلقة اليوم · " : "") + esc(curEp.subj) + " · " + esc(durTxt) + (isDone ? " ✅" : "") + '</span>' +
       '<span class="podmode">' + (mode === "mp3" ? "🎧 صوت طبيعي (MP3)" : usingNeural ? "🎙️ صوت طبيعي" : "🗣️ صوت الجهاز (أوفلاين)") + '</span></div>' +
       '<h1>' + esc(curEp.title) + '</h1>' +
+      '<div class="podctrl">' +
+      '<button type="button" class="btn pri podplay" data-podplay' + (curEp.ai && !curEp.lines.length && genBusy ? ' disabled' : '') + '>' + (playing ? "⏸️ إيقاف مؤقت" : "▶️ استماع") + '</button>' +
+      '<button type="button" class="btn sm" data-podprev title="السابق">' + (mode === "mp3" ? "⏪ ١٥ث" : "⏮️") + '</button>' +
+      '<button type="button" class="btn sm" data-podnext title="التالي">' + (mode === "mp3" ? "١٥ث ⏩" : "⏭️") + '</button>' +
+      '<div class="podprog"><div class="podbar" data-podbar title="اضغط للتنقّل"><i></i></div><span class="podtm"></span></div>' +
+      '<button type="button" class="btn sm" data-podrate>🎚️ ' + SPEED_LBL[speed] + '</button>' +
+      '</div>' +
       '<p class="podsub">حوار معمّق بين الأستاذ عثمان وسارة · <a href="' + esc(lhref) + '">اقرا الدرس كامل ←</a></p>' +
       '<div class="podlinks">' +
       (qh ? '<a class="btn sm" href="' + esc(qh) + '">📝 كويز الدرس</a>' : '') +
@@ -703,14 +710,6 @@
     if (genErr) {
       h += '<p class="poderr">' + esc(genErr) + ' <button type="button" class="btn sm pri" data-podretry>🔄 جرّب مرّة تانية</button></p>';
     }
-
-    h += '<div class="podctrl">' +
-      '<button type="button" class="btn pri podplay" data-podplay' + (curEp.ai && !curEp.lines.length && genBusy ? ' disabled' : '') + '>' + (playing ? "⏸️ إيقاف مؤقت" : "▶️ استماع") + '</button>' +
-      '<button type="button" class="btn sm" data-podprev title="السابق">' + (mode === "mp3" ? "⏪ ١٥ث" : "⏮️") + '</button>' +
-      '<button type="button" class="btn sm" data-podnext title="التالي">' + (mode === "mp3" ? "١٥ث ⏩" : "⏭️") + '</button>' +
-      '<div class="podprog"><div class="podbar" data-podbar title="اضغط للتنقّل"><i></i></div><span class="podtm"></span></div>' +
-      '<button type="button" class="btn sm" data-podrate>🎚️ ' + SPEED_LBL[speed] + '</button>' +
-      '</div>';
 
     if (curEp.lines && curEp.lines.length) {
       h += '<div class="podlines">' + curEp.lines.map(function (L, idx) {
