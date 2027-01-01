@@ -692,6 +692,7 @@
       '<button type="button" class="btn sm" data-podnext title="التالي">' + (mode === "mp3" ? "١٥ث ⏩" : "⏭️") + '</button>' +
       '<div class="podprog"><div class="podbar" data-podbar title="اضغط للتنقّل"><i></i></div><span class="podtm"></span></div>' +
       '<button type="button" class="btn sm" data-podrate>🎚️ ' + SPEED_LBL[speed] + '</button>' +
+      '<span id="pod-sleep-slot" class="podsleep-slot"></span>' +
       '</div>' +
       '<p class="podsub">حوار معمّق بين الأستاذ عثمان وسارة · <a href="' + esc(lhref) + '">اقرا الدرس كامل ←</a></p>' +
       '<div class="podlinks">' +
@@ -712,6 +713,18 @@
     }
 
     if (curEp.lines && curEp.lines.length) {
+      var chapPills = [];
+      for (var ci = 0; ci < curEp.lines.length; ci++) {
+        if (curEp.lines[ci].chapter) {
+          var nextPlay = ci + 1;
+          while (nextPlay < curEp.lines.length && curEp.lines[nextPlay].chapter) nextPlay++;
+          if (nextPlay < curEp.lines.length) {
+            var clbl = String(curEp.lines[ci].tx || "").replace(/^📌\s*/, "");
+            chapPills.push('<button type="button" class="chip podchapbtn" data-idx="' + nextPlay + '">' + esc(clbl) + '</button>');
+          }
+        }
+      }
+      if (chapPills.length) h += '<div class="podchaps" aria-label="فصول الحلقة">' + chapPills.join("") + '</div>';
       h += '<div class="podlines">' + curEp.lines.map(function (L, idx) {
         if (L.chapter) return '<div class="podchap">' + esc(L.tx) + '</div>';
         return '<button type="button" class="podline' + (idx === lineIdx ? " on" : "") + '" data-idx="' + idx + '">' +
@@ -758,6 +771,7 @@
     root.innerHTML = h;
     if (sy) try { w.scrollTo(0, sy); } catch (e2) {}
     updateUI();
+    try { d.dispatchEvent(new CustomEvent("nursin:podrender")); } catch (e3) {}
   }
 
   function onClick(e) {
@@ -848,7 +862,7 @@
     });
   }
 
-  w.NursinPodcast = { todayEp: todayEp, homeHtml: homeHtml, state: state, pickDailyLesson: pickDailyLesson, loadDaily: loadDaily };
+  w.NursinPodcast = { todayEp: todayEp, homeHtml: homeHtml, state: state, pickDailyLesson: pickDailyLesson, loadDaily: loadDaily, stop: stopAll };
   if (d && d.addEventListener) {
     if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", init);
     else init();

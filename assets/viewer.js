@@ -23,15 +23,20 @@
     var info=el('div',{'class':'vinfo'},'<span class="small">👆 كبس على رقم أو على اسم تحت لتعرف شو هوّي.</span>');
     var tools=el('div',{'class':'vtools'});
     var bReset=el('button',{'class':'btn',type:'button'},'↺ رجّع الوضع');
+    var bPrev=el('button',{'class':'btn',type:'button',disabled:'disabled'},'↶ السابق');
     var bLab=el('button',{'class':'btn',type:'button','aria-pressed':'false'},'🏷️ كل الأسماء');
     var bRot=el('button',{'class':'btn',type:'button','aria-pressed':'false'},'⟳ لفّ لحالو');
-    tools.appendChild(bReset);tools.appendChild(bLab);tools.appendChild(bRot);
+    tools.appendChild(bReset);tools.appendChild(bPrev);tools.appendChild(bLab);tools.appendChild(bRot);
+    var isMob=(window.innerWidth||999)<=560;
     var hasVes=c.hs.some(function(h){return h.ves;}),bVes=null;
-    if(hasVes){bVes=el('button',{'class':'btn on',type:'button','aria-pressed':'true'},'🏷️ الأسماء');tools.insertBefore(bVes,bLab);stage.classList.add('vlabels');}
+    if(hasVes){bVes=el('button',{'class':'btn'+(isMob?'':' on'),type:'button','aria-pressed':isMob?'false':'true'},'🏷️ الأسماء');tools.insertBefore(bVes,bLab);if(!isMob)stage.classList.add('vlabels');}
+    var hist=[],curIdx=-1;
     var bSee=null;if(c.see.length){bSee=el('button',{'class':'btn',type:'button','aria-pressed':'false'},'👁 شوف جوّا');tools.appendChild(bSee);}
     var leg=el('ol',{'class':'legend'});
     box.appendChild(head);box.appendChild(stage);box.appendChild(tools);box.appendChild(info);box.appendChild(leg);
     box.appendChild(el('p',{'class':'hint'},c.hint));
+    function hasWebGL(){try{var cv=document.createElement('canvas');return !!(window.WebGLRenderingContext&&(cv.getContext('webgl')||cv.getContext('experimental-webgl')));}catch(e){return false;}}
+    if(!hasWebGL()){msg.textContent='⚠️ المتصفح أو الجهاز ما بيدعم العرض ثلاثي الأبعاد (WebGL). تقدر تتابع من قائمة الأجزاء تحت.';return;}
     loadMV().then(function(){
       var mv=el('model-viewer',{dir:'ltr',src:root+c.src,'camera-controls':'','touch-action':'pan-y','camera-orbit':c.orbit,'interaction-prompt':'auto','shadow-intensity':'0.6','exposure':'1.05','environment-image':'neutral','min-camera-orbit':'auto auto 40%','max-camera-orbit':'auto auto 250%',alt:c.title+' — مجسّم ثلاثي الأبعاد',loading:'lazy','interpolation-decay':'120'});
       var btns=[];
@@ -45,7 +50,9 @@
         var li=el('li'),lb=el('button',{type:'button'},'<span class="num">'+(i+1)+'</span><span><b>'+h.ar+'</b><br><span class="fr" lang="fr">'+h.fr+'</span></span>');
         lb.addEventListener('click',function(){pick(i,true);});li.appendChild(lb);leg.appendChild(li);
       });
-      function pick(i,move){
+      function pick(i,move,fromBack){
+        if(!fromBack&&curIdx>=0&&curIdx!==i){hist.push(curIdx);if(hist.length>15)hist.shift();}
+        curIdx=i;if(bPrev)bPrev.disabled=!hist.length;
         var h=c.hs[i];
         btns.forEach(function(b,k){b.classList.toggle('on',k===i);});
         leg.querySelectorAll('button').forEach(function(b,k){b.classList.toggle('on',k===i);});
@@ -66,6 +73,7 @@
       if(bSee)bSee.addEventListener('click',function(){see(bSee.getAttribute('aria-pressed')!=='true');});
       if(key==='heart'&&window.nursinFlow)window.nursinFlow({mv:mv,stage:stage,tools:tools,bRot:bRot,bSee:bSee,bVes:bVes,see:see});   // 🩸 مسار الدم (assets/flow.js, 3d.html)
       bReset.addEventListener('click',function(){mv.cameraTarget='auto auto auto';mv.cameraOrbit=c.orbit;mv.fieldOfView='auto';if(bSee)see(false);});
+      bPrev.addEventListener('click',function(){if(!hist.length)return;var pi=hist.pop();bPrev.disabled=!hist.length;pick(pi,true,true);});
       bLab.addEventListener('click',function(){var on=stage.classList.toggle('showlabels');bLab.classList.toggle('on',on);bLab.setAttribute('aria-pressed',on?'true':'false');});
       bRot.addEventListener('click',function(){var on=!mv.hasAttribute('auto-rotate');if(on)mv.setAttribute('auto-rotate','');else mv.removeAttribute('auto-rotate');bRot.classList.toggle('on',on);bRot.setAttribute('aria-pressed',on?'true':'false');});
       if(c.spin){mv.setAttribute('auto-rotate','');mv.setAttribute('auto-rotate-delay','3000');mv.setAttribute('rotation-per-second','12deg');bRot.classList.add('on');bRot.setAttribute('aria-pressed','true');}
@@ -81,7 +89,7 @@
         // great vessels: own colours, a little brighter (3D heart, Oct 25)
         if(c.vcol&&mv.model)mv.model.materials.forEach(function(m){var col=c.vcol[m.name];if(!col)return;m.pbrMetallicRoughness.setBaseColorFactor([col[0],col[1],col[2],1]);if(m.setEmissiveFactor)m.setEmissiveFactor([col[0]*0.28,col[1]*0.28,col[2]*0.28]);});
       });
-      mv.addEventListener('error',function(){msg.textContent='⚠️ ما قدر يحمّل المجسّم. جرّب تحدّث الصفحة.';});
+      mv.addEventListener('error',function(){msg.innerHTML='⚠️ ما قدر يحمّل المجسّم (الإنترنت بطيء؟). <button type="button" class="btn sm" id="vretry">🔄 جرّب مجدداً</button>';var rb=msg.querySelector('#vretry');if(rb)rb.onclick=function(){build(box);};});
       stage.appendChild(mv);
     }).catch(function(){msg.textContent='⚠️ المتصفح قديم وما بيدعم الـ 3D. حدّث المتصفح (Chrome أو Safari).';});
   }

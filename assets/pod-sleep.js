@@ -2,59 +2,103 @@
   "use strict";
   if (w.NPodSleep) return;
 
-  var t = 0, iv = 0, endAt = 0;
+  var t = 0, iv = 0, endAt = 0, curMins = 0, doneMsg = "";
+
   function stopAll() {
-    try { if (w.speechSynthesis && w.speechSynthesis.cancel) w.speechSynthesis.cancel(); } catch (e) {}
+    try {
+      if (w.NursinPodcast && typeof w.NursinPodcast.stop === "function") {
+        w.NursinPodcast.stop();
+      }
+    } catch (e) {}
+    try { if (w.speechSynthesis && w.speechSynthesis.cancel) w.speechSynthesis.cancel(); } catch (e2) {}
     var aud = d.getElementsByTagName("audio");
     for (var i = 0; i < aud.length; i++) {
-      try { aud[i].pause(); } catch (e) {}
+      try { aud[i].pause(); } catch (e3) {}
     }
+    try {
+      if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
+    } catch (e4) {}
   }
+
   function fmt(ms) {
     var s = Math.max(0, Math.round(ms / 1000));
     var m = Math.floor(s / 60), r = s % 60;
     return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
   }
-  function mount() {
-    if (d.getElementById("npodslp")) return;
-    var bar = d.createElement("div");
+
+  function updateCd() {
+    var cd = d.getElementById("npodslp-cd");
+    if (!cd) return;
+    if (doneMsg) { cd.textContent = doneMsg; return; }
+    if (!endAt) { cd.textContent = ""; return; }
+    var rem = endAt - Date.now();
+    cd.textContent = rem > 0 ? fmt(rem) : "توقّف ✓";
+  }
+
+  function setTimer(mins) {
+    curMins = mins | 0;
+    doneMsg = "";
+    clearTimeout(t); clearInterval(iv);
+    if (!curMins) { endAt = 0; updateCd(); return; }
+    endAt = Date.now() + curMins * 60000;
+    updateCd();
+    iv = setInterval(function () {
+      if (endAt - Date.now() <= 0) { clearInterval(iv); updateCd(); }
+      else updateCd();
+    }, 1000);
+    t = setTimeout(function () {
+      stopAll();
+      endAt = 0;
+      curMins = 0;
+      doneMsg = "توقّف ✓";
+      var sel = d.getElementById("npodslp-sel");
+      if (sel) sel.value = "0";
+      updateCd();
+    }, curMins * 60000);
+  }
+
+  function buildEl() {
+    var bar = d.createElement("span");
     bar.id = "npodslp";
-    bar.style.cssText = "position:fixed;right:12px;bottom:calc(74px + env(safe-area-inset-bottom,0px));z-index:9900;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;background:rgba(15,46,45,.92);border:1px solid rgba(153,246,228,.35);color:#f0fdfa;font-size:12px;font-weight:700;direction:rtl;box-shadow:0 8px 20px -8px rgba(0,0,0,.5)";
+    bar.className = "podsleep";
     var lbl = d.createElement("span");
-    lbl.textContent = "🌙 نوم:";
+    lbl.textContent = "🌙 نوم";
     var sel = d.createElement("select");
-    sel.style.cssText = "background:#134e4a;color:#fff;border:0;border-radius:8px;padding:3px 6px;font-family:inherit;font-size:12px;font-weight:700";
+    sel.id = "npodslp-sel";
+    sel.setAttribute("aria-label", "مؤقّت نوم للبودكاست");
     var opts = [[0, "إيقاف"], [10, "10 د"], [20, "20 د"], [30, "30 د"]];
     for (var i = 0; i < opts.length; i++) {
       var o = d.createElement("option");
       o.value = String(opts[i][0]);
       o.textContent = opts[i][1];
+      if (opts[i][0] === curMins) o.selected = true;
       sel.appendChild(o);
     }
     var cd = d.createElement("span");
-    cd.style.fontVariantNumeric = "tabular-nums";
-    cd.textContent = "";
-    sel.onchange = function () {
-      var mins = parseInt(sel.value, 10) || 0;
-      clearTimeout(t); clearInterval(iv);
-      if (!mins) { cd.textContent = ""; return; }
-      endAt = Date.now() + mins * 60000;
-      cd.textContent = fmt(endAt - Date.now());
-      iv = setInterval(function () {
-        var rem = endAt - Date.now();
-        if (rem <= 0) { clearInterval(iv); cd.textContent = "توقّف"; }
-        else { cd.textContent = fmt(rem); }
-      }, 1000);
-      t = setTimeout(function () {
-        stopAll();
-        sel.value = "0";
-        cd.textContent = "توقّف ✓";
-      }, mins * 60000);
-    };
+    cd.id = "npodslp-cd";
+    cd.className = "podsleep-cd";
+    sel.onchange = function () { setTimer(parseInt(sel.value, 10) || 0); };
     bar.appendChild(lbl); bar.appendChild(sel); bar.appendChild(cd);
-    d.body.appendChild(bar);
+    return bar;
   }
-  w.NPodSleep = { stop: stopAll };
+
+  function mount() {
+    var old = d.getElementById("npodslp");
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var slot = d.getElementById("pod-sleep-slot");
+    var bar = buildEl();
+    if (slot) {
+      slot.innerHTML = "";
+      slot.appendChild(bar);
+    } else {
+      bar.className = "podsleep podsleep-float";
+      d.body.appendChild(bar);
+    }
+    updateCd();
+  }
+
+  w.NPodSleep = { stop: stopAll, set: setTimer, mount: mount };
+  d.addEventListener("nursin:podrender", mount);
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", mount);
   else mount();
 })(window, document);

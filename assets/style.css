@@ -1348,3 +1348,6 @@ html[data-theme=night] #caddmsg.err{color:#e5938a}
 /* 🔤 BiDi isolation so Arabic + French medical terms, parentheses & units never scramble in RTL */
 bdi,.bdl,[lang="fr"]{unicode-bidi:isolate}
 .bdl{direction:ltr;unicode-bidi:isolate;display:inline}
+
+/* fr-dark-contrast */
+html.dark .fr, html[data-theme=dark] .fr, html[data-theme=night] .fr { color: #99f6e4; letter-spacing: 0.01em; font-weight: 600; }

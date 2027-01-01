@@ -331,3 +331,12 @@ html.dark .podchap {
   .podlinks .btn { padding: 6px 10px; font-size: 0.8rem; }
   .podrel { margin: 0 0 8px; font-size: 0.74rem; }
 }
+
+.podsleep-slot { display: inline-flex; align-items: center; }
+.podsleep { display: inline-flex; align-items: center; gap: 5px; padding: 5px 9px; border-radius: 10px; font-size: 0.8rem; font-weight: 700; background: rgba(15,118,110,0.1); border: 1px solid rgba(15,118,110,0.24); color: inherit; }
+html.dark .podsleep { background: rgba(45,212,191,0.12); border-color: rgba(94,234,212,0.28); }
+.podsleep select { background: #0f766e; color: #fff; border: 0; border-radius: 7px; padding: 3px 6px; font-family: inherit; font-size: 0.78rem; font-weight: 700; cursor: pointer; }
+.podsleep-cd { font-variant-numeric: tabular-nums; font-size: 0.76rem; opacity: 0.92; }
+.podsleep-float { position: fixed; right: 12px; bottom: calc(74px + env(safe-area-inset-bottom,0px)); z-index: 9900; border-radius: 999px; background: rgba(15,46,45,0.94); color: #f0fdfa; box-shadow: 0 8px 20px -8px rgba(0,0,0,0.5); }
+.podchaps { display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 6px; margin-top: 8px; -webkit-overflow-scrolling: touch; scrollbar-width: thin; }
+.podchapbtn { flex: 0 0 auto; white-space: nowrap; font-size: 0.78rem; font-weight: 700; }
