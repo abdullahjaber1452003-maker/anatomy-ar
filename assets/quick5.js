@@ -186,7 +186,9 @@
   function build() {
     if (d.getElementById("nq5ov")) { ov = d.getElementById("nq5ov"); btn = d.getElementById("nq5btn"); return; }
     var st = d.createElement("style");
-    st.textContent = css + ".nq5exp{max-height:44vh;max-height:44dvh;overflow:auto;-webkit-overflow-scrolling:touch;padding:6px 10px 4px;margin:6px 0;background:rgba(0,0,0,.16);border-radius:10px;border-inline-start:3px solid rgba(45,212,191,.55)}";
+    st.textContent = css + ".nq5exp{max-height:44vh;max-height:44dvh;overflow:auto;-webkit-overflow-scrolling:touch;padding:6px 10px 4px;margin:6px 0;background:rgba(0,0,0,.16);border-radius:10px;border-inline-start:3px solid rgba(45,212,191,.55)}" +
+      ".nq5two button[data-nq5pick='later']{flex:0 0 auto;padding:8px 10px;font-size:12px}" +
+      ".nq5two button.on[data-nq5pick='later']{background:rgba(148,163,184,.3);border-color:#94a3b8;color:#e2e8f0}";
     (d.head || d.documentElement).appendChild(st);
 
     btn = d.createElement("button");
@@ -249,6 +251,7 @@
         '<div class="nq5two">' +
         '<button type="button" data-nq5pick="rev" data-id="' + esc(id) + '" class="' + (s === "rev" ? "on" : "") + '" aria-pressed="' + (s === "rev") + '">🔁 ' + T("بدها مراجعة", "À revoir") + '</button>' +
         '<button type="button" data-nq5pick="ok" data-id="' + esc(id) + '" class="' + (s === "ok" ? "on" : "") + '" aria-pressed="' + (s === "ok") + '">✅ ' + T("متذكرها", "Je m'en souviens") + '</button>' +
+        '<button type="button" data-nq5pick="later" data-id="' + esc(id) + '" class="' + (s === "later" ? "on" : "") + '" aria-pressed="' + (s === "later") + '" title="' + T("أجّلها لبكرا", "Remettre à demain") + '">⏭ ' + T("بكرا", "Demain") + '</button>' +
         '</div></div>';
     });
     h += "</div>";
@@ -262,7 +265,7 @@
     if (!S || S.stage !== "list" || !S.byId[id]) return;
     var st = load();
     if (stateOf(st, id, S.day) === choice) return;
-    st.items[id] = { s: choice, d: S.day, due: addDays(S.day, choice === "rev" ? 1 : 7) };
+    st.items[id] = { s: choice, d: S.day, due: addDays(S.day, choice === "ok" ? 7 : 1) };
     save(st);
     var doneN = 0;
     S.ids.forEach(function (x) { if (stateOf(st, x, S.day)) doneN++; });
