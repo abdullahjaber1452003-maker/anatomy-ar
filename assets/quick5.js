@@ -277,6 +277,31 @@
   }
 
   /* ---------------- ② the tabs: explanation + test for each lesson ---------------- */
+  var qzBusy = false;
+  function loadQZ(cb) {
+    if (w.QUIZ && w.QUIZ.length) { cb(); return; }
+    if (qzBusy) return;
+    qzBusy = true;
+    var s = d.createElement("script");
+    s.src = "assets/quiz-data.js?v=20261230f";
+    s.async = true;
+    s.setAttribute("data-nq5quiz", "1");
+    s.onload = function () { qzBusy = false; cb(); };
+    s.onerror = function () { qzBusy = false; cb(); };
+    (d.head || d.documentElement).appendChild(s);
+  }
+
+  function startFlow() {
+    if (w.QUIZ && w.QUIZ.length) { renderList(); return; }
+    body().innerHTML = '<p class="nq5note">⏳ ' + T("عم نجهّز الأسئلة…", "Préparation des questions…") + "</p>";
+    loadQZ(function () {
+      if (!ov || ov.hidden || S) return;
+      if (w.QUIZ && w.QUIZ.length) { renderList(); return; }
+      S = { stage: "done" };
+      body().innerHTML = '<div class="nq5sumh">⚡ ' + T("مراجعة سريعة", "Révision éclair") + '</div><p class="nq5note">⚠️ ' + T("ما قدرنا نجيب الأسئلة هلّق. جرّب بعد شوي.", "Impossible de charger les questions. Réessaie dans un instant.") + '</p><div class="nq5act"><button type="button" class="nq5b pri" data-nq5new="1">🔄 ' + T("جرّب كمان مرّة", "Réessayer") + '</button><button type="button" class="nq5b" data-nq5close="1">' + T("إغلاق", "Fermer") + "</button></div>";
+    });
+  }
+
   function loadND(cb) {
     if (w.NDISC && w.NDISC.L) { cb(); return; }
     if (ndBusy) return;
@@ -566,7 +591,8 @@
     if (pk) { pickItem(pk.getAttribute("data-id"), pk.getAttribute("data-nq5pick")); return; }
     if (t.closest("[data-nq5new]")) {
       var st = load(); st.day = ""; st.ids = []; st.x = (st.x || 0) + 1; save(st);
-      renderList();
+      S = null;
+      startFlow();
       return;
     }
     if (t.closest("[data-nq5close]")) { close(); return; }
@@ -610,7 +636,7 @@
     d.addEventListener("keydown", onKey, true);
     d.addEventListener("keyup", onKey, true);
     S = null;
-    renderList();
+    startFlow();
   }
 
   function close() {
