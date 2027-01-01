@@ -7,7 +7,9 @@
       the typed answer is compared with the correct option text).
    ③ Finishing a tab asks that lesson again tomorrow (or 3 days later when all its answers were right);
       «متذكرها» comes back after 7 days. The list is fixed per day (seeded by the day).
-   Saved per browser in localStorage nursin_quick5_v1 { day, x, ids, items: { lessonId: { s, d, due } } }. */
+  ④ «🔁 علّمه للمراجعة» at the end of every lesson (details.topic): marks it due tomorrow.
+   Saved in localStorage nursin_quick5_v1 { day, x, ids, items: { lessonId: { s, d, due } } }; it follows the account through assets/sync.js
+   (event «nursin:quick5-update» out, «nursin:sync» in). */
 (function (w, d) {
   "use strict";
   if (w.NQuick5) return;
@@ -127,7 +129,10 @@
     if (!Array.isArray(x.ids)) x.ids = [];
     return x;
   }
-  function save(x) { try { localStorage.setItem(LS, JSON.stringify(x)); } catch (e) {} }
+  function save(x) {
+    try { localStorage.setItem(LS, JSON.stringify(x)); } catch (e) {}
+    try { d.dispatchEvent(new CustomEvent("nursin:quick5-update")); } catch (e) {}
+  }
   function stateOf(st, id, day) { var it = st.items[id]; return it && it.d === day ? it.s : ""; }
 
   /* ---------------- the lesson list (from NLESSONS, only lessons that have questions) ---------------- */
@@ -629,6 +634,72 @@
     e.stopPropagation();
   }
 
+  /* ---------------- ④ «🔁 علّمه للمراجعة» at the end of each lesson ---------------- */
+  function herePage() { return location.pathname.split("/").pop() || "index.html"; }
+  function pageAnchors() {
+    var out = {}, pg = herePage(), L = (w.NLESSONS && w.NLESSONS.list) || [], i;
+    for (i = 0; i < L.length; i++) {
+      var x = L[i]; if (!x || !x.s || !x.n) continue;
+      var h = String(x.href || "").split("#");
+      if (!h[1] || (h[0].split("/").pop() || "") !== pg) continue;
+      out[h[1]] = x.s + ":" + (x.l || x.t);
+    }
+    return out;
+  }
+  function markOn(it) { return !!(it && it.due); }
+  function paintMark(b, it) {
+    var on = markOn(it);
+    b.className = "nq5revbtn" + (on ? " on" : "");
+    b.textContent = on ? "✅ " + T("بالمراجعة", "En révision") + " · " + String(it.due).slice(8) + "/" + String(it.due).slice(5, 7) : "🔁 " + T("علّمه للمراجعة", "À revoir demain");
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.title = on ? T("اضغط لتشيله من المراجعة", "Touche pour retirer de la révision") : T("بيرجعلك بكرا بمراجعة «5 دقايق»", "Revient demain dans « 5 min »");
+  }
+  function markScan() {
+    if (!d.body) return;
+    var anchors = pageAnchors(), a, any = false, st;
+    for (a in anchors) { if (Object.prototype.hasOwnProperty.call(anchors, a)) { any = true; break; } }
+    if (!any) return;
+    if (!d.getElementById("nq5revst")) {
+      var s = d.createElement("style"); s.id = "nq5revst";
+      s.textContent = ".nq5rev{margin:16px 0 4px;padding-top:12px;border-top:1px dashed rgba(15,118,110,.35);text-align:center}" +
+        ".nq5revbtn{font-family:inherit;font-size:12px;font-weight:700;border-radius:999px;padding:7px 14px;border:1px solid #0d9488;background:#fff;color:#0f766e;cursor:pointer}" +
+        ".nq5revbtn.on{background:#0d9488;color:#fff}" +
+        ".nq5revbtn:focus-visible{outline:2px solid #0d9488;outline-offset:2px}";
+      (d.head || d.documentElement).appendChild(s);
+    }
+    st = load();
+    var all = d.querySelectorAll("details.topic");
+    for (a in anchors) {
+      if (!Object.prototype.hasOwnProperty.call(anchors, a)) continue;
+      var last = null, i;
+      for (i = 0; i < all.length; i++) {
+        var eid = all[i].id || "";
+        if (eid === a || eid.indexOf(a + "-p") === 0) last = all[i];
+      }
+      if (!last) continue;
+      var id = anchors[a], wrap = last.querySelector(".nq5rev");
+      if (!wrap) {
+        wrap = d.createElement("div"); wrap.className = "nq5rev";
+        wrap.innerHTML = '<button type="button" class="nq5revbtn" data-nq5rev="' + esc(id) + '"></button>';
+        last.appendChild(wrap);
+      }
+      var b = wrap.querySelector("[data-nq5rev]");
+      if (b) paintMark(b, st.items[id]);
+    }
+  }
+  function toggleMark(id) {
+    var st = load(), it = st.items[id];
+    if (markOn(it)) it.due = "";
+    else {
+      it = it || {};
+      if (typeof it.d !== "string") it.d = "";
+      if (!it.s) it.s = "rev";
+      it.due = addDays(today(), 1);
+      st.items[id] = it;
+    }
+    save(st);
+    markScan();
+  }
   var prevOverflow = "";
   function open() {
     build();
@@ -657,4 +728,11 @@
   w.NQuick5 = { open: open, close: close };
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", build);
   else build();
+  d.addEventListener("click", function (e) {
+    var t = e.target; if (!t || !t.closest) return;
+    var b = t.closest("[data-nq5rev]");
+    if (b) toggleMark(b.getAttribute("data-nq5rev"));
+  });
+  d.addEventListener("nursin:sync", markScan);
+  setInterval(markScan, 1200);
 })(window, document);

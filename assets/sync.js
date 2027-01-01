@@ -1,7 +1,7 @@
 /* ☁️ Cloud Sync between Phone & Mac — assets/sync.js
    Automatically syncs Learn Mode progress, Part Quizzes, Weekly LT Exam, Weekly Wrongs,
    Weekly Exam History, Ward Memory, Smart Lab Imported Lessons, LT Solutions,
-   Podcast Positions, Games Best Scores, and Desktop Studio Notes via users/{uid}.studySync.
+   Podcast Positions, Games Best Scores, Desktop Studio Notes, and «5 دقايق» review state (nursin_quick5_v1) via users/{uid}.studySync.
    Strict ES5 compatible (iOS 12+). */
 (function (w, d) {
   "use strict";
@@ -18,7 +18,8 @@
     imp: "nursin_imported_v1",
     ltsol: "nursin_lt_sol_v2",
     podpos: "nursin_pod_pos_v1",
-    games: "nursin_games_v1"
+    games: "nursin_games_v1",
+    q5: "nursin_quick5_v1"
   };
 
   var pulling = false, pushT = 0, lastPull = 0;
@@ -77,6 +78,7 @@
       ltsol: lsGet(KEYS.ltsol, {}),
       podpos: lsGet(KEYS.podpos, {}),
       games: lsGet(KEYS.games, {}),
+      q5: lsGet(KEYS.q5, null),
       notes: collectNotes()
     };
   }
@@ -159,6 +161,32 @@
     return { val: out, ch: ch };
   }
 
+  function q5Ts(it) { var d = it && it.d ? String(it.d) : "", q = it && it.qd ? String(it.qd) : ""; return q > d ? q : d; }
+
+  function mergeQuick5(loc, rem) {
+    if (!rem || typeof rem !== "object") return { val: loc, ch: false };
+    if (!loc || typeof loc !== "object") return { val: rem, ch: true };
+    var out = { day: typeof loc.day === "string" ? loc.day : "", ids: Array.isArray(loc.ids) ? loc.ids : [], x: loc.x | 0, items: {} };
+    var changed = false, k, it;
+    if (loc.items && typeof loc.items === "object") {
+      for (k in loc.items) if (Object.prototype.hasOwnProperty.call(loc.items, k)) out.items[k] = loc.items[k];
+    }
+    var rItems = rem.items && typeof rem.items === "object" ? rem.items : {};
+    for (k in rItems) {
+      if (!Object.prototype.hasOwnProperty.call(rItems, k)) continue;
+      it = rItems[k];
+      if (!out.items[k] || q5Ts(it) > q5Ts(out.items[k])) { out.items[k] = it; changed = true; }
+    }
+    var rday = typeof rem.day === "string" ? rem.day : "";
+    if (rday > out.day || (rday === out.day && (rem.x | 0) > out.x && Array.isArray(rem.ids) && rem.ids.length)) {
+      out.day = rday;
+      out.ids = Array.isArray(rem.ids) ? rem.ids : [];
+      out.x = rem.x | 0;
+      changed = true;
+    }
+    return { val: out, ch: changed };
+  }
+
   function applyRemote(rem) {
     if (!rem || typeof rem !== "object") return false;
     var anyCh = false;
@@ -229,6 +257,9 @@
       if (gmCh) { lsSet(KEYS.games, locGm); anyCh = true; }
     }
 
+    var mQ5 = mergeQuick5(lsGet(KEYS.q5, null), rem.q5);
+    if (mQ5.ch && mQ5.val) { lsSet(KEYS.q5, mQ5.val); anyCh = true; }
+
     if (rem.notes && typeof rem.notes === "object") {
       for (var pg in rem.notes) {
         if (!Object.prototype.hasOwnProperty.call(rem.notes, pg)) continue;
@@ -272,7 +303,7 @@
       var rem = snap.exists() ? snap.data().studySync : null;
       applyRemote(rem);
       var loc = buildPayload();
-      if (!rem || (loc.at && (!rem.at || Object.keys(loc.learn).length > Object.keys(rem.learn || {}).length || Object.keys(loc.weekly).length > Object.keys(rem.weekly || {}).length || loc.wkhist.length > ((rem.wkhist && rem.wkhist.length) || 0) || loc.imp.length > ((rem.imp && rem.imp.length) || 0)))) {
+      if (!rem || (loc.at && (!rem.at || Object.keys(loc.learn).length > Object.keys(rem.learn || {}).length || Object.keys(loc.weekly).length > Object.keys(rem.weekly || {}).length || loc.wkhist.length > ((rem.wkhist && rem.wkhist.length) || 0) || loc.imp.length > ((rem.imp && rem.imp.length) || 0) || (loc.q5 && !rem.q5)))) {
         schedulePush();
       }
     }, function () { pulling = false; });
@@ -281,7 +312,7 @@
   d.addEventListener("nursin:auth", function (e) {
     if (e.detail && e.detail.signedIn) setTimeout(function () { pullNow(true); }, 900);
   });
-  ["nursin:weekly-update", "nursin:ward-update", "nursin:learn-update", "nursin:import-update", "nursin:explan", "nursin:podcast"].forEach(function (ev) {
+  ["nursin:weekly-update", "nursin:ward-update", "nursin:learn-update", "nursin:import-update", "nursin:explan", "nursin:podcast", "nursin:quick5-update"].forEach(function (ev) {
     d.addEventListener(ev, schedulePush);
   });
   d.addEventListener("visibilitychange", function () {
@@ -290,7 +321,7 @@
   w.addEventListener("focus", function () { setTimeout(function () { pullNow(false); }, 600); });
   w.addEventListener("storage", function (e) {
     if (!e || !e.key) return;
-    if (e.key === KEYS.learn || e.key === KEYS.weekly || e.key === KEYS.wrong || e.key === KEYS.wkhist || e.key === KEYS.ward || e.key === KEYS.imp || e.key === KEYS.partq || e.key === KEYS.ltsol || e.key === KEYS.podpos || e.key === KEYS.games || e.key.indexOf("nursin_dknote_v1:") === 0) {
+    if (e.key === KEYS.learn || e.key === KEYS.weekly || e.key === KEYS.wrong || e.key === KEYS.wkhist || e.key === KEYS.ward || e.key === KEYS.imp || e.key === KEYS.partq || e.key === KEYS.ltsol || e.key === KEYS.podpos || e.key === KEYS.games || e.key === KEYS.q5 || e.key.indexOf("nursin_dknote_v1:") === 0) {
       schedulePush();
     }
   });
