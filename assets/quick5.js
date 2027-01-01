@@ -1,7 +1,8 @@
 /* ⚡ «5 دقايق» (Dec 31 2026): a daily review of 5–6 lessons, shown as tabs.
    ① It shows a random list of 5–6 lessons: «🔁 بدها مراجعة» or «✅ متذكرها» for each.
    ② Lessons marked «بدها مراجعة» become tabs. Each tab has the lesson explanation (from
-      assets/discuss-data.js, loaded lazily) and right under it a short test on that lesson:
+      assets/points-data.js, loaded lazily — the small file built from discuss-data.js by tools/gen-points.js)
+      and right under it a short test on that lesson:
       2 multiple-choice questions + 1 «اكتب الجواب» question, all checked (answers never sit in the page;
       the typed answer is compared with the correct option text).
    ③ Finishing a tab asks that lesson again tomorrow (or 3 days later when all its answers were right);
@@ -74,7 +75,7 @@
     ".nq5err{background:rgba(239,68,68,.16);border:1px solid rgba(239,68,68,.5);border-radius:10px;padding:8px 10px;font-size:12.5px;font-weight:700;margin-top:8px}";
 
   var LS = "nursin_quick5_v1";
-  var ov = null, btn = null, S = null, ndBusy = false;
+  var ov = null, btn = null, S = null, ptsBusy = false;
 
   function FR() { return !!(w.Lang && w.Lang.fr); }
   function T(ar, fr) { return FR() && fr ? fr : ar; }
@@ -302,16 +303,21 @@
     });
   }
 
-  function loadND(cb) {
-    if (w.NDISC && w.NDISC.L) { cb(); return; }
-    if (ndBusy) return;
-    ndBusy = true;
+  function ptsOf(id) {
+    if (w.NDPTS && w.NDPTS.L && w.NDPTS.L[id]) return w.NDPTS.L[id];
+    if (w.NDISC && w.NDISC.L) return w.NDISC.L[id] || null;
+    return null;
+  }
+  function loadPTS(cb) {
+    if (w.NDPTS && w.NDPTS.L) { cb(); return; }
+    if (ptsBusy) return;
+    ptsBusy = true;
     var s = d.createElement("script");
-    s.src = "assets/discuss-data.js?v=20261221a";
+    s.src = "assets/points-data.js?v=20270101a";
     s.async = true;
-    s.setAttribute("data-nq5disc", "1");
-    s.onload = function () { ndBusy = false; cb(); };
-    s.onerror = function () { ndBusy = false; cb(); };
+    s.setAttribute("data-nq5pts", "1");
+    s.onload = function () { ptsBusy = false; cb(); };
+    s.onerror = function () { ptsBusy = false; cb(); };
     (d.head || d.documentElement).appendChild(s);
   }
 
@@ -321,9 +327,9 @@
     S.ids.forEach(function (id) { if (stateOf(st, id, S.day) === "rev") rev.push(id); });
     S.rev = rev; S.stage = "tabs"; S.tab = 0; S.tabs = {};
     if (!rev.length) { showDoneAll(); return; }
-    if (w.NDISC && w.NDISC.L) { paintTabs(); return; }
+    if ((w.NDPTS && w.NDPTS.L) || (w.NDISC && w.NDISC.L)) { paintTabs(); return; }
     body().innerHTML = '<p class="nq5note">⏳ ' + T("عم نجهّز الدروس…", "Préparation des leçons…") + "</p>";
-    loadND(function () { if (ov && !ov.hidden && S && S.stage === "tabs") paintTabs(); });
+    loadPTS(function () { if (ov && !ov.hidden && S && S.stage === "tabs") paintTabs(); });
   }
 
   function paintTabs() {
@@ -354,7 +360,7 @@
   function renderTabBody() {
     var id = S.rev[S.tab], l = S.byId[id];
     var Tb = S.tabs[id] || (S.tabs[id] = newTab(l));
-    var D = (w.NDISC && w.NDISC.L) ? w.NDISC.L[id] : null;
+    var D = ptsOf(id);
     var h = '<div class="nq5les"><div class="nq5lh"><span class="nq5subj">' + esc(l.e) + " " + esc(l.subj) + '</span><a class="nq5open" href="' + esc(l.href) + '">' + T("افتح الدرس ↗", "Ouvrir la leçon ↗") + "</a></div><h4>" + esc(l.n) + "</h4>";
     if (D && D.b && D.b.length) {
       if (D.h && D.h.length) {
