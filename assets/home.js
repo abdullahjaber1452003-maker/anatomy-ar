@@ -75,7 +75,7 @@
   var BACK = 14 * 60 + 30, MAXS = 7, MINS = 5;                     // back from the institute 2:30 PM (Beirut) · 5–7 steps
   // 29f (Abdullah, Nov 4 2026 12:15 PM «انت دمجن مع بعضن»): ONE list — the day's tasks first (📖 درس اليوم, 🏫 the class lesson, 🔁 the
   // pinned reviews, 📌 homework, ⭐ exams, 🎯, ⚔️, 🏁), then the rest of the path (🧑‍🏫 Osman, 💪, 🎮…); more than 7 → «+N كمان» (p.more)
-  var ORDER = { bus: -1, today: 0, cont: 0, "new": 0, cls: 0.5, rev: 1, due: 1.2, hw: 1.5, custom: 1.6, imp: 2, mid: 2.5, duel: 3, wex: 3.5, osm: 4, weak: 5, fade: 5, cvw: 5.2, cvn: 5.4, use: 6, quiz: 7, "case": 8, pomo: 9, wq: 5.1, game: 11, cards: 12, qall: 13, again: 14, hl: 15, xtra: 16 };
+  var ORDER = { bus: -1, today: 0, cont: 0, "new": 0, cls: 0.5, q5: 0.55, rev: 1, due: 1.2, hw: 1.5, custom: 1.6, imp: 2, mid: 2.5, duel: 3, wex: 3.5, osm: 4, weak: 5, fade: 5, cvw: 5.2, cvn: 5.4, use: 6, quiz: 7, "case": 8, pomo: 9, wq: 5.1, game: 11, cards: 12, qall: 13, again: 14, hl: 15, xtra: 16 };
   var CTK = "nursin_custom_tasks_v1", SNK = "nursin_snooze_v1";
   function cutStr(s, n) { return Array.from(String(s == null ? "" : s)).slice(0, n).join(""); }
   function ctLoad() {
@@ -247,11 +247,11 @@
       var t = inMore ? more.splice(hit, 1)[0] : steps.splice(hit, 1)[0];
       if (!t.cf || t.cf > c.cf) t.cf = c.cf; top.push(t);                    // merged: today's step wears the ↩️ mark
     });
-    var fixed = steps.filter(function (t) { return /^(bus|osm|rev|cls|imp|duel|mid|hw|today)$/.test(t.k) || t.k === "due"; }).length;
+    var fixed = steps.filter(function (t) { return /^(bus|osm|rev|cls|imp|duel|mid|hw|today)$/.test(t.k) || t.k === "due" || t.k === "q5"; }).length;
     var nv = Math.max(1, Math.min(CVIS, MAXS - fixed)), vis = top.slice(0, nv), rest = top.slice(nv);   // ≤ 3 on top, fewer when the day's fixed steps fill it
     steps = vis.concat(steps); more = rest.concat(more);
     while (steps.length > MAXS) {                       // the lightest of the day's own steps goes behind «+N كمان» — nothing lost
-      var drop = -1; steps.forEach(function (t, i) { if (t.cf || t.k === "due" || /^(bus|osm|rev|cls|imp|duel|mid|hw|today)$/.test(t.k)) return; if (drop < 0 || (t.pr | 0) >= (steps[drop].pr | 0)) drop = i; });
+      var drop = -1; steps.forEach(function (t, i) { if (t.cf || t.k === "due" || /^(bus|osm|rev|cls|imp|duel|mid|hw|today)$/.test(t.k) || t.k === "q5") return; if (drop < 0 || (t.pr | 0) >= (steps[drop].pr | 0)) drop = i; });
       if (drop < 0) break; more.push(steps.splice(drop, 1)[0]);
     }
     steps.sort(byOrder); more.sort(byOrder);
@@ -285,6 +285,8 @@
     (x.hw || []).slice(0, 2).forEach(function (w0) { if (w0 && w0.id) add({ k: "hw", e: "📌", id: w0.id, n: w0.title || "", subj: w0.subj || "", due: w0.due || "", note: w0.note || "", href: "#hw" }, 1); });
     if (x.mid && x.mid.k === "mid") add({ k: "mid", e: "🎯", id: x.mid.id, s: x.mid.s, s2: x.mid.s2 || "", light: x.mid.light | 0, left: x.mid.left | 0, n: x.mid.n | 0, dn: x.mid.dn | 0, tk: x.mid.tk || "", href: x.mid.href }, 1.9);   // 1.9: kept before a 2nd ⭐ when 🔁 takes its pinned place
     if (x.tn) add({ k: "duel", e: "⚔️", op: x.tn.op || "", href: "index.html#duel" }, 2);
+    // ⚡ «5 دقايق» — the quick review of the lessons due today (assets/quick5.js); its sheet opens right on the home
+    if (x.q5 | 0) add({ k: "q5", e: "⚡", n: x.q5 | 0, href: "#nq5" }, 0.45);
     // 🔁 التكرار المتباعد — ALWAYS on the path (Abdullah, Nov 3 2026 7:02 PM), right after Osman; the day's list is ≤ 20 (assets/srs.js)
     add({ k: "rev", e: "🔁", base: x.due | 0, href: "quiz.html?t=review" }, 0.5);
     // 📖 the lesson of the day: the timetable's «درس اليوم», else where he stopped, else the first unread
@@ -373,6 +375,15 @@
     var m = LS.readMap ? LS.readMap() : {}, un = ps.filter(function (x) { return !LS.isRead(x, m); }); if (!un.length) return null;
     var x = un[0]; return { id: LS.base(x), pk: LS.key(x), href: x.href, n: LS.label ? LS.label(x) : x.n, more: un.length - 1 };
   }
+  function q5Now() {                                    // ⚡ «5 دقايق»: lessons due today or earlier (localStorage nursin_quick5_v1)
+    var x = lsGet("nursin_quick5_v1"), dk = today(), n = 0;
+    if (x && x.items && typeof x.items === "object") Object.keys(x.items).forEach(function (k) {
+      var it = x.items[k], dd = it && it.due ? String(it.due) : "";
+      if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(dd) && dd <= dk) n++;
+    });
+    return n;
+  }
+  function q5Done(day) { var x = lsGet("nursin_quick5_v1"), dk = day || today(); return !!(x && ((x.sk && x.sk.last === dk) || x.o === dk)); }   // finished today or opened it today (assets/quick5.js sets o)
   function recentNow() {                                 // lessons studied lately (read, quiz, cards), newest first
     var x = lsGet("nursin_ret_v1"), L = x && x.L ? x.L : {};
     return Object.keys(L).filter(function (k) { return L[k] && L[k].t; }).sort(function (a, b) { return L[b].t - L[a].t; }).slice(0, 5);
@@ -380,7 +391,7 @@
   function ctxNow() {
     var L = lessonsNow(), S = w.NursinSRS, RT = w.Retain, wx = { ready: false, done: false }, us = U().usage ? U().usage() : (lsGet("nursin_use_v1") || { f: {} }), tn = tnNow();
     try { var st = RT && RT.wstatus ? RT.wstatus() : null; if (st) wx = { ready: !!st.ready, done: !!st.done }; } catch (e) {}
-    return { bus: !!w.NursinBus, day: today(), hm: hmB(), due: S && S.count ? S.count() : 0, last: lastNow(L), lessons: L, today: todayNow(), qids: qidsNow(), weak: weakNow(), use: us.f || {}, since: us.s || 0,
+    return { bus: !!w.NursinBus, day: today(), hm: hmB(), due: S && S.count ? S.count() : 0, q5: q5Now(), last: lastNow(L), lessons: L, today: todayNow(), qids: qidsNow(), weak: weakNow(), use: us.f || {}, since: us.s || 0,
       recent: recentNow(), imp: impNow().filter(function (g) { return !g.done; }), tn: tn && tn.k === "todo" ? { op: tn.op || "" } : null, wex: wx, cases: (RT && RT.CASE_IDS) || [], links: (w.LINKQ || []).map(function (q) { return { id: q.id, ls: q.ls }; }), mid: midNow(), hw: hwNow(), wq: wqNow(), xtra: xtraNow() };
   }
   // 30e: the former goals-sheet data, read where the sheet read it (assets/weak.js store, assets/lessons.js extraRow, study.js / studytime.js)
@@ -411,7 +422,7 @@
       s.at = now; p.steps.push(s); p.steps.sort(byOrder); ch = true;
       p.more = (p.more || []).filter(function (t) { return skey(t) !== skey(s); });
       while (p.steps.length > MAXS) {           // the lightest step not done yet goes behind «+N كمان» (never Osman / class / ⭐ / today's lesson) — nothing lost
-        var drop = -1; p.steps.forEach(function (t, i) { if (t.cf || t.k === "due" || /^(bus|osm|rev|cls|imp|duel|mid|hw|today)$/.test(t.k) || (p.done || {})[skey(t)]) return; if (drop < 0 || (t.pr | 0) >= (p.steps[drop].pr | 0)) drop = i; });
+        var drop = -1; p.steps.forEach(function (t, i) { if (t.cf || t.k === "due" || /^(bus|osm|rev|cls|imp|duel|mid|hw|today)$/.test(t.k) || t.k === "q5" || (p.done || {})[skey(t)]) return; if (drop < 0 || (t.pr | 0) >= (p.steps[drop].pr | 0)) drop = i; });
         if (drop < 0 && p.steps.filter(function (t) { return t.cf; }).length > 1) p.steps.forEach(function (t, i) { if (t.cf && !(p.done || {})[skey(t)]) drop = i; });   // ↩️ the last carried one waits behind «+N كمان»
         if (drop < 0) break; p.more.push(p.steps.splice(drop, 1)[0]); p.more.sort(byOrder);
       }
@@ -436,6 +447,7 @@
     if (!hasK("pomo")) toMore({ k: "pomo", e: "⏱️", id: p.d, href: "index.html#study", pr: 9.2 });
     if (!hasK("game")) toMore({ k: "game", e: "🎮", href: "games.html", pr: 9.6 });
     if (!hasK("wq") && !hasK("weak") && wqNow() > 0) toMore({ k: "wq", e: "🎯", id: p.d, n: wqNow(), href: "quiz.html?t=weak", pr: 5.5 });
+    if (!hasK("q5") && q5Now() > 0) toMore({ k: "q5", e: "⚡", n: q5Now(), href: "#nq5", pr: 0.45 });
     if (!hasK("xtra")) { var xr = xtraNow(); if (xr && xr.href) { p.more = (p.more || []).concat([{ k: "xtra", e: "📚", id: p.d, n: xr.n || "", s: xr.s || "", href: xr.href, pr: 16, at: now }]); ch = true; } }
     var tn = tnNow(); if (tn && tn.k === "todo" && !keys["duel:"]) ins({ k: "duel", e: "⚔️", op: tn.op || "", href: "index.html#duel", pr: 2 });
     hwNow().forEach(function (w0) { var s = { k: "hw", e: "📌", id: w0.id, n: w0.title || "", subj: w0.subj || "", due: w0.due || "", note: w0.note || "", href: "#hw", pr: 1 }; if (!keys[skey(s)] && p.steps.filter(function (t) { return t.k === "hw"; }).length < 2) { ins(s); keys[skey(s)] = 1; } });
@@ -513,6 +525,7 @@
       case "game": var o2 = lsGet("nursin_study_v1"); return !!(o2 && o2.td === p.d && (o2.tg | 0) > 0) || useAt("games") > at;
       case "cards": return useAt("cards") > at || (vis > 0 && back(vis));
       case "case": return useAt("cases") > at || (vis > 0 && back(vis));
+      case "q5": return q5Done(p.d);
       case "qall": return useAt("quiz") > at || (vis > 0 && back(vis));
       case "again": r = retRec(s.id); return readAfter(s.id, at) || !!(r && r.t > at);
       case "hl": return useAt("highlights") > at || (vis > 0 && back(vis));
@@ -657,6 +670,9 @@
       case "game": return { tag: T("لعبة", "Jeu"), t: T("🎮 العب لعبة وحدة", "🎮 Joue une partie"), sub: T("وصّل، صح ولا غلط، الذاكرة", "Relier, vrai ou faux, mémoire"), min: 3 };
       case "again": return { tag: T("رجعة سريعة", "Petit retour"), t: T("📖 مرّ ٥ دقايق على «", "📖 5 minutes sur « ") + nm + T("»", " »"), sub: T("درس قديم، تا ما يروح منّك", "Une ancienne leçon, pour ne pas l'oublier"), min: 5 };
       case "hl": return { tag: T("تعليماتي", "Mes surlignages"), t: T("🖍️ راجع تعليماتك", "🖍️ Revois tes surlignages"), sub: "", min: 3 };
+      case "q5": var q5n = s.n | 0;
+        return { tag: T("⚡ 5 دقايق", "⚡ 5 min"), t: T("⚡ عندك " + q5n + (q5n === 1 ? " درس بدّه مراجعة" : " دروس بدها مراجعة"), "⚡ " + q5n + (q5n === 1 ? " leçon à revoir" : " leçons à revoir")),
+          sub: T("شرح قصير وأسئلة من نفس الدرس — بلا ما تفتح الدرس", "Explication courte + questions de la leçon, sans l'ouvrir"), min: 5 };
       case "qall": return { tag: T("كويز", "Quiz"), t: T("⚡ كويز 10 أسئلة", "⚡ Quiz de 10 questions"), sub: T("من كل المواد", "Toutes les matières"), min: 5 };
       default: return { tag: T("بطاقات", "Cartes"), t: T("🃏 بطاقات سريعة", "🃏 Cartes rapides"), sub: "", min: 3 };
     }
@@ -1506,6 +1522,7 @@
     // 🚌 29n: «#bus» (the 📌 card's 🏫 line, a shared link) opens the morning review; it ticks the path when done
     var busH = function () { if (location.hash === "#bus" && w.NursinBus) { try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} w.NursinBus.open(); } };
     d.addEventListener("nursin:bus", redraw); w.addEventListener("hashchange", busH); if (location.hash === "#bus") setTimeout(busH, 600);
+    d.addEventListener("nursin:quick5-update", redraw); d.addEventListener("nursin:sync", redraw);   // ⚡ 5 دقايق ticks its path step when the review is done
     // 30e: «🧭 مسار اليوم» from the menu / any page (index.html#path) — the path is drawn by JS, so scroll once it's there
     var pathH = function () { if (location.hash !== "#path") return; var el = d.getElementById("path"); if (el) { try { el.scrollIntoView({ block: "start" }); } catch (e) { el.scrollIntoView(); } } };
     w.addEventListener("hashchange", pathH); if (location.hash === "#path") { setTimeout(pathH, 400); setTimeout(pathH, 1200); }

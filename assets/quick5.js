@@ -210,7 +210,7 @@
     d.getElementById("nq5body").addEventListener("click", onBodyClick);
     d.getElementById("nq5tabs").addEventListener("click", onBodyClick);
 
-    var sync = function () { btn.hidden = !!d.querySelector(".obx,.trov,.wncard,.hzsheet,.gsheet"); if (ov && !ov.hidden) btn.hidden = true; };
+    var sync = function () { var sh = d.querySelector(isHomePage() ? ".trov,.wncard,.hzsheet,.gsheet" : ".obx,.trov,.wncard,.hzsheet,.gsheet"); if (sh && !sh.hidden && sh.offsetHeight > 0) btn.hidden = !!d.querySelector(".obx,.trov,.wncard,.hzsheet,.gsheet"); else btn.hidden = !!(ov && !ov.hidden); };   // on home the pill stays visible beside the path (the intro box .obx does not hide it)
     sync(); setInterval(sync, 600);
   }
 
@@ -700,6 +700,7 @@
 
   /* ---------------- ④ «🔁 علّمه للمراجعة» at the end of each lesson ---------------- */
   function herePage() { return location.pathname.split("/").pop() || "index.html"; }
+  function isHomePage() { var p = herePage(); return p === "index.html"; }
   function pageAnchors() {
     var out = {}, pg = herePage(), L = (w.NLESSONS && w.NLESSONS.list) || [], i;
     for (i = 0; i < L.length; i++) {
@@ -774,6 +775,7 @@
     try { if (d.activeElement && d.activeElement.blur) d.activeElement.blur(); } catch (e) {}
     ov.hidden = false;
     if (btn) btn.hidden = true;
+    var st0 = load(), d0 = today(); if (st0.o !== d0) { st0.o = d0; save(st0); }   // path step of «مسار اليوم» ticks ✅ once the student opens it today
     d.addEventListener("keydown", onKey, true);
     d.addEventListener("keyup", onKey, true);
     S = null;
@@ -786,7 +788,7 @@
     if (d.body) d.body.style.overflow = prevOverflow || "";
     d.removeEventListener("keydown", onKey, true);
     d.removeEventListener("keyup", onKey, true);
-    if (btn) { btn.hidden = !!d.querySelector(".obx,.trov,.wncard,.hzsheet,.gsheet"); try { btn.focus(); } catch (e) {} }
+    if (btn) { var sh = d.querySelector(isHomePage() ? ".trov,.wncard,.hzsheet,.gsheet" : ".obx,.trov,.wncard,.hzsheet,.gsheet"); btn.hidden = !!(sh && !sh.hidden && sh.offsetHeight > 0); try { btn.focus(); } catch (e) {} }
   }
 
   w.NQuick5 = { open: open, close: close };
